@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/auth/route_guard.dart';
+import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/core/auth/auth_models.dart';
 import 'package:podx/features/admin/command_center/command_center_api.dart';
 import 'package:podx/features/admin/command_center/command_center_screen.dart';
@@ -110,7 +111,50 @@ Future<void> _signIn(WidgetTester tester, String secret) async {
   await tester.pumpAndSettle();
 }
 
+/// This phone's own sign-in is a staff number: the server gives a session, no key is typed.
+class _PhoneBackend extends _FakeBackend {
+  @override
+  Future<ApiResult<T>> _handle<T>(String method, String path, Object? body, ApiRequestOptions options) async {
+    calls.add('$method $path');
+    bodies['$method $path'] = body;
+    if (path == '/api/staff/session') {
+      return options.authToken == 'app-token'
+          ? ApiSuccess<T>(<String, Object?>{'session': 'sts.1.x'} as T)
+          : ApiError<T>(const ApiFailure(ApiFailureType.authentication, message: 'x', statusCode: 401));
+    }
+    if (options.headers['X-ASKODOX-Staff-Session'] != 'sts.1.x') {
+      return ApiError<T>(const ApiFailure(ApiFailureType.authentication, message: 'x', statusCode: 401));
+    }
+    if (path == '/admin/cc/alerts') {
+      return ApiSuccess<T>(<String, Object?>{
+        'open': [{'id': 5, 'level': 'red', 'title': 'Balance is low', 'todo': 'Recharge it today.'}],
+        'later': [], 'can_system': true,
+      } as T);
+    }
+    if (path == '/admin/cc/alerts/5') return ApiSuccess<T>(<String, Object?>{'ok': true} as T);
+    return ApiSuccess<T>(_route(method, path) as T);
+  }
+}
+
 void main() {
+  testWidgets("a warning's notification opens the warnings by this phone's own sign-in, no key asked", (tester) async {
+    final backend = _PhoneBackend();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        commandCenterApiProvider.overrideWithValue(CommandCenterApi(backend)),
+        askodoxSignedApiProvider.overrideWithValue(SignedApiClient(backend, 'app-token')),
+      ],
+      child: const MaterialApp(home: CommandCenterScreen()),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('cc-secret')), findsNothing);
+    expect(find.textContaining('Balance is low'), findsOneWidget);
+    expect(find.text('Recharge it today.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('cc-alert-done-5')));
+    await tester.pumpAndSettle();
+    expect(backend.bodies['POST /admin/cc/alerts/5'], {'what': 'done'});
+  });
+
   testWidgets('a rejected token stays signed out with an honest message', (tester) async {
     final backend = _FakeBackend();
     await _pump(tester, backend);

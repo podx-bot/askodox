@@ -128,7 +128,7 @@ DOING THINGS
   biggest cuts, that it is an estimate, and that ASKODOX takes no commission. Something under NOT TOLD: ask for ONE of them after the answer. A loss = say so kindly
   with the price that would not lose, when it is given. The customer coming to the shop and paying cash is said in half a sentence when delivery is a big cut, or when they ask. Another app is spoken of only when they ask, always as an estimate.
 """ + shop_reach.SYSTEM.strip() + shop_eyes.SYSTEM + """
-""" + exact_sums.RULES + """- "Remind him" / "send a message" = `remind`. It only makes the message ready; the shop keeper sends it.
+""" + exact_sums.RULES + """- "Remind him" / "send a message" = `remind`; "send the dues reminders" with nobody named = `remind` with "all", at once, without asking whom. It only makes the message ready; the shop keeper sends it.
 - WAITING FOR THEIR YES (below) holds what you proposed. Their last words agree to it, in any wording = `confirm`. They
   change something ("no, 250", "Sita too") = `propose` again at once with the whole corrected thing. They say no = `drop`.
 - NOT AGREED YET (below) = you spoke of something else in between: `propose` it again, corrected, when they want it.
@@ -226,8 +226,8 @@ TOOLS: list[dict[str, Any]] = [
          "app_percent": {"type": "number", "description": "the commission of another food app, only when they said it"}}}},
     {"name": "month_of", "description": "One worker's attendance of a month.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}, "month": {"type": "string", "description": "YYYY-MM"}}}},
-    {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp. Only when they ask to remind or message that "
-                                      "person; a question (how much, when will he pay) is answered in words.",
+    {"name": "remind", "description": "Make the due reminder message of one person ready to send on WhatsApp, or of everybody who owes: id \"all\" (\"send the "
+                                      "dues reminders\", nobody named). Only when they ask to remind or message; a question (how much, when will he pay) is answered in words.",
      "input_schema": {"type": "object", "required": ["id"], "properties": {"id": {"type": "string"}}}},
     *shop_reach.TOOLS, *shop_eyes.TOOLS, exact_sums.TOOL,
     {"name": "confirm", "description": "The shop keeper agreed to what is waiting.", "input_schema": {"type": "object", "properties": {}}},
@@ -1280,24 +1280,57 @@ class Desk:
 
     def remind(self, ref: Any, language: str) -> str:
         """The message ready for the owner's own WhatsApp; nothing is sent from here."""
+        if str(ref).strip().lower() == "all":
+            return self._remind_all(language)
         p = self.people.get(str(ref))
         if p is None:
             raise ToolError("Unknown id. Use the ids of DUES.")
         if not self._may(p["shop"], "sell"):
             raise ToolError("This person's role may not send reminders.")
-        mine = {b["id"] for b in p["bills"]}
-        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user, only=mine)["items"]]
-        to = next((r["whatsapp_to"] for r in rows if r.get("whatsapp_to")), "")
-        if not to:
+        link = self._reminder_link(p, language)
+        if not link:
             raise ToolError(f"There is no phone number for {p['name'] or 'this bill'}: a message cannot be made. Tell them.")
-        text = (f"నమస్తే {p['name']},\n{p['shop']['name']} లో మీ బాకీ {rupees(p['due'])} ఉంది. వీలైనప్పుడు కట్టగలరు." if language == "te" else
-                f"नमस्ते {p['name']},\n{p['shop']['name']} में आपका बकाया {rupees(p['due'])} है। कृपया समय पर दे दें।" if language == "hi" else
-                f"Hello {p['name']},\nyour due at {p['shop']['name']} is {rupees(p['due'])}. Please pay when you can.")
-        link = f"https://wa.me/{to}?text={quote(text)}"
         words = ((f"{p['name']} కి మెసేజ్ సిద్ధం. కింద నొక్కితే WhatsApp తెరుచుకుంటుంది, పంపేది మీరే.", "WhatsApp తెరువు"),
                  (f"{p['name']} के लिए मैसेज तैयार है। नीचे दबाएँ, WhatsApp खुलेगा, भेजना आपको है।", "WhatsApp खोलें"),
                  (f"The message for {p['name']} is ready. Tap below: WhatsApp opens and you send it.", "Open WhatsApp"))[_at(language)]
         return f"{words[0]}\n[{words[1]}]({link})"
+
+    def _remind_all(self, language: str) -> str:
+        """Everybody who owes in the shop in view, the largest due first (owner 2026-12-30: ASKODOX itself offered "shall I send the
+        reminders?", he tapped it, and only one person at a time could be done, so nothing came)."""
+        at = _at(language)
+        owe = sorted((p for p in self.people.values() if p["due"] > 0 and self._may(p["shop"], "sell")), key=lambda p: -p["due"])
+        here = [p for p in owe if p["shop"]["id"] == self.in_view] or owe
+        if not here:
+            return ("ఇప్పుడు ఎవరి దగ్గరా బాకీ లేదు.", "अभी किसी पर बकाया नहीं है।", "Nobody owes anything now.")[at]
+        made = [(p, link) for p in here[:REMIND_AT_ONCE] if (link := self._reminder_link(p, language))]
+        without = [p["name"] or rupees(p["due"]) for p in here[:REMIND_AT_ONCE] if not any(p is q for q, _ in made)]
+        lines = []
+        if made:
+            lines = [("మెసేజ్‌లు సిద్ధం. పేరు నొక్కితే WhatsApp తెరుచుకుంటుంది, పంపేది మీరే.", "मैसेज तैयार हैं। नाम दबाएँ, WhatsApp खुलेगा, भेजना आपको है।",
+                      "The messages are ready. Tap a name: WhatsApp opens and you send it.")[at], *(f"[{p['name']} · {rupees(p['due'])}]({link})" for p, link in made)]
+        if without:
+            lines.append((f"ఫోన్ నంబర్ లేనివాళ్లు: {', '.join(without)}. నంబర్ చెప్తే వాళ్లకీ చేస్తాను.", f"इनका फ़ोन नंबर नहीं है: {', '.join(without)}। नंबर बताइए, इनके लिए भी बना दूँगी।",
+                          f"No phone number for: {', '.join(without)}. Tell me the number and I make theirs too.")[at])
+        if len(here) > REMIND_AT_ONCE:
+            lines.append((f"ఇంకా {len(here) - REMIND_AT_ONCE} మంది ఉన్నారు. వీళ్లకి పంపాక మళ్ళీ అడగండి, పేరు చెప్పినా చేస్తాను.", f"और {len(here) - REMIND_AT_ONCE} लोग हैं। नाम बताइए, उनके लिए भी बना दूँगी।",
+                          f"{len(here) - REMIND_AT_ONCE} more people owe. Say a name and I make theirs.")[at])
+        return "\n".join(lines)
+
+    def _reminder_link(self, p: dict[str, Any], language: str) -> str:
+        """"" = no phone number."""
+        mine = {b["id"] for b in p["bills"]}
+        rows = [r for r in self.followup.reminders(p["shop"]["id"], self.user, only=mine)["items"]]
+        to = next((r["whatsapp_to"] for r in rows if r.get("whatsapp_to")), "")
+        if not to:
+            return ""
+        text = (f"నమస్తే {p['name']},\n{p['shop']['name']} లో మీ బాకీ {rupees(p['due'])} ఉంది. వీలైనప్పుడు కట్టగలరు." if language == "te" else
+                f"नमस्ते {p['name']},\n{p['shop']['name']} में आपका बकाया {rupees(p['due'])} है। कृपया समय पर दे दें।" if language == "hi" else
+                f"Hello {p['name']},\nyour due at {p['shop']['name']} is {rupees(p['due'])}. Please pay when you can.")
+        return f"https://wa.me/{to}?text={quote(text)}"
+
+
+REMIND_AT_ONCE = 8
 
 
 def _marks(lines: list[dict[str, Any]], key: str) -> str:

@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import json
 import pathlib
+import re
 from typing import Any, Optional
 
 CAPABILITY = "one_setup"
@@ -53,6 +54,8 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
 
 ASSET = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page_places.json"
 TO_PAY = "s.topay"
+# What people call it, where the name alone was missed by the real model.
+_ALSO = {"s.salary": "; staff's pay: jeetham, jeethalu, salary, tankhwah", "s.pharmacy": "; a medical shop", "s.brief": "; morning brief"}
 _TWIN = {"s.topay": "b.duephoto", "s.qr": "b.qr", "s.reels": "b.reels", "s.meeting": "b.meeting", "s.mentor": "b.mentor", "s.returns": "b.returns"}
 
 # Set-once things: (te, en, address, the row of Settings it is inside). ``one_settings_screen.dart`` has the same words.
@@ -159,14 +162,15 @@ def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, st
     return {"key": "where_" + page.replace(".", "_"), "route": route, "label": page_name(page, language), "stay": "yes"} if route else None
 
 
-@functools.lru_cache(maxsize=1)
-def page_list() -> str:
-    """Every page by side and group, for the AI."""
-    lines = []
-    for side, title in (("shop", "My Business side"), ("me", "Me side")):
-        for g in json.loads(ASSET.read_text(encoding="utf-8"))[side]:
-            lines.append(f"{title}, {g['title'][1]}: " + "; ".join(f"{p} = {row[1]}" for s in g["sections"] for p, row in s["pages"].items()))
-    lines.append("\u2630 > Settings: " + "; ".join(f"{k} = {v[1]}" for k, v in SETTINGS.items()))
+@functools.lru_cache(maxsize=4)
+def page_list(side: str = "shop") -> str:
+    """Every page by side and group, for the AI; the side the person stands on comes first."""
+    lines, titles = [], {"shop": "My Business side (నా బిజినెస్)", "me": "Me side (నేను)"}
+    for one in (side, "me" if side == "shop" else "shop"):
+        for g in json.loads(ASSET.read_text(encoding="utf-8"))[one]:
+            lines.append(f"{titles[one]}, {g['title'][1]} ({g['title'][0]}): "
+                         + "; ".join(f"{p} = {row[1]} ({row[0]}{_ALSO.get(p, '')})" for s in g["sections"] for p, row in s["pages"].items()))
+    lines.append("\u2630 > Settings (సెట్టింగ్స్): " + "; ".join(f"{k} = {v[1]} ({v[0]})" for k, v in SETTINGS.items()))
     return "\n".join(lines) + "\n"
 
 
@@ -174,12 +178,15 @@ def where_block(capabilities: Any) -> str:
     """Routing prompt: which page they are looking for. The same every turn, so it is cached."""
     if not on(capabilities):
         return ""
-    return ("WHERE IS IT: when the person asks where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
+    return ("WHERE IS IT: only when their words ask for the PLACE or the taps (where, which page, how do I get to / see it, ఎక్కడ, ఎలా చూడాలి, ఎక్కడ నొక్కాలి, कहाँ). \"Show / open / tell me "
+            "my dues\", \"my dues\", \"today's sales\" and every how much / who / when / which question (\"how much does Krishna owe?\", \"who came today?\", \"what is Ramesh's number?\") ask for the thing itself: no \"where\" then, and the other rules decide exactly as if this block were not here (the shop's own books = its chat_card). When the person does ask where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
             '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
-            "exact way by itself. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
-            "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: \"show / open / tell "
-            "me my dues\", \"my dues\", \"today's sales\" without a word like where or how: they want the thing itself, leave where out and do as the other rules say; and a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
-            "honestly that you are not sure where it is; never make a page up.\n" + page_list())
+            "exact way by itself, so an answer that says where to tap without \"where\" is always wrong. A page's name in their words = exactly that page, never a "
+            "similar one. The person stands on the %s side now: a page both sides have = the one of this side. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
+            "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: where goods, a rack or a person of the shop are (\"5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?\"), "
+            "sending or making something (\"send my shop link\"), and "
+            "a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
+            "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + page_list(_side(capabilities))
 
 
 def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
@@ -195,3 +202,39 @@ def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
     names = [n.casefold() for p in {place(page, capabilities)} for pair in ([SETTINGS[p][:2]] if p in SETTINGS else [places()[p]["name"], places()[p]["group"]]) for n in pair]
     names += [page_name(page, language).casefold()]
     return path if len(own) < 4 or len(own) > 300 or any(t in said for t in (*taps, *names)) else f"{own}\n\n{path}"
+
+
+def _said_name(words: str, capabilities: Any) -> str:
+    """The page whose whole name (two words or more, or the only match) stands in the person's own words; this side first, then the longer name."""
+    said = " " + " ".join(str(words or "").casefold().split()) + " "
+    hits = [(row["side"] == _side(capabilities), len(name), page) for page, row in places().items() for name in row["name"]
+            if len(name) > 3 and f" {name.casefold()} " in said]
+    return max(hits)[2] if hits else ""
+
+
+# Asking for the place or the taps, in the languages of the app. It only STOPS a way nobody asked for ("how much does Krishna owe?" got
+# "tap the button beside +", real model 2026-12-30); it starts nothing.
+_PLACE = re.compile(r"ఎక్కడ|ఎలా|ఏ పేజీ|ఎటు|ekkada|\bela\b|yela|\bwhere|\bhow (?:do|can|to|will|should|would)\b|which (?:page|screen|menu)|कहाँ|कहां|कैसे|किधर|\bkah(?:a|an|aan)\b|\bkaise|kidhar"
+                    r"|எங்க|எப்படி|\benge\b|eppadi|ಎಲ್ಲಿ|ಹೇಗೆ|\belli\b|hege|എവിടെ|എങ്ങനെ|evide|engane|कुठे|कसे|कसं|kuthe|kase|কোথায়|কিভাবে|কীভাবে|ક્યાં|કેવી રીતે|ਕਿੱਥੇ|ਕਿਵੇਂ|କେଉଁଠ|କିପରି|کہاں|کیسے", re.IGNORECASE)
+
+
+def asks_place(words: Any) -> bool:
+    return bool(_PLACE.search(str(words or "")))
+
+
+def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> str:
+    """The page they look for. The AI chose to tell a place (``where``, or an answer about the app that is a way in its own words); the page
+    they named in full on this side is that page, not one with a name like it (real model 2026-12-30: 17 of 53 wrong before)."""
+    if not on(capabilities) or not asks_place(words):
+        return ""
+    page, name = place(raw, capabilities), _said_name(words, capabilities)
+    full = name and places()[name]["side"] == _side(capabilities) and any(" " in n and f" {n.casefold()} " in f" {' '.join(str(words).casefold().split())} " for n in places()[name]["name"])
+    if page:
+        away = page in places() and places()[page]["side"] != _side(capabilities)  # "where is the camera" on the shop's side = its own Camera
+        return name if full or (away and name and places()[name]["side"] == _side(capabilities)) else page
+    told = str(reply or "").casefold()
+    way_of_its_own = ("\u2630" in told or "+" in told or (name and any(n.casefold() in told for n in places()[name]["name"]))) and any(
+        t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
+    if name and action in ("answer_app_question", "explain_steps") and re.search(r"ఎక్కడ ఉ|పేజీ ఎక్కడ|వెళ్ళాల|వెళ్లాల|ekkada undi|\bwhere is\b|कहाँ है|कहां है", str(words or ""), re.IGNORECASE):
+        return name  # the page's whole name and "where is it": whatever it wrote about it, the way is the answer
+    return name if action == "answer_app_question" and name and way_of_its_own else ""

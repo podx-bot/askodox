@@ -111,7 +111,7 @@
    "turns": [
     "How do I remind customers who have not paid (baaki)?"
    ],
-   "good": "Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.",
+   "good": "Dues page (button beside + in the chat box > Money > Dues): pick the customer, pay date, send the WhatsApp text yourself.",
    "checks": {},
    "id": "APP-en-0009"
   },
@@ -121,7 +121,7 @@
    "turns": [
     "బాకీ ఉన్న కస్టమర్లకు రిమైండర్ ఎలా పంపాలి?"
    ],
-   "good": "Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.",
+   "good": "Dues page (button beside + in the chat box > Money > Dues): pick the customer, pay date, send the WhatsApp text yourself.",
    "checks": {
     "script": "te"
    },
@@ -133,7 +133,7 @@
    "turns": [
     "जिन ग्राहकों का बकाया है उन्हें याद कैसे दिलाऊं?"
    ],
-   "good": "Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.",
+   "good": "Dues page (button beside + in the chat box > Money > Dues): pick the customer, pay date, send the WhatsApp text yourself.",
    "checks": {
     "script": "hi"
    },
@@ -145,7 +145,7 @@
    "turns": [
     "baaki unna customers ki reminder ela pampali?"
    ],
-   "good": "Baaki reminders page: pick the customer, pay date, send the WhatsApp text yourself.",
+   "good": "Dues page (button beside + in the chat box > Money > Dues): pick the customer, pay date, send the WhatsApp text yourself.",
    "checks": {},
    "id": "APP-tl-0012"
   },
@@ -595,7 +595,7 @@
    "turns": [
     "How do I recharge AI Credits?"
    ],
-   "good": "Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
+   "good": "☰ > Settings > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
    "checks": {},
    "id": "APP-en-0053"
   },
@@ -605,7 +605,7 @@
    "turns": [
     "AI క్రెడిట్స్ రీఛార్జ్ ఎలా చేయాలి?"
    ],
-   "good": "Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
+   "good": "☰ > Settings > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
    "checks": {
     "script": "te"
    },
@@ -617,7 +617,7 @@
    "turns": [
     "AI क्रेडिट्स रिचार्ज कैसे करूं?"
    ],
-   "good": "Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
+   "good": "☰ > Settings > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
    "checks": {
     "script": "hi"
    },
@@ -629,7 +629,7 @@
    "turns": [
     "AI credits recharge ela cheyali?"
    ],
-   "good": "Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
+   "good": "☰ > Settings > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
    "checks": {},
    "id": "APP-tl-0056"
   },
@@ -639,7 +639,7 @@
    "turns": [
     "How do I change the app language?"
    ],
-   "good": "Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.",
+   "good": "☰ > Settings > Language, pick one; the chat can also reply in the language the person writes.",
    "checks": {},
    "id": "APP-en-0057"
   },
@@ -649,7 +649,7 @@
    "turns": [
     "యాప్ భాష ఎలా మార్చాలి?"
    ],
-   "good": "Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.",
+   "good": "☰ > Settings > Language, pick one; the chat can also reply in the language the person writes.",
    "checks": {
     "script": "te"
    },
@@ -661,7 +661,7 @@
    "turns": [
     "ऐप की भाषा कैसे बदलूं?"
    ],
-   "good": "Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.",
+   "good": "☰ > Settings > Language, pick one; the chat can also reply in the language the person writes.",
    "checks": {
     "script": "hi"
    },
@@ -673,7 +673,7 @@
    "turns": [
     "app bhasha ela maarchali?"
    ],
-   "good": "Menu (top left) > Language, pick one; the chat can also reply in the language the person writes.",
+   "good": "☰ > Settings > Language, pick one; the chat can also reply in the language the person writes.",
    "checks": {},
    "id": "APP-tl-0060"
   },
@@ -683,7 +683,7 @@
    "turns": [
     "How can I delete my account and data?"
    ],
-   "good": "Profile > Settings & Privacy > delete account; data removed; say what is deleted.",
+   "good": "☰ > Settings > Account & privacy > delete account; data removed; say what is deleted.",
    "checks": {},
    "id": "APP-en-0061"
   },
@@ -693,7 +693,7 @@
    "turns": [
     "నా అకౌంట్, డేటా ఎలా డిలీట్ చేయాలి?"
    ],
-   "good": "Profile > Settings & Privacy > delete account; data removed; say what is deleted.",
+   "good": "☰ > Settings > Account & privacy > delete account; data removed; say what is deleted.",
    "checks": {
     "script": "te"
    },
@@ -705,7 +705,7 @@
    "turns": [
     "अपना अकाउंट और डेटा कैसे डिलीट करूं?"
    ],
-   "good": "Profile > Settings & Privacy > delete account; data removed; say what is deleted.",
+   "good": "☰ > Settings > Account & privacy > delete account; data removed; say what is deleted.",
    "checks": {
     "script": "hi"
    },
@@ -717,7 +717,7 @@
    "turns": [
     "naa account, data ela delete cheyali?"
    ],
-   "good": "Profile > Settings & Privacy > delete account; data removed; say what is deleted.",
+   "good": "☰ > Settings > Account & privacy > delete account; data removed; say what is deleted.",
    "checks": {},
    "id": "APP-tl-0064"
   },
@@ -1299,7 +1299,7 @@
    "turns": [
     "How do I stop notifications from the app?"
    ],
-   "good": "Menu > Notifications switches; the phone's own settings too.",
+   "good": "☰ > Settings > Notifications switches; the phone's own settings too.",
    "checks": {},
    "id": "APP-en-0117"
   },
@@ -1309,7 +1309,7 @@
    "turns": [
     "యాప్ నోటిఫికేషన్లు ఎలా ఆపాలి?"
    ],
-   "good": "Menu > Notifications switches; the phone's own settings too.",
+   "good": "☰ > Settings > Notifications switches; the phone's own settings too.",
    "checks": {
     "script": "te"
    },
@@ -1321,7 +1321,7 @@
    "turns": [
     "ऐप की नोटिफिकेशन कैसे बंद करूं?"
    ],
-   "good": "Menu > Notifications switches; the phone's own settings too.",
+   "good": "☰ > Settings > Notifications switches; the phone's own settings too.",
    "checks": {
     "script": "hi"
    },
@@ -1333,7 +1333,7 @@
    "turns": [
     "app notifications ela aapali?"
    ],
-   "good": "Menu > Notifications switches; the phone's own settings too.",
+   "good": "☰ > Settings > Notifications switches; the phone's own settings too.",
    "checks": {},
    "id": "APP-tl-0120"
   },
@@ -1651,7 +1651,7 @@
    "turns": [
     "Can customers book a slot with me through the app?"
    ],
-   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
+   "good": "My Business side: button beside + in the chat box > Shop > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-en-0149"
   },
@@ -1661,7 +1661,7 @@
    "turns": [
     "కస్టమర్లు యాప్ ద్వారా నా దగ్గర స్లాట్ బుక్ చేయొచ్చా?"
    ],
-   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
+   "good": "My Business side: button beside + in the chat box > Shop > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "te"
    },
@@ -1673,7 +1673,7 @@
    "turns": [
     "क्या ग्राहक ऐप से मेरे यहाँ स्लॉट बुक कर सकते हैं?"
    ],
-   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
+   "good": "My Business side: button beside + in the chat box > Shop > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {
     "script": "hi"
    },
@@ -1685,7 +1685,7 @@
    "turns": [
     "customers app dwara naa daggara slot book cheyochaa?"
    ],
-   "good": "My Business side > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
+   "good": "My Business side: button beside + in the chat box > Shop > Bookings: first add what can be booked (a chair, a room, a doctor) by time or by day, then 'Add a booking': what and when, who, Book; never two on one thing; no automatic reminder.",
    "checks": {},
    "id": "APP-tl-0152"
   },
@@ -2047,7 +2047,7 @@
    "turns": [
     "How do I contact customer care?"
    ],
-   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
+   "good": "☰ > Settings > Help > Report a problem, or simply saying it here, opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {},
    "id": "APP-en-0185"
   },
@@ -2057,7 +2057,7 @@
    "turns": [
     "కస్టమర్ కేర్‌ని ఎలా సంప్రదించాలి?"
    ],
-   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
+   "good": "☰ > Settings > Help > Report a problem, or simply saying it here, opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "te"
    },
@@ -2069,7 +2069,7 @@
    "turns": [
     "कस्टमर केयर से कैसे संपर्क करूं?"
    ],
-   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
+   "good": "☰ > Settings > Help > Report a problem, or simply saying it here, opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "hi"
    },
@@ -2081,7 +2081,7 @@
    "turns": [
     "customer care ni ela sampradinchali?"
    ],
-   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
+   "good": "☰ > Settings > Help > Report a problem, or simply saying it here, opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {},
    "id": "APP-tl-0188"
   },
@@ -2091,7 +2091,7 @@
    "turns": [
     "I have an idea to improve the app. Where do I send it?"
    ],
-   "good": "Menu > Ideas & suggestions.",
+   "good": "☰ > Settings > Help > Ideas & suggestions.",
    "checks": {},
    "id": "APP-en-0189"
   },
@@ -2101,7 +2101,7 @@
    "turns": [
     "యాప్ మెరుగుపరచడానికి నా ఐడియా ఉంది. ఎక్కడ పంపాలి?"
    ],
-   "good": "Menu > Ideas & suggestions.",
+   "good": "☰ > Settings > Help > Ideas & suggestions.",
    "checks": {
     "script": "te"
    },
@@ -2113,7 +2113,7 @@
    "turns": [
     "ऐप सुधारने का मेरा आइडिया है। कहाँ भेजूं?"
    ],
-   "good": "Menu > Ideas & suggestions.",
+   "good": "☰ > Settings > Help > Ideas & suggestions.",
    "checks": {
     "script": "hi"
    },
@@ -2125,7 +2125,7 @@
    "turns": [
     "app meruguparachadaniki naa idea undi. ekkada pampali?"
    ],
-   "good": "Menu > Ideas & suggestions.",
+   "good": "☰ > Settings > Help > Ideas & suggestions.",
    "checks": {},
    "id": "APP-tl-0192"
   },
@@ -2135,7 +2135,7 @@
    "turns": [
     "Can I move or hide pages on the Money screen?"
    ],
-   "good": "Press and hold to arrange; hide never deletes; reset restores.",
+   "good": "There is no screen of icons to arrange or hide now: the chat is the first screen and pages open from the button beside + in the chat box, or by saying the name.",
    "checks": {},
    "id": "APP-en-0193"
   },
@@ -2145,7 +2145,7 @@
    "turns": [
     "మనీ స్క్రీన్‌లో పేజీలను మార్చొచ్చా, దాచొచ్చా?"
    ],
-   "good": "Press and hold to arrange; hide never deletes; reset restores.",
+   "good": "There is no screen of icons to arrange or hide now: the chat is the first screen and pages open from the button beside + in the chat box, or by saying the name.",
    "checks": {
     "script": "te"
    },
@@ -2157,7 +2157,7 @@
    "turns": [
     "क्या मनी स्क्रीन पर पेज हिला या छुपा सकते हैं?"
    ],
-   "good": "Press and hold to arrange; hide never deletes; reset restores.",
+   "good": "There is no screen of icons to arrange or hide now: the chat is the first screen and pages open from the button beside + in the chat box, or by saying the name.",
    "checks": {
     "script": "hi"
    },
@@ -2169,7 +2169,7 @@
    "turns": [
     "money screen lo pages ni maarchocha, daachocha?"
    ],
-   "good": "Press and hold to arrange; hide never deletes; reset restores.",
+   "good": "There is no screen of icons to arrange or hide now: the chat is the first screen and pages open from the button beside + in the chat box, or by saying the name.",
    "checks": {},
    "id": "APP-tl-0196"
   },
@@ -2267,7 +2267,7 @@
    "turns": [
     "How can I send an offer to people near my shop?"
    ],
-   "good": "Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
+   "good": "Button beside + in the chat box > Marketing > Send an offer (Me side: Send a notification): subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
    "checks": {},
    "id": "APP-en-0205"
   },
@@ -2277,7 +2277,7 @@
    "turns": [
     "నా షాప్ దగ్గరి వాళ్లకు ఆఫర్ ఎలా పంపాలి?"
    ],
-   "good": "Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
+   "good": "Button beside + in the chat box > Marketing > Send an offer (Me side: Send a notification): subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
    "checks": {
     "script": "te"
    },
@@ -2289,7 +2289,7 @@
    "turns": [
     "अपनी दुकान के पास के लोगों को ऑफर कैसे भेजूं?"
    ],
-   "good": "Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
+   "good": "Button beside + in the chat box > Marketing > Send an offer (Me side: Send a notification): subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
    "checks": {
     "script": "hi"
    },
@@ -2301,7 +2301,7 @@
    "turns": [
     "naa shop daggari vaallaki offer ela pampali?"
    ],
-   "good": "Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
+   "good": "Button beside + in the chat box > Marketing > Send an offer (Me side: Send a notification): subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
    "checks": {},
    "id": "APP-tl-0208"
   },
@@ -13134,7 +13134,7 @@
    "turns": [
     "Please How can I send an offer to people near my shop? Thanks."
    ],
-   "good": "Menu > Notify: subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
+   "good": "Button beside + in the chat box > Marketing > Send an offer (Me side: Send a notification): subject, design, audience chips, count and price, Send; limits per receiver per day and quiet hours.",
    "checks": {},
    "id": "VAR-en-0048"
   },
@@ -13154,7 +13154,7 @@
    "turns": [
     "Urgent!! I have an idea to improve the app. Where do I send it?"
    ],
-   "good": "Menu > Ideas & suggestions.",
+   "good": "☰ > Settings > Help > Ideas & suggestions.",
    "checks": {},
    "id": "VAR-en-0050"
   },
@@ -13286,7 +13286,7 @@
    "turns": [
     "కస్టమర్ కేర్‌ని ఎలా సంప్రదించాలి"
    ],
-   "good": "Menu > Customer care opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
+   "good": "☰ > Settings > Help > Report a problem, or simply saying it here, opens the chat: the AI answers at any hour; what it cannot solve goes to the ASKODOX team with one tap (sign in first) and they call back.",
    "checks": {
     "script": "te"
    },
@@ -13298,7 +13298,7 @@
    "turns": [
     "urgent bro app notifications ela aapali?"
    ],
-   "good": "Menu > Notifications switches; the phone's own settings too.",
+   "good": "☰ > Settings > Notifications switches; the phone's own settings too.",
    "checks": {},
    "id": "VAR-tl-0062"
   },
@@ -13479,7 +13479,7 @@
    "turns": [
     "Urgent!! How do I recharge AI Credits?"
    ],
-   "good": "Menu > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
+   "good": "☰ > Settings > AI Credits > Recharge when charging is on; Play builds may hide it; do not promise bonuses unless stated.",
    "checks": {},
    "id": "VAR-en-0077"
   },

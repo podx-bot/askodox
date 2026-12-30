@@ -238,3 +238,12 @@ def test_the_wrong_payment_page_is_offered_only_to_a_phone_that_has_it_open():
     assert ca.resolve({"key": "wrong_payment"}, True, keys)["route"] == "/me/wrong-payment"
     assert ca.resolve({"key": "wrong_payment"}, True, ca.keys_for(phase1)) is None
     assert "NOT opened by itself" in ca.prompt_block(keys, auto_open=True)
+
+
+def test_a_page_it_said_it_opens_is_opened():
+    """Owner's phone 2026-12-30: "బాకీ గుర్తులు పేజీని తెరుస్తున్నాను" and nothing opened."""
+    caps = ["app_actions", "auto_open", "phase1_only", "seller_mode"]
+    got = ca.promised("బాకీ గుర్తులు పంపడానికి బాకీ గుర్తులు పేజీని తెరుస్తున్నాను.", caps, True)
+    assert got["key"] == "shop_dues" and got["route"] == "/my-shop/dues" and got["promised"] == "yes"
+    assert ca.promised("బాకీ గుర్తులు పేజీలో పేర్లు ఉంటాయి.", caps, True) is None
+    assert ca.promised("మీ కోసం తెరుస్తున్నాను.", caps, True) is None

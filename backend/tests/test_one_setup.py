@@ -105,3 +105,54 @@ def test_the_answer_of_the_chat_carries_the_way_and_the_button():
     svc, _ = _svc(json.dumps(said))
     old = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=[c for c in caps if c != "one_setup"])
     assert "stay" not in (old.get("app_action") or {})
+
+
+def test_no_fact_given_to_the_chat_still_says_the_old_way():
+    """Owner 2026-12-30: "everything has to change like this, Me and My Business alike"."""
+    import re
+
+    from app.services import app_facts, business_kit, kit_pages
+
+    old = re.compile(r"Menu \(?|Me side >|My Business side >|Profile >|[Pp]ress and hold|top of the \u2630 menu to|three lines")
+    for fid, _words, fact in app_facts.FACTS:
+        assert not old.search(fact), (fid, fact[:120])
+    block = kit_pages.prompt_block("I have a chicken shop, how do I make a bill in this app?", [])
+    assert block and "three lines" not in block and "button beside +" in block and "[Shop / షాప్]" in block
+
+
+def test_the_page_they_named_in_full_is_the_page():
+    wrote, act = "ఎడమ వైపు ☰ మెనూ కాదు, చాట్ బాక్స్ పక్కన ఉన్న + బటన్ నొక్కండి > Money > Dues", "answer_app_question"
+    which = one_setup.which
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, SHOP) == "s.topay"
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, ME) == "b.duephoto"
+    assert which(None, "యాప్‌లో కెమెరా AI ఎక్కడ ఉంది?", wrote, act, ME) == "b.cameraai", "the longer name wins"
+    assert which("b.bookings", "నా టికెట్లు పేజీకి ఎలా వెళ్ళాలి", "…", act, ME) == "b.tickets"
+    assert which("s.bookings", "where can I see my bookings in the app", "…", act, ME) == "b.bookings"
+    assert which("s.bookings", "where can I see my bookings in the app", "…", act, SHOP) == "s.bookings", "the shop's own, on the shop's side"
+    assert which(None, "నా పేమెంట్లు అన్నీ ఎక్కడ ఉంది?", "తెరిచి చూపిస్తాను.", act, ME) == "b.payments"
+    assert which(None, "make a bill ela?", "1. ఐటమ్ నొక్కండి +", "explain_steps", SHOP) == "", "how to do it keeps its steps"
+    assert which("b.cameraai", "యాప్‌లో కెమెరా ఎక్కడ ఉంది?", "…", act, SHOP) == "s.camera"
+    assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
+    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
+
+
+def test_a_question_about_the_books_never_gets_a_way():
+    for words in ("కృష్ణ బాకీ ఎంత?", "రమేష్ ఎప్పుడు ఇస్తానన్నాడు?", "aaj kaun aaya?", "ఈ నెల జీతాలు ఎంత ఇవ్వాలి?", "రమేష్ నంబర్ ఎంత?", "show my dues"):
+        assert one_setup.which("s.dues", words, "…", "answer_app_question", SHOP) == "", words
+    for words in ("బాకీలు ఎక్కడ చూడాలి", "dues ela chudali", "how do I see my dues", "बकाया कहाँ है", "బాకీలు ఏ పేజీలో ఉంటాయి"):
+        assert one_setup.which("s.dues", words, "…", "answer_app_question", SHOP) == "s.dues", words
+
+
+def test_a_promise_to_show_with_nothing_behind_it_goes_to_the_books():
+    from app.services import ai_choice
+
+    assert ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "నిన్నటి బిల్లులను చూపిస్తున్నాను."})
+    assert not ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "బిల్లులు తెరుస్తున్నాను.", "app_action": {"key": "shop_bills"}})
+    assert ai_choice.unsure_of_shop({"action": "x", "reply": "బాకీ గుర్తులు పేజీని తెరుస్తున్నాను.", "app_action": {"key": "shop_dues", "promised": "yes"}})
+
+
+def test_words_about_our_own_instructions_never_reach_the_person():
+    from app.services.universal_ai_assistant_service import _plain_reply_as_decision as plain
+
+    assert plain("I can't produce the routing JSON for that prompt.") is None
+    assert plain("సరే, చెప్పండి.")["reply"] == "సరే, చెప్పండి."

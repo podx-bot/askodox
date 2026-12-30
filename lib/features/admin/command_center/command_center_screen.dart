@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'command_center_api.dart';
+import '../../../core/i18n/app_words.dart';
+import '../../../core/providers/backend_providers.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
 
@@ -18,10 +20,42 @@ class CommandCenterScreen extends ConsumerStatefulWidget {
 class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
   Map<String, dynamic>? _me;
 
+  /// Asking whether this phone's own sign-in opens the page.
+  bool _looking = true;
+
+  /// Opened by this phone's sign-in = from a warning's notification: the warnings are what they came for.
+  bool _byPhone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _openByPhone();
+  }
+
+  Future<void> _openByPhone() async {
+    Map<String, dynamic>? me;
+    try {
+      final signed = ref.read(askodoxSignedApiProvider);
+      final mine = signed.signedIn ? await commandCenterFromThisPhone(signed).timeout(const Duration(seconds: 12)) : null;
+      if (mine != null && mounted) me = await ref.read(commandCenterApiProvider).signIn(mine);
+    } catch (_) {/* the key box stays */}
+    if (!mounted) return;
+    setState(() {
+      _looking = false;
+      if (me != null) {
+        _me = me;
+        _byPhone = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final api = ref.watch(commandCenterApiProvider);
     final me = _me;
+    if (_looking && ref.read(askodoxSignedApiProvider).signedIn) {
+      return Scaffold(appBar: AskodoxAppBar(title: const Text('ASKODOX Command Center')), body: const AskodoxPageLoading());
+    }
     if (me == null || !api.signedIn) {
       return _SignIn(api: api, onSignedIn: (value) => setState(() => _me = value));
     }
@@ -30,7 +64,9 @@ class _CommandCenterScreenState extends ConsumerState<CommandCenterScreen> {
       for (final section in _sections)
         if (permissions.contains(section.permission)) section,
     ];
+    final alerts = sections.indexWhere((s) => s.label == _alertsLabel);
     return DefaultTabController(
+      initialIndex: _byPhone && alerts > 0 ? alerts : 0,
       length: sections.isEmpty ? 1 : sections.length,
       child: Scaffold(
         appBar: AskodoxAppBar(
@@ -68,8 +104,11 @@ class _Section {
   final _SectionBuilder builder;
 }
 
+const _alertsLabel = 'Alerts';
+
 final _sections = <_Section>[
   _Section('Overview', 'overview:view', (api, p) => _Overview(api: api)),
+  _Section(_alertsLabel, 'overview:view', (api, p) => _Alerts(api: api)),
   _Section('Support', 'support:view', (api, p) => _Escalations(api: api, canManage: p.contains('support:manage'))),
   _Section('No-match', 'nomatch:view', (api, p) => _NoMatch(api: api, canManage: p.contains('nomatch:manage'))),
   _Section('Listings', 'catalog:view', (api, p) => _Listings(api: api, canManage: p.contains('catalog:manage'))),
@@ -109,6 +148,8 @@ class _SignInState extends State<_SignIn> {
     super.dispose();
   }
 
+  bool get _te => Localizations.localeOf(context).languageCode == 'te';
+
   Future<void> _submit() async {
     final secret = _secret.text.trim();
     if (secret.isEmpty) return;
@@ -121,7 +162,12 @@ class _SignInState extends State<_SignIn> {
       _secret.clear();
       widget.onSignedIn(me);
     } on CommandCenterException catch (error) {
-      setState(() => _error = error.signedOut ? 'That key or token was not accepted.' : error.message);
+      setState(() => _error = error.message == 'owner_otp_required'
+          ? askodoxWords(_te, 'కీ సరైనదే, కానీ ఇక్కడ కీ ఒక్కటే చాలదు. యాప్‌లో మీ నంబర్‌తో సైన్ ఇన్ అయితే ఈ పేజీ తానే తెరుచుకుంటుంది.',
+              'The key is right, but a key alone is not enough here. Sign in to the app with your own number: then this page opens by itself.')
+          : error.signedOut
+              ? askodoxWords(_te, 'ఈ కీ సరిపోలేదు.', 'That key or token was not accepted.')
+              : error.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -136,7 +182,7 @@ class _SignInState extends State<_SignIn> {
             child: ListView(padding: const EdgeInsets.all(24), shrinkWrap: true, children: [
               const Icon(Icons.admin_panel_settings, size: 48),
               const SizedBox(height: 12),
-              const Text('Sign in with the owner key or a staff token. Access is checked by the server.',
+              Text(askodoxWords(_te, 'ఓనర్ కీ లేదా స్టాఫ్ టోకెన్‌తో సైన్ ఇన్ చేయండి.', 'Sign in with the owner key or a staff token. Access is checked by the server.'),
                   textAlign: TextAlign.center),
               const SizedBox(height: 16),
               SegmentedButton<CommandCenterCredentialKind>(
@@ -760,6 +806,54 @@ class _UsersState extends State<_Users> {
           ),
         ),
       ]);
+}
+
+/// What is wrong now and what to do about it (`ops_alerts.py`): the page a warning's notification opens.
+class _Alerts extends StatelessWidget {
+  const _Alerts({required this.api});
+  final CommandCenterApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    final te = Localizations.localeOf(context).languageCode == 'te';
+    return _Loader(
+      load: () => api.get('/admin/cc/alerts'),
+      builder: (context, data, reload) {
+        final open = ccItems(data, 'open'), later = ccItems(data, 'later');
+        if (open.isEmpty && later.isEmpty) return _empty(askodoxWords(te, 'ఇప్పుడు ఏ సమస్యా లేదు.', 'Nothing is wrong now.'));
+        Future<void> tell(Object? id, String what) async {
+          if (await _run(context, () => api.post('/admin/cc/alerts/$id', {'what': what}), askodoxWords(te, 'సరే', 'Okay'))) reload();
+        }
+
+        return ListView(padding: const EdgeInsets.all(12), children: [
+          for (final a in [...open, ...later])
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${a['level'] == 'red' ? '🔴' : '🟠'} ${a['title']}', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  Text('${a['todo'] ?? ''}'),
+                  if (data['can_system'] == true && open.contains(a)) ...[
+                    const SizedBox(height: 10),
+                    Wrap(spacing: 8, children: [
+                      FilledButton(
+                          key: Key('cc-alert-done-${a['id']}'),
+                          onPressed: () => tell(a['id'], 'done'),
+                          child: Text(askodoxWords(te, 'చూసుకున్నాను', 'I have handled it'))),
+                      TextButton(
+                          key: Key('cc-alert-later-${a['id']}'),
+                          onPressed: () => tell(a['id'], 'later'),
+                          child: Text(askodoxWords(te, 'రేపు గుర్తు చేయి', 'Remind me tomorrow'))),
+                    ]),
+                  ],
+                ]),
+              ),
+            ),
+        ]);
+      },
+    );
+  }
 }
 
 class _Notifications extends StatelessWidget {

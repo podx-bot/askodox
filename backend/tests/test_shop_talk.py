@@ -240,6 +240,16 @@ def test_reminder_is_a_ready_message_the_owner_sends(shop):
     assert re.search(r"\[WhatsApp తెరువు\]\(https://wa\.me/919300000041\?text=[^)\s]+\)", done["reply"]) and "పంపేది మీరే" in done["reply"]
 
 
+def test_the_reminders_for_everybody_come_at_one_tap(shop):
+    """Owner's phone 2026-12-30: ASKODOX offered "shall I send the reminders?", he tapped it and nothing came."""
+    shop.owes("రమేష్", "9300000041", 5)
+    shop.owes("సీత", "9300000042", 9)
+    done = st.turn({}, "బాకీ గుర్తులు పంపు", shop.desk(), ask=Brain([use("remind", id="all")]))
+    links = re.findall(r"\[([^\]]+)\]\((https://wa\.me/\d+\?text=[^)\s]+)\)", done["reply"])
+    assert [name for name, _ in links] == ["సీత · ₹540", "రమేష్ · ₹300"], "the largest due first"
+    assert "పంపేది మీరే" in done["reply"] and done["wrote"] == 0
+
+
 def test_two_shops_never_mix(shop):
     other = shop.open(OWNER, "Sai Tiffins")
     shop.owes("రమేష్", "9300000041", 5)

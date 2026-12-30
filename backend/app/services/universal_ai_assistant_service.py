@@ -95,6 +95,8 @@ def _plain_reply_as_decision(text: str) -> dict[str, Any] | None:
         return None
     if len(body) < 2 or "{" in body or '"reply"' in body:
         return None
+    if re.search(r"\bJSON\b|\brouting (?:object|prompt)\b", body):  # it talks about our own instructions, never to the person (real model 2026-12-30)
+        return None
     return {"reply": body[:4000], "domain": "GENERAL", "transactional": False, "action": "", "confidence": 0.5}
 
 
@@ -2580,7 +2582,19 @@ class UniversalAIAssistantService:
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}
-            where = one_setup.place(data.get("where"), capabilities)
+            where = one_setup.which(data.get("where"), self.own_words(clean), reply, action, capabilities)
+            if not where and data.get("where") and len(reply.strip(" .…")) < 4:
+                # It took a question for "where is it" and left the answer out: the shop's books answer, else it answers once more.
+                if "shop_talk" in tuple(chat_cards or ()) and "seller_mode" in (capabilities or ()):
+                    return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk", "confidence": confidence,
+                            "entities": entities, "chat_card": "shop_talk"}
+                again = self._decision_json(prompt + "\nThey did NOT ask where a page is: answer the question itself in reply, without \"where\".", clean, clean_location,
+                                            cache_upto=cache_upto)
+                if isinstance(again, dict) and str(again.get("reply") or "").strip(" .…"):
+                    data = {**again, "where": ""}
+                    reply, action = str(data["reply"]).strip(), str(data.get("action") or "").strip().lower()[:80]
+                    transactional, entities = bool(data.get("transactional")), self._clean_entities(data.get("entities"))
+                    domain = str(data.get("domain") or "").upper().strip() if str(data.get("domain") or "").upper().strip() in self.ALLOWED_DOMAINS else "UNKNOWN"
             if where:  # the way to a page is the answer, and it is written from the app's own list of pages
                 reply = one_setup.answered(reply, where, locale, capabilities)
                 domain, transactional, action = "GENERAL", False, "answer_app_question"
@@ -2866,6 +2880,8 @@ class UniversalAIAssistantService:
             app_action = one_setup.button(where, locale, capabilities) if where else (chat_actions.resolve(data.get("app_action"), telugu,
                                                chat_actions.keys_for(capabilities) or False)
                           if chat_actions.CAPABILITY in (capabilities or ()) else None)
+            if not app_action and not chose.get("chat_card") and not transactional:
+                app_action = chat_actions.promised(reply, capabilities, telugu)
             # Owner 2026-11-19: no [S1] markers and no repeated links list under the reply --
             # the same pages are already on the result cards.
             reply = live_lookup.strip_source_markers(reply)
