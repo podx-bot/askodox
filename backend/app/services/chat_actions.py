@@ -74,6 +74,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
      "items expiring soon, stock value"),
     ("shop_customers", "/my-shop/customers", "Customer list", "కస్టమర్ల లిస్ట్",
      "my shop's customers, baaki / credit / dues, who owes me"),
+    # Owner 2026-12-30: asked where his kept bill is, the chat named the page of what customers owe, the nearest name it had.
+    ("to_pay_list", "/me/due-reminders", "Due reminders", "గడువు గుర్తులు",
+     "the page of what THIS person has to PAY and gave ASKODOX to keep (supplier's bill, rent, EMI, fee) with its reminders; "
+     "never what customers owe the shop (that is shop_dues)"),
     ("shop_dues", "/my-shop/dues", "Baaki reminders", "బాకీ గుర్తులు",
      "remind customers who owe me (baaki / credit due date), send baaki reminder on WhatsApp, overdue credit"),
     ("shop_bills", "/my-shop/bills", "Bills", "బిల్లులు",
@@ -398,6 +402,7 @@ AGENT_OF: dict[str, str] = {
     'shop_day': 'money',
     'shop_gst': 'money',
     'shop_dues': 'money',
+    'to_pay_list': 'money',
     'shop_collect': 'money',
     'shop_advance': 'money',
     'shop_payment_alerts': 'money',
@@ -500,7 +505,7 @@ SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-s
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
-    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "my_home", "creator_camera", "camera_ai", "buddy", "rights_help", "photo_count", "face_talk", "ask_links",
+    "privacy", "watchlist", "updates", "profile", "family_list", "kitchen_stock", "bills_vault", "to_pay_list", "my_home", "creator_camera", "camera_ai", "buddy", "rights_help", "photo_count", "face_talk", "ask_links",
     "smart_level", "smart_protractor", "smart_area", "smart_inspect", "vehicle_report", "smart_devices",
     "follow_ups", "glasses_mode", "agents_meeting", "auto_shop_setup", "shop_catalog_video", "shop_catalog_site",
     "skill_make", "kit_make", "my_skills", "my_returns", "group_buy", "product_check", "about_me_interview", "mentor",

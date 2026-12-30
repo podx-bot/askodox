@@ -25959,6 +25959,42 @@
       ]
     },
     {
+      "id": "where_is_it_answers",
+      "name": "Where is it: the way to a page, from the app's own list of pages",
+      "roles": [
+        "customer",
+        "shop owner"
+      ],
+      "domains": [
+        "chat"
+      ],
+      "api": [],
+      "ui": {
+        "keys": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_one_setup.py"
+        ],
+        "flutter": [
+          "test/services/in_app_assistant_app_action_test.dart"
+        ]
+      },
+      "dependencies": [
+        "to_pay_kept_by_talk"
+      ],
+      "status": "approved",
+      "purpose": "Owner 2026-12-30: asked where the kept reminder is, the chat said 'open the three lines' and named the page of what customers owe.",
+      "expected_behavior": "The AI only says which page is meant (routing field where); the taps are written by code from page_places.json, which is read from the app's own page lists (tool/page_places.py). The page comes as a button and does not open by itself. Never the three lines for a work page.",
+      "history": [
+        {
+          "date": "2026-12-30",
+          "change": "first version"
+        }
+      ]
+    },
+    {
       "id": "to_pay_kept_by_talk",
       "name": "What I have to pay: kept by talk, reminded at the time said",
       "roles": [

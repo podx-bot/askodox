@@ -93,11 +93,14 @@ class BuyingGuide {
 /// One app destination from the chat-actions catalog (key, in-app route,
 /// button label). Only internal routes ("/...") are ever accepted.
 class AskodoxAppAction {
-  const AskodoxAppAction({required this.key, required this.route, required this.label});
+  const AskodoxAppAction({required this.key, required this.route, required this.label, this.stay = false});
 
   final String key;
   final String route;
   final String label;
+
+  /// They asked WHERE it is: the way is the answer, the page waits behind the button and never covers it by itself.
+  final bool stay;
 
   static AskodoxAppAction? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -105,7 +108,7 @@ class AskodoxAppAction {
     final route = '${raw['route'] ?? ''}'.trim();
     final label = '${raw['label'] ?? ''}'.trim();
     if (key.isEmpty || label.isEmpty || !askodoxIsInternalRoute(route)) return null;
-    return AskodoxAppAction(key: key, route: route, label: label);
+    return AskodoxAppAction(key: key, route: route, label: label, stay: '${raw['stay'] ?? ''}' == 'yes');
   }
 }
 

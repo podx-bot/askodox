@@ -1,0 +1,842 @@
+{
+ "me": [
+  {
+   "id": "me",
+   "title": [
+    "నేను",
+    "Me"
+   ],
+   "sections": [
+    {
+     "title": [
+      "ఇల్లు & ఆరోగ్యం",
+      "Home & health"
+     ],
+     "pages": {
+      "b.myhome": [
+       "నా ఇల్లు",
+       "My home",
+       "/me/home"
+      ],
+      "b.kitchen": [
+       "వంటగది స్టాక్",
+       "Kitchen stock",
+       "/me/kitchen"
+      ],
+      "b.health": [
+       "నా ట్రీట్మెంట్ హిస్టరీ",
+       "My treatment history",
+       "/me/health-history"
+      ],
+      "b.measures": [
+       "నా కొలతలు",
+       "My measurements",
+       "/me/measurements"
+      ],
+      "b.buddy": [
+       "నా బొమ్మ",
+       "My talking friend",
+       "/me/buddy"
+      ]
+     }
+    },
+    {
+     "title": [
+      "సలహా & సహాయం",
+      "Advice & help"
+     ],
+     "pages": {
+      "b.solutions": [
+       "సమస్య → పరిష్కారం",
+       "Problem → solution",
+       "/me/solutions"
+      ],
+      "b.rights": [
+       "హక్కుల సహాయం",
+       "Rights help",
+       "/rights"
+      ],
+      "b.moneystudy": [
+       "డబ్బు చదువు",
+       "Money study",
+       "/learn/money"
+      ],
+      "b.story": [
+       "నా బిజినెస్ చెప్పండి",
+       "Tell about my business",
+       "/me/tell-business"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "title": [
+    "డబ్బు",
+    "Money"
+   ],
+   "sections": [
+    {
+     "title": [
+      "నా డబ్బు",
+      "My money"
+     ],
+     "pages": {
+      "b.payments": [
+       "నా పేమెంట్లు అన్నీ",
+       "All my payments",
+       "/money?owner=me&lock=1"
+      ],
+      "b.dues": [
+       "కట్టాల్సినవి",
+       "Coming up",
+       "/me/dues"
+      ],
+      "b.bills": [
+       "నా బిల్లులు",
+       "My bills",
+       "/me/bills"
+      ],
+      "b.qr": [
+       "నా QR / ఖాతాలు",
+       "My QR / accounts",
+       "/me/payments/phone?open=accounts"
+      ]
+     }
+    },
+    {
+     "title": [
+      "గుర్తులు & దాచినవి",
+      "Reminders & saved items"
+     ],
+     "pages": {
+      "b.duephoto": [
+       "గడువు గుర్తులు",
+       "Due reminders",
+       "/me/due-reminders"
+      ],
+      "b.vault": [
+       "బిల్స్ & వారంటీ",
+       "Bills & warranty",
+       "/me/vault"
+      ],
+      "b.advances": [
+       "షాప్ అడ్వాన్సులు",
+       "Shop advances",
+       "/me/shop-advances"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "orders",
+   "title": [
+    "ఆర్డర్ & డెలివరీ",
+    "Orders & delivery"
+   ],
+   "sections": [
+    {
+     "title": [
+      "కొనడం",
+      "Buying"
+     ],
+     "pages": {
+      "b.updates": [
+       "నా ఆర్డర్లు",
+       "My orders & updates",
+       "/updates"
+      ],
+      "b.directory": [
+       "దగ్గర షాపులు",
+       "Shops near me",
+       "/shops/directory"
+      ],
+      "b.ordercode": [
+       "కోడ్ / QR ఆర్డర్",
+       "Order by code / QR",
+       "/order-desk/enter"
+      ],
+      "b.cart": [
+       "నా కార్ట్",
+       "My cart",
+       "/cart"
+      ],
+      "b.returns": [
+       "నా రిటర్న్స్",
+       "My returns",
+       "/me/returns"
+      ],
+      "b.prescription": [
+       "ప్రిస్క్రిప్షన్ పంపండి",
+       "Send a prescription",
+       "/me/prescriptions"
+      ],
+      "b.following": [
+       "ఫాలో షాప్‌లు",
+       "Shops I follow",
+       "/me/following"
+      ],
+      "b.shopfeed": [
+       "షాప్ అప్‌డేట్స్",
+       "Shop updates",
+       "/me/shop-feed"
+      ],
+      "b.groupbuy": [
+       "కలిసి కొనుగోలు",
+       "Buy together",
+       "/group-buy"
+      ],
+      "b.posts": [
+       "దగ్గర్లో కొను / అద్దె",
+       "Buy / rent near me",
+       "/posts"
+      ]
+     }
+    },
+    {
+     "title": [
+      "బుకింగ్స్",
+      "Bookings"
+     ],
+     "pages": {
+      "b.bookings": [
+       "నా బుకింగ్స్",
+       "My bookings",
+       "/me/bookings"
+      ],
+      "b.tickets": [
+       "నా టికెట్లు",
+       "My tickets",
+       "/me/tickets"
+      ],
+      "b.jobs": [
+       "నా రిపేర్లు & ఆర్డర్లు",
+       "My repairs & orders",
+       "/me/jobs"
+      ],
+      "b.monthly": [
+       "నా నెలవారీ",
+       "My monthly plans",
+       "/me/monthly"
+      ],
+      "b.memberships": [
+       "నా సభ్యత్వాలు",
+       "My memberships",
+       "/me/memberships"
+      ],
+      "b.followups": [
+       "నా ఫాలో-అప్",
+       "My follow-ups",
+       "/me/follow-ups"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "title": [
+    "పని & జాబ్స్",
+    "Work & jobs"
+   ],
+   "sections": [
+    {
+     "title": [
+      "పని",
+      "Work"
+     ],
+     "pages": {
+      "b.hire": [
+       "పని వాళ్ళు కావాలి",
+       "Hire a worker",
+       "/hire"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "camera",
+   "title": [
+    "కెమెరా",
+    "Camera"
+   ],
+   "sections": [
+    {
+     "title": [
+      "కెమెరాతో",
+      "With the camera"
+     ],
+     "pages": {
+      "b.cameraai": [
+       "కెమెరా AI",
+       "Camera AI",
+       "/me/camera-ai"
+      ],
+      "b.creatorcam": [
+       "క్రియేటర్ కెమెరా",
+       "Creator Camera",
+       "/me/creator-camera"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "marketing",
+   "title": [
+    "మార్కెటింగ్",
+    "Marketing"
+   ],
+   "sections": [
+    {
+     "title": [
+      "నా పోస్ట్‌లు",
+      "My posts"
+     ],
+     "pages": {
+      "b.reels": [
+       "ఆటో రీల్స్",
+       "Auto reels",
+       "/reels/auto"
+      ],
+      "b.myposts": [
+       "నా పోస్ట్‌లు",
+       "My posts",
+       "/posts/mine"
+      ],
+      "b.notice": [
+       "నోటిఫికేషన్ పంపండి",
+       "Send a notification",
+       "/notices/new"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "manager",
+   "title": [
+    "మేనేజర్",
+    "Manager"
+   ],
+   "sections": [
+    {
+     "title": [
+      "ఈ రోజు",
+      "Today"
+     ],
+     "pages": {
+      "b.meeting": [
+       "ఈ రోజు మీటింగ్",
+       "Today's meeting",
+       "/meeting"
+      ],
+      "b.mentor": [
+       "మెంటార్",
+       "Mentor",
+       "/mentor"
+      ],
+      "b.skills": [
+       "నా ఆటో పనులు",
+       "My auto jobs",
+       "/skills"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "shop": [
+  {
+   "id": "shop",
+   "title": [
+    "షాప్",
+    "Shop"
+   ],
+   "sections": [
+    {
+     "title": [
+      "బిల్లు",
+      "Bills"
+     ],
+     "pages": {
+      "s.bill": [
+       "బిల్లు చేయి",
+       "Make a bill"
+      ],
+      "s.counter": [
+       "కౌంటర్ బిల్లు",
+       "Counter bill"
+      ],
+      "s.history": [
+       "బిల్లుల చరిత్ర",
+       "Bill history"
+      ]
+     }
+    },
+    {
+     "title": [
+      "టేబుల్స్ & వంటగది",
+      "Tables & kitchen"
+     ],
+     "pages": {
+      "s.tables": [
+       "టేబుల్స్",
+       "Tables"
+      ],
+      "s.kitchen": [
+       "వంటగది KOT",
+       "Kitchen (KOT)"
+      ]
+     }
+    },
+    {
+     "title": [
+      "బుకింగ్స్ & సభ్యులు",
+      "Bookings & members"
+     ],
+     "pages": {
+      "s.bookings": [
+       "బుకింగ్స్",
+       "Bookings"
+      ],
+      "s.seats": [
+       "సీట్లు & టికెట్లు",
+       "Seats & tickets"
+      ],
+      "s.jobs": [
+       "జాబ్ కార్డ్స్",
+       "Job cards"
+      ],
+      "s.monthly": [
+       "నెలవారీ సభ్యులు",
+       "Monthly members"
+      ],
+      "s.members": [
+       "సభ్యులు & హాజరు",
+       "Members & attendance"
+      ],
+      "s.school": [
+       "క్లాసులు & హాజరు",
+       "Classes & attendance"
+      ],
+      "s.followups": [
+       "ఫాలో-అప్ ప్లాన్‌లు",
+       "Follow-up plans"
+      ]
+     }
+    },
+    {
+     "title": [
+      "హాస్పిటల్ & మెడికల్",
+      "Hospital & medical"
+     ],
+     "pages": {
+      "s.op": [
+       "OP & డాక్టర్లు",
+       "OP & doctors"
+      ],
+      "s.pharmacy": [
+       "మెడికల్ షాప్ ప్రిస్క్రిప్షన్లు",
+       "Pharmacy prescriptions"
+      ],
+      "s.rx": [
+       "ప్రిస్క్రిప్షన్ ఫోటోలు",
+       "Prescription photos"
+      ],
+      "s.opkiosk": [
+       "ఎంట్రన్స్ టాబ్",
+       "Entrance tab"
+      ]
+     }
+    },
+    {
+     "title": [
+      "ఐటమ్స్ & స్టాక్",
+      "Items & stock"
+     ],
+     "pages": {
+      "s.menu": [
+       "ఐటమ్స్ లిస్ట్",
+       "Items list"
+      ],
+      "s.prices": [
+       "ధరలు ఒకేసారి మార్చు",
+       "Change prices at once"
+      ],
+      "s.expiry": [
+       "ఎక్స్‌పైరీ & స్టాక్ విలువ",
+       "Expiry & stock value"
+      ],
+      "s.sort": [
+       "AI తో సర్దు",
+       "Sort with AI"
+      ]
+     }
+    },
+    {
+     "title": [
+      "కొనుగోళ్లు",
+      "Buying stock"
+     ],
+     "pages": {
+      "s.purchases": [
+       "కొనుగోళ్లు",
+       "Purchases"
+      ],
+      "s.yield": [
+       "యీల్డ్ & రేట్లు",
+       "Yield & rates"
+      ],
+      "s.purchaseorders": [
+       "కొనుగోలు ఆర్డర్లు",
+       "Purchase orders"
+      ]
+     }
+    },
+    {
+     "title": [
+      "షాప్‌లో పెట్టేవి",
+      "Things kept in the shop"
+     ],
+     "pages": {
+      "s.qrcodes": [
+       "QR కోడ్‌లు",
+       "QR codes"
+      ],
+      "s.deskphone": [
+       "ASKODOX డెస్క్",
+       "ASKODOX Desk"
+      ],
+      "s.print": [
+       "ప్రింట్ ఆర్డర్లు",
+       "Print orders"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "title": [
+    "డబ్బు",
+    "Money"
+   ],
+   "sections": [
+    {
+     "title": [
+      "వసూలు",
+      "Collect"
+     ],
+     "pages": {
+      "s.dues": [
+       "బాకీలు",
+       "Dues"
+      ],
+      "s.collect": [
+       "UPI తో కట్టించుకోండి",
+       "Collect by UPI"
+      ],
+      "s.qr": [
+       "నా QR / ఖాతాలు",
+       "My QR / accounts"
+      ],
+      "s.advance": [
+       "షాప్ అడ్వాన్స్",
+       "Shop advance"
+      ]
+     }
+    },
+    {
+     "title": [
+      "లెక్కలు",
+      "Accounts"
+     ],
+     "pages": {
+      "s.payments": [
+       "షాప్ పేమెంట్లు అన్నీ",
+       "All shop payments"
+      ],
+      "s.day": [
+       "రోజు ముగింపు",
+       "Close the day"
+      ],
+      "s.sales": [
+       "అమ్మకాలు",
+       "Sales"
+      ],
+      "s.cashbook": [
+       "క్యాష్‌బుక్",
+       "Cashbook"
+      ],
+      "s.reports": [
+       "రిపోర్ట్స్",
+       "Reports"
+      ],
+      "s.gst": [
+       "GST రిపోర్ట్",
+       "GST report"
+      ]
+     }
+    },
+    {
+     "title": [
+      "నేను కట్టాల్సినవి",
+      "What I have to pay"
+     ],
+     "pages": {
+      "s.topay": [
+       "గడువు గుర్తులు",
+       "Due reminders",
+       "/me/due-reminders"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "orders",
+   "title": [
+    "ఆర్డర్ & డెలివరీ",
+    "Orders & delivery"
+   ],
+   "sections": [
+    {
+     "title": [
+      "ఆర్డర్లు",
+      "Orders"
+     ],
+     "pages": {
+      "s.orders": [
+       "వచ్చిన ఆర్డర్లు",
+       "Incoming orders"
+      ],
+      "s.send": [
+       "డెలివరీ పంపు",
+       "Send delivery"
+      ],
+      "s.bargains": [
+       "బేరాలు",
+       "Bargain requests"
+      ],
+      "s.returns": [
+       "రిటర్న్స్",
+       "Returns"
+      ],
+      "s.recharge": [
+       "రీఛార్జ్ రిక్వెస్ట్‌లు",
+       "Recharge requests",
+       "/services/shop"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "people",
+   "title": [
+    "స్టాఫ్ & జాబ్స్",
+    "Staff & jobs"
+   ],
+   "sections": [
+    {
+     "title": [
+      "నా పని",
+      "My own work"
+     ],
+     "pages": {
+      "s.checkin": [
+       "హాజరు వేయి",
+       "Check in / out"
+      ],
+      "s.tasks": [
+       "పనులు",
+       "Tasks"
+      ],
+      "s.mymonth": [
+       "నా నెల హాజరు & జీతం",
+       "My month & salary"
+      ]
+     }
+    },
+    {
+     "title": [
+      "సిబ్బంది",
+      "Staff"
+     ],
+     "pages": {
+      "s.attendance": [
+       "ఈ రోజు హాజరు",
+       "Today's attendance"
+      ],
+      "s.salary": [
+       "జీతాలు & అడ్వాన్స్",
+       "Salary & advance"
+      ],
+      "s.split": [
+       "ఆర్డర్ పంచు",
+       "Split an order"
+      ],
+      "s.people": [
+       "సిబ్బంది & పాత్రలు",
+       "Staff & roles"
+      ],
+      "s.team": [
+       "పని వాళ్ళు & టీమ్",
+       "Workers & team"
+      ],
+      "s.kiosk": [
+       "షాప్ ఫోన్ హాజరు",
+       "Shop phone attendance"
+      ],
+      "s.branches": [
+       "నా అన్ని శాఖలు",
+       "All my branches"
+      ]
+     }
+    },
+    {
+     "title": [
+      "నా సంపాదన పనులు",
+      "Work I earn from"
+     ],
+     "pages": {
+      "s.mydeliveries": [
+       "నా డెలివరీ పని",
+       "My delivery work",
+       "/me/deliveries"
+      ],
+      "s.mywork": [
+       "నేను పని చేస్తా",
+       "I want work",
+       "/me/work"
+      ],
+      "s.partner": [
+       "డ్రైవర్ / డెలివరీ పార్ట్‌నర్ అవ్వండి",
+       "Become a driver / delivery partner",
+       "/me/join-partner"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "camera",
+   "title": [
+    "కెమెరా",
+    "Camera"
+   ],
+   "sections": [
+    {
+     "title": [
+      "కెమెరాలు",
+      "Cameras"
+     ],
+     "pages": {
+      "s.camera": [
+       "కెమెరా",
+       "Camera"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "marketing",
+   "title": [
+    "మార్కెటింగ్",
+    "Marketing"
+   ],
+   "sections": [
+    {
+     "title": [
+      "కస్టమర్లు",
+      "Customers"
+     ],
+     "pages": {
+      "s.notice": [
+       "ఆఫర్ అందరికీ పంపు",
+       "Send an offer"
+      ],
+      "s.crm": [
+       "ఎంక్వైరీలు",
+       "Enquiries"
+      ],
+      "s.customers": [
+       "కస్టమర్ల లిస్ట్",
+       "Customer list"
+      ]
+     }
+    },
+    {
+     "title": [
+      "షాప్ పేరు పెంచడం",
+      "Grow the shop"
+     ],
+     "pages": {
+      "s.post": [
+       "ఈ రోజు పోస్ట్",
+       "Today's post"
+      ],
+      "s.link": [
+       "నా షాప్ లింక్",
+       "My shop link"
+      ],
+      "s.reels": [
+       "ఆటో రీల్స్",
+       "Auto reels"
+      ],
+      "s.page": [
+       "షాప్ పేజీ & రివ్యూలు",
+       "Shop page & reviews"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "manager",
+   "title": [
+    "మేనేజర్",
+    "Manager"
+   ],
+   "sections": [
+    {
+     "title": [
+      "ఈ రోజు",
+      "Today"
+     ],
+     "pages": {
+      "s.brief": [
+       "షాప్‌లో ఈ రోజు",
+       "Today in the shop"
+      ],
+      "s.noticed": [
+       "ASKODOX గమనించింది",
+       "ASKODOX noticed"
+      ],
+      "s.today": [
+       "ఈ రోజు బోర్డు",
+       "Today board"
+      ],
+      "s.meeting": [
+       "ఈ రోజు మీటింగ్",
+       "Today's meeting"
+      ],
+      "s.mentor": [
+       "మెంటార్",
+       "Mentor"
+      ],
+      "s.agentstudy": [
+       "ఏజెంట్ల చదువు",
+       "Agents study"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

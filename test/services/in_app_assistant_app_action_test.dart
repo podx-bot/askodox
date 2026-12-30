@@ -46,4 +46,11 @@ void main() {
     expect(d('admin').switchMode, isNull);
     expect(d(true).switchMode, isNull);
   });
+
+  test('asked where it is: the page waits behind its button', () {
+    final where = InAppAssistantDecision.fromJson(
+        base({'key': 'where_s_topay', 'route': '/me/due-reminders', 'label': 'గడువు గుర్తులు', 'stay': 'yes'}));
+    expect(where.appAction?.stay, isTrue);
+    expect(InAppAssistantDecision.fromJson(base({'key': 'pos_bill', 'route': '/pos', 'label': 'Bill'})).appAction?.stay, isFalse);
+  });
 }

@@ -464,7 +464,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # A photo sent now is not something the talk can see: the chat reads it.
     talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
-    talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message)
+    talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
         return talked
     from app.services import exact_sums, to_pay_talk
@@ -472,7 +472,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     try:
         summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
     except exact_sums.ToPay:  # "save this bill, I pay on Monday": straight there, the planner once answered it with how-to steps
-        summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message)
+        summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
         if talked:
             return talked
     if summed:
@@ -558,7 +558,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         )
 
         if decision and decision.get("to_pay"):
-            talked = _to_pay(request, service, user_words, locale, history, message=payload.message)
+            talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -567,7 +567,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["capabilities"] = [c for c in extra["capabilities"] if c != to_pay_talk.CAPABILITY]
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         elif to_pay_talk.perhaps(decision):
-            talked = _to_pay(request, service, user_words, locale, history, message=payload.message)
+            talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -610,7 +610,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             try:
                 summed = _sums_talk(service, user_words, payload.message, locale, history, request=request)
             except exact_sums.ToPay:
-                summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message)
+                summed, talked = "", _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
                 if talked:
                     if on_text is not None:
                         on_text(None)
@@ -1054,12 +1054,12 @@ def _work_talk(request: Request, service: Any, words: str, locale: str | None, h
 
 
 def _to_pay(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False,
-            message: str = "") -> AssistantDecision | None:
+            message: str = "", capabilities: tuple[str, ...] | list[str] = ()) -> AssistantDecision | None:
     """One turn about what they have to pay (keep it, remind, paid), or None: not for it, or it failed and the chat goes on."""
     from datetime import datetime, timezone
 
     from app.api.routes import due_reminders
-    from app.services import shop_talk, shopkeeper_talk, to_pay_talk
+    from app.services import one_setup, shop_talk, shopkeeper_talk, to_pay_talk
 
     user = _signed_user(request)
     if not user or not getattr(service, "anthropic_api_key", ""):
@@ -1072,7 +1072,8 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
             return None
         done = to_pay_talk.turn(state if goes_on else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
                                 language=str(locale or "te")[:2].lower(), now=datetime.now(timezone.utc), before=history,
-                                facts=service.attachment_facts_of(message) if FACTS_MARK in message else "")
+                                facts=service.attachment_facts_of(message) if FACTS_MARK in message else "",
+                                way=one_setup.way(one_setup.TO_PAY, str(locale or "te"), capabilities) or one_setup.way(one_setup.TO_PAY, "en", capabilities))
         print(f"ASKODOX TO PAY: wrote={done['wrote'] if done else 0} waits={bool(done and done['state']['waiting'])} left={done is None}", flush=True)
         kept.save(key, done["state"] if done else None)
     except Exception:
@@ -1081,6 +1082,7 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
     if not done:
         return None
     return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="to_pay", confidence=1.0, source="universal_ai",
+                             app_action=one_setup.button(one_setup.TO_PAY, str(locale or "te"), capabilities) if done.get("page") else None,
                              search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
@@ -2708,6 +2710,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         from app.services import one_setup
 
         app_block += one_setup.prompt_block((one_setup.CAPABILITY,) if payload.one_setup else (), tell=False)
+        app_block += one_setup.page_list() if payload.one_setup else ""
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "
         + task + grounding + " No markdown, no lists symbols."

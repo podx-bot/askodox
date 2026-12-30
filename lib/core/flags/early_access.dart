@@ -34,6 +34,8 @@ const askodoxEarlyAccessOpen = <String>[
   // My money (owner 2026-12-13, tester advice 32 "అవును, రెండూ చేయండి"): the payments the payment voice heard, in
   // one list
   '/money',
+  // what the chat keeps for a person to pay, and where its reminder opens (owner 2026-12-30)
+  '/me/due-reminders',
   // a shop's delivery person (owner 2026-12-17): the push of a delivery opens here, and they are not ASKODOX staff
   '/me/deliveries',
   // QR print customers (owner 2026-12-13, design qr-print 15.10): customers have no interview, so the print page and

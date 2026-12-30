@@ -7,6 +7,7 @@ on:
     branches: ["claude/**"]
     paths:
       - "backend/app/services/to_pay_talk.py"
+      - "backend/app/services/one_setup.py"
       - "backend/tools/chat_quality/to_pay_check.py"
       - ".github/workflows/to-pay-check.yml"
 
