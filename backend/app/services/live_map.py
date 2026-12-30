@@ -73,6 +73,7 @@ def box(data: Dict[str, Any], point: Dict[str, Any], *, url: str, home: str, sig
     height = "68vh" if whole else "300px"
     maps = f"https://www.google.com/maps?q={say['lat']},{say['lng']}"
     return (f'<link rel="stylesheet" href="{base}maplibre-gl.css">'
+            '<style>#live button{min-height:0;height:40px;width:40px;border-radius:0;background-color:#fff}</style>'  # not the page's big buttons
             f'<div id="live" {words} style="height:{height};border-radius:16px;overflow:hidden;background:#EFE7D8;margin-top:12px"></div>'
             f'<p class="m" id="live-note" aria-live="polite">{html.escape(say["old" if old else "now"])}</p>'
             + ('<p><button type="button" class="g" id="live-me" hidden>📍 నేను ఎక్కడ ఉన్నానో చూపు · Show where I am</button></p>' if ask_me else "")

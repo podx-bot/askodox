@@ -52,7 +52,7 @@
     }).catch(function () {});
   }
   function without() { // no map on this phone, or its pictures did not come: the link to a map stays
-    box.hidden = true;
+    box.hidden = note.hidden = true;
     var here = document.getElementById('live-me');
     if (here) here.hidden = true;
     if (map) { try { map.remove(); } catch (_) {} }

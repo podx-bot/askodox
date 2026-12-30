@@ -99,7 +99,7 @@ with sync_playwright() as p:
     page = phone(tiles=False)
     page.goto(f"http://127.0.0.1:8765/t/{TOKEN}")
     page.wait_for_timeout(4000)
-    check(not page.locator("#live").is_visible() and page.locator("#live-other").is_visible() and page.locator(".s.on").count() == 3, "map site down: the page says everything, a map link stays")
+    check(not page.locator("#live").is_visible() and not page.locator("#live-note").is_visible() and page.locator("#live-other").is_visible() and page.locator(".s.on").count() == 3, "map site down: the page says everything, a map link stays")
     page.screenshot(path=f"{OUT}/3_without_map.png", full_page=True)
 
     page = phone(width=320)
