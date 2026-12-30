@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:podx/app.dart';
+import 'package:podx/config/router/app_router.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/core/api/api_client.dart';
@@ -175,6 +176,16 @@ void main() {
     expect(box.read(askodoxSellerModeProvider), isTrue);
     expect(find.byKey(const ValueKey('askodoxSwitchMode-buyer')), findsOneWidget);
     await _save(tester, 'side-5-kept');
+    expect(tester.takeException(), isNull);
+
+    // A big job opens its own page: its small jobs stand at the same tab.
+    unawaited(box.read(appRouterProvider).push('/biz/S1/money/dues'));
+    await _frames(tester, 24);
+    await _save(tester, 'side-6-page');
+    await tester.tap(find.byKey(const Key('askodoxSideTab')).last);
+    await _frames(tester);
+    expect(find.descendant(of: find.byKey(const Key('askodoxPageSays')), matching: chips), findsOneWidget);
+    await _save(tester, 'side-7-page-open');
     expect(tester.takeException(), isNull);
   });
 

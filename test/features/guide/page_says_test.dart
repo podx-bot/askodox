@@ -89,14 +89,15 @@ void main() {
     expect(labels(null), isNotEmpty, reason: 'the ready questions are on the phone');
   });
 
-  test('a page without a line still shows what it is for; never before customers, never on a tiny screen', () {
+  test('a page without a line still shows what it is for; never before customers', () {
     final chips = askodoxPageChips('/me/theme', '/me/theme', te: true);
     expect(chips, isNotEmpty);
     expect(chips, everyElement(isA<AskodoxQuestionChip>()));
     expect(askodoxPageSaysFits('/pos/:id/desk-phone', '/pos/b1/desk-phone', 900), isFalse);
-    expect(askodoxPageSaysFits('/me/bills', '/me/bills', 568), isFalse);
+    expect(askodoxPageSaysFits('/me/bills', '/me/bills', 568), isTrue, reason: 'the tab takes no room of the page');
+    expect(askodoxPageSaysFits('/me/bills', '/me/bills', 360), isFalse);
     expect(askodoxPageSaysFits('/me/bills', '/me/bills', 640), isTrue);
-    expect(askodoxPageSaysFits('/pos/:id/sale', '/pos/b1/sale', 640), isFalse);
+    expect(askodoxPageSaysFits('/pos/:id/sale', '/pos/b1/sale', 640), isTrue);
   });
 
   group('on the page', () {
@@ -147,24 +148,50 @@ void main() {
       return router;
     }
 
+    final chips = find.byKey(const Key('askodoxSideChips'));
+    Future<void> openTab(WidgetTester tester) async {
+      expect(chips, findsNothing, reason: 'a page opens neat');
+      await tester.tap(find.byKey(const Key('askodoxSideTab')));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('a tapped sentence is said for them and answered on the page; the page keeps its place', (tester) async {
       await pump(tester);
-      final row = tester.getRect(find.byKey(const Key('askodoxPageSays')));
       final own = tester.getRect(find.text('OWN BUTTON'));
-      expect(own.bottom, lessThanOrEqualTo(row.top + 0.5), reason: "the page's own button stays above the chips");
-      await tester.ensureVisible(find.byKey(const Key('askodoxPageSay-1')));
-      await tester.pumpAndSettle();
+      expect(tester.getRect(find.byKey(const Key('askodoxSideTab'))).bottom, lessThanOrEqualTo(own.top + 0.5),
+          reason: "the page's own button is never under the tab");
+      await openTab(tester);
       await tester.tap(find.byKey(const Key('askodoxPageSay-1')));
       await tester.pumpAndSettle();
       expect(asked, ['Who owes the most?']);
       expect(find.text('Ravi owes the most: 200.'), findsOneWidget);
+      expect(chips, findsNothing);
       expect(tester.getRect(find.text('OWN BUTTON')), own, reason: 'nothing jumps under the finger');
+    });
+
+    testWidgets('the choices of an answer open at the side, above its box; a tap says one; a touch on the page puts them aside', (tester) async {
+      await pump(tester, answer: const AskodoxPageAnswer('Which Ravi?', chips: ['Ravi Kumar', 'Ravi Teja']));
+      await openTab(tester);
+      await tester.tap(find.byKey(const Key('askodoxPageSay-1')));
+      await tester.pumpAndSettle();
+      expect(chips, findsOneWidget, reason: 'by themselves');
+      final box = tester.getRect(find.byKey(const ValueKey('askodoxEyeLineSlot')));
+      expect(tester.getRect(chips).bottom, lessThanOrEqualTo(box.top + 0.5));
+      expect(find.text('Ravi Teja'), findsOneWidget, reason: 'only at the side, not in the box too');
+      await tester.tapAt(const Offset(40, 90));
+      await tester.pumpAndSettle();
+      expect(chips, findsNothing);
+      await tester.tap(find.byKey(const Key('askodoxSideTab')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ravi Teja'));
+      await tester.pumpAndSettle();
+      expect(asked, ['Who owes the most?', 'Ravi Teja']);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets('something only the chat can show is asked first: a chip never throws the page away', (tester) async {
       await pump(tester, answer: const AskodoxPageAnswer('', toChat: true));
-      await tester.ensureVisible(find.byKey(const Key('askodoxPageSay-1')));
-      await tester.pumpAndSettle();
+      await openTab(tester);
       await tester.tap(find.byKey(const Key('askodoxPageSay-1')));
       await tester.pumpAndSettle();
       expect(find.text('DUES'), findsOneWidget);
@@ -174,6 +201,7 @@ void main() {
 
     testWidgets('a sample only stands in the box: nothing is sent', (tester) async {
       await pump(tester);
+      await openTab(tester);
       await tester.tap(find.byKey(const Key('askodoxPageSay-0')));
       await tester.pumpAndSettle();
       expect(asked, isEmpty);
@@ -195,18 +223,17 @@ void main() {
 
     testWidgets('a page chip opens its page on top; a question is answered on the phone', (tester) async {
       await pump(tester);
-      await tester.dragUntilVisible(find.text('Bill history'), find.byKey(const Key('askodoxPageSays')), const Offset(-150, 0));
-      await tester.ensureVisible(find.text('Bill history'));
-      await tester.pumpAndSettle();
+      await openTab(tester);
       await tester.tap(find.text('Bill history'));
       await tester.pumpAndSettle();
       expect(find.text('HISTORY'), findsOneWidget);
       expect(asked, isEmpty);
     });
 
-    testWidgets('no row on a 320 x 568 phone', (tester) async {
+    testWidgets('a 320 x 568 phone has it too: it takes no room', (tester) async {
       await pump(tester, size: const Size(320, 568));
-      expect(find.byKey(const Key('askodoxPageSays')), findsNothing);
+      await openTab(tester);
+      expect(chips, findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

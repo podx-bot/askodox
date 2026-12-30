@@ -29,6 +29,7 @@ class AskodoxSideChips extends StatefulWidget {
     required this.foot,
     this.dot = false,
     this.more = const [],
+    this.slim = false,
   });
 
   final List<AskodoxSideChip> chips;
@@ -51,6 +52,9 @@ class AskodoxSideChips extends StatefulWidget {
 
   /// Small pills of other parts (drawn under the chips).
   final List<Widget> more;
+
+  /// Over a full page (owner 2026-12-30: "the same chips inside the big pages"): the tab stays in the page's margin.
+  final bool slim;
 
   static const double tabHeight = 72, _gap = 10;
 
@@ -170,7 +174,7 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
                   key: const Key('askodoxSideTab'),
                   onTap: _tab,
                   child: SizedBox(
-                    width: 48,
+                    width: widget.slim ? 34 : 48,
                     height: AskodoxSideChips.tabHeight,
                     child: Stack(alignment: Alignment.center, children: [
                       // One arrow, turned: a patch cannot bring a new icon.

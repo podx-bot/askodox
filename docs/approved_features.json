@@ -15866,7 +15866,7 @@
       "domains": [
         "any"
       ],
-      "expected_behavior": "AskodoxAskLayer draws one 46 px row above the bar of every page (switch askodoxPageSaysOn, new look only, screens 640 and higher, bill pages 720; never on the counter desk, attendance / token tabs, live camera or private pages). page_says.dart is data: a sample of what to say (tap = put into the box, nothing sent), questions the shop talk answers from the shop's records (only with its permission and only where the talk is on), pages this person can open, and the page's own ready questions. An answer only the chat can draw asks before it leaves the page. The bar's hint: మాట చెప్పినా చాలు. After something said was written, the same page reads its records again. NOT PHONE VERIFIED.",
+      "expected_behavior": "AskodoxAskLayer draws the Home chat's gold side tab over every page (owner 2026-12-30; switch askodoxPageSaysOn, new look only; it takes no room; a tap opens the page's small jobs, the choices of an answer given on the page open there by themselves above the answer box, a touch on the page puts them aside; never on the counter desk, attendance / token tabs, live camera or private pages). page_says.dart is data: a sample of what to say (tap = put into the box, nothing sent), questions the shop talk answers from the shop's records (only with its permission and only where the talk is on), pages this person can open, and the page's own ready questions. An answer only the chat can draw asks before it leaves the page. The bar's hint: మాట చెప్పినా చాలు. After something said was written, the same page reads its records again. NOT PHONE VERIFIED.",
       "flags": {},
       "history": [
         {
@@ -15905,7 +15905,7 @@
         }
       ],
       "id": "page_says_chips",
-      "name": "What can be said on this page: one row of chips above the bar",
+      "name": "What can be said on this page: chips at the gold tab on its side",
       "purpose": "Owner 2026-12-28: show on every page what to say there; tell people that just saying it is enough, the work is done.",
       "roles": [
         "any"

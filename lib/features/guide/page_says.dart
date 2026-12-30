@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../shared/widgets/askodox_app_bar.dart' show askodoxBrandHiddenOn;
 import '../agents/agent_pages.dart' show askodoxAgentExtraPages;
+import '../home/presentation/side_chips.dart';
 import '../money_home/money_home_pages.dart' show AskodoxLaunchPage, askodoxBuyerPages, askodoxEarnPages, askodoxSellerPages;
 import '../money_home/money_home_store.dart' show askodoxMyShopsProvider;
 import '../pos/data/pos_repository.dart' show AskodoxJson;
@@ -165,14 +165,9 @@ final askodoxPageSays = <String, AskodoxPageSays>{
 /// Phones that stand before customers or staff (a counter desk, an attendance or token tab): none of the owner's chips there.
 const askodoxPageSaysNever = {'/pos/:id/desk-phone', '/biz/:id/staff/kiosk', '/biz/:id/op/kiosk'};
 
-/// One line, whatever the page: no more than this is taken from it.
-const askodoxPageSaysHeight = 46.0;
-
-/// Bill pages count money while a customer waits: their item tiles need the room on a small phone.
-const _roomy = {'/me/business/:id/bill', '/pos/:id/sale'};
-
+/// Only where there is no room at all for two chips (a phone lying on its side).
 bool askodoxPageSaysFits(String pattern, String path, double height) =>
-    !askodoxPageSaysNever.contains(pattern) && !askodoxBrandHiddenOn(path) && height >= (_roomy.contains(pattern) ? 720 : 640);
+    !askodoxPageSaysNever.contains(pattern) && !askodoxBrandHiddenOn(path) && height >= 480;
 
 /// The shop in front as the server gives it (null on the person's own pages) and every page this person can open.
 typedef AskodoxPageSaysHave = ({AskodoxJson? shop, List<AskodoxGuidePage> pages});
@@ -265,50 +260,44 @@ List<AskodoxPageChip> askodoxPageChips(String pattern, String path, {required bo
 /// The bar's hint where the chips stand (owner: "tell them that just saying it is enough").
 String askodoxPageSaysHint(bool te) => askodoxWords(te, 'మాట చెప్పినా చాలు', 'Just say it');
 
+/// THE SMALL JOBS OF A FULL PAGE AT ITS SIDE (owner 2026-12-30: "put the same chips inside the big pages; the small jobs go into the
+/// side button"): the Home chat's gold tab over every page. A tap opens them; the choices of an answer given on the page
+/// ([answers]) open by themselves. A touch on the page puts them aside.
 class AskodoxPageSaysRow extends StatelessWidget {
-  const AskodoxPageSaysRow({super.key, required this.chips, required this.onTap});
+  const AskodoxPageSaysRow({
+    super.key,
+    required this.chips,
+    required this.onTap,
+    required this.te,
+    required this.token,
+    required this.away,
+    required this.foot,
+    this.answers = const [],
+    this.onAnswer,
+  });
   final List<AskodoxPageChip> chips;
   final ValueChanged<AskodoxPageChip> onTap;
+  final bool te;
+  final String token;
+  final ValueNotifier<bool> away;
+  final ValueNotifier<double> foot;
+  final List<String> answers;
+  final ValueChanged<String>? onAnswer;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => AskodoxSideChips(
         key: const Key('askodoxPageSays'),
-        color: AskodoxLook.bg,
-        child: SizedBox(
-          height: askodoxPageSaysHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-            itemCount: chips.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (_, i) {
-              final chip = chips[i];
-              final icon = switch (chip) {
-                AskodoxAskChip() || AskodoxSampleChip() => Icons.mic_rounded,
-                AskodoxOpenChip() => null,
-                AskodoxQuestionChip() => Icons.help_outline_rounded,
-              };
-              return Material(
-                color: AskodoxLook.raised,
-                shape: StadiumBorder(side: BorderSide(color: AskodoxLook.line)),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: Key('askodoxPageSay-$i'),
-                  onTap: () => onTap(chip),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (icon != null) ...[Icon(icon, size: 16, color: AskodoxLook.accentText), const SizedBox(width: 6)],
-                      Text(chip.label,
-                          maxLines: 1,
-                          textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AskodoxLook.text)),
-                    ]),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
+        slim: true,
+        te: te,
+        token: token,
+        opens: answers.isNotEmpty,
+        away: away,
+        foot: foot,
+        chips: [
+          if (answers.isNotEmpty)
+            for (final (i, a) in answers.indexed) AskodoxSideChip(a, () => onAnswer?.call(a), key: Key('askodoxPageAnswer-$i'))
+          else
+            for (final (i, c) in chips.indexed) AskodoxSideChip(c.label, () => onTap(c), key: Key('askodoxPageSay-$i')),
+        ],
       );
 }

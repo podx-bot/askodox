@@ -36,6 +36,8 @@ NEW LOOK ONLY (`AskodoxLook.fresh` = his phone) until he says everyone. Old look
 
 - `All` at the tab = the Auto button's list, every page of this person.
 
+- Full pages (owner 2026-12-30, 18:38): the same tab over every page, slim, above the page's own button; see `docs/designs/page-says/`.
+
 ## Fresh review 2026-12-30
 Taken: directions also when a side is kept by hand (`side_on_button`), the answer checker's layout, old page links, the foot measured
 again at the end, orders always reachable, each side's misses apart, search per side, an old talk keeps its side, no blinking.

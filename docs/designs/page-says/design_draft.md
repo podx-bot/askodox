@@ -1,5 +1,8 @@
 # What you can say on this page (owner 2026-12-28)
 
+**2026-12-30, owner: "when a big job opens its page, put the same chip model there; the small jobs go into the side button."** The row above
+the bar is gone: the same chips stand at the gold side tab (`AskodoxPageSaysRow` = `AskodoxSideChips(slim)`), no height limit any more.
+
 **Ask.** "On every page tell what to do there. Show those chips: say this or that, and it gets ready. Even just saying it is enough, the
 work is done; telling them so is enough." And: "the chips must know what to ask on which page."
 
