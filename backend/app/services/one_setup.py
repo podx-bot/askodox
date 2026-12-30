@@ -174,9 +174,10 @@ def where_block(capabilities: Any) -> str:
     if not on(capabilities):
         return ""
     return ("WHERE IS IT: when the person asks where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
-            '"where": "<page id from the list below>", action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
-            "exact way by itself. Your reply is then only a short direct answer to anything else they asked, or \"\u2026\". Not this: \"show me / open / tell me my dues\" "
-            "(they want the thing itself), and a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
+            '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
+            "exact way by itself. Your reply is then only a short direct answer to anything ELSE they asked, or \"\u2026\": never which side or page it is on, never that you open it. Choose "
+            "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: \"show / open / tell "
+            "me my dues\", \"my dues\", \"today's sales\" without a word like where or how: they want the thing itself, leave where out and do as the other rules say; and a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
             "honestly that you are not sure where it is; never make a page up.\n" + page_list())
 
 
@@ -186,5 +187,10 @@ def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
     if not path:
         return reply
     own = " ".join(str(reply or "").split())
-    taps = ("\u2630", "menu", "మెను", "మెనూ", "గీత", "నొక్క", "మీద ట్యాప్", "मेनू", "दबा", "tap ", "button", "బటన్", "బోర్డ")
-    return path if len(own) < 4 or len(own) > 300 or any(t in own.casefold() for t in taps) else f"{own}\n\n{path}"
+    taps = ("\u2630", "menu", "మెను", "మెనూ", "గీత", "నొక్క", "మీద ట్యాప్", "मेनू", "दबा", "tap ", "button", "బటన్", "బోర్డ", "ఓపెన్", "తెరు", "తెరవ", "పేజీ", "సైడ్",
+            "open", " page", "खोल", "पेज", "साइड")
+    # ... and so does "it is on your shop side, I am opening it" (real model): only an answer to something else is kept.
+    said = own.casefold()
+    names = [n.casefold() for p in {place(page, capabilities)} for pair in ([SETTINGS[p][:2]] if p in SETTINGS else [places()[p]["name"], places()[p]["group"]]) for n in pair]
+    names += [page_name(page, language).casefold()]
+    return path if len(own) < 4 or len(own) > 300 or any(t in said for t in (*taps, *names)) else f"{own}\n\n{path}"

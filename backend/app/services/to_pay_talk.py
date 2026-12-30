@@ -84,11 +84,18 @@ def chosen(data: Any, capabilities: Any) -> bool:
     return str(data.get("to_pay")).strip().lower() == "true" or bool(own and not data.get("chat_card") and not data.get("make"))
 
 
+_PROMISE = re.compile(r"గుర్తు చేస్తా|gurthu? chest?a|याद दिला(?:ऊँग|ऊंग|उंग|दूँग|दूंग| दूँ| दूं)|yaad dila(?:ung|oong|dung)|\b(?:i will|i'll) remind\b", re.IGNORECASE)
+
+
 def perhaps(decision: Any) -> bool:
     """A reminder the AI is about to make in another way (a skill): rent on Monday belongs here, so this talk looks first and leaves what is not its own."""
     if not isinstance(decision, dict) or decision.get("chat_card") or decision.get("make"):
         return False
-    return "remind" in str(decision.get("action") or "").lower() or (decision.get("app_action") or {}).get("key") == "skill_make"
+    key = (decision.get("app_action") or {}).get("key")
+    if key in ("where_s_topay", "where_b_duephoto"):  # the page of what is kept here: this talk says what is on it too
+        return True
+    # "I will remind you" in plain words with nothing chosen keeps nothing (real model 2026-12-30): a promise nobody would hold.
+    return "remind" in str(decision.get("action") or "").lower() or key == "skill_make" or (not key and bool(_PROMISE.search(str(decision.get("reply") or ""))))
 
 
 def money(paise: Optional[int]) -> str:

@@ -211,3 +211,10 @@ def test_where_is_it_kept_gets_the_page_and_never_the_three_lines(book):
     assert got["page"] is True and got["wrote"] == 0 and got["chips"] == []
     assert got["reply"].startswith("₹51,610.80") and got["reply"].endswith(way) and "గడువు గుర్తులు" in got["reply"]
     assert tp.turn({}, asked, book, "app-phone-9200009912", ask=Ask([use("where")]), language="te", now=NOW, way=way) is None
+
+
+def test_a_promise_to_remind_with_nothing_behind_it_comes_here(book):
+    assert tp.perhaps({"action": "answer_app_question", "reply": "ఆదివారం రాత్రి 8 గంటలకు గుర్తు చేస్తాను."}) is True
+    assert tp.perhaps({"action": "chat", "reply": "I'll remind you on Sunday."}) is True
+    assert tp.perhaps({"action": "answer_app_question", "reply": "…", "app_action": {"key": "where_s_topay"}}) is True
+    assert tp.perhaps({"action": "chat", "reply": "అద్దె నెలకు ఒకసారి కట్టాలి."}) is False

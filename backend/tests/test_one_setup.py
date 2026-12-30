@@ -85,7 +85,8 @@ def test_its_own_old_taps_go_and_a_short_answer_stays():
     way = one_setup.way("s.dues", "te", SHOP)
     assert one_setup.answered("1. మెనూ (☰) తెరవండి 2. పేజీని ఎంచుకోండి", "s.dues", "te", SHOP) == way
     assert one_setup.answered("…", "s.dues", "te", SHOP) == way
-    assert one_setup.answered("మీ బాకీలు మొత్తం 12.", "s.dues", "te", SHOP) == "మీ బాకీలు మొత్తం 12.\n\n" + way
+    assert one_setup.answered("GST అంటే అమ్మకం మీద పన్ను.", "s.gst", "te", SHOP).startswith("GST అంటే అమ్మకం మీద పన్ను.\n\n")
+    assert one_setup.answered("అది మీ షాప్ సైడ్‌లో ఉంది, ఓపెన్ చేస్తున్నాను.", "s.dues", "te", SHOP) == way
     assert one_setup.place("s.nothing", SHOP) == "" and one_setup.place(None, SHOP) == ""
 
 
