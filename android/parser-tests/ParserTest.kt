@@ -228,6 +228,15 @@ fun main() {
     yes("gpay due reminder", due?.amountPaise == 194100L && due.dueDate == "2026-11-21" && due.label.startsWith("Andhra"))
     val due2 = PaymentAlertParser.dueReminder("HDFC Bank", "EMI of Rs 2,500 for loan a/c XX12 is due on 05-12-2026", 2026)
     yes("emi due reminder", due2?.amountPaise == 250000L && due2.dueDate == "2026-12-05")
+    // Owner 2026-12-30: a bill due on 1 January was called "already past" on 30 December.
+    for ((text, y, m, day) in listOf(
+        listOf("Bill of Rs 499 is due on 1 Jan", "2026", "12", "2027-01-01"),
+        listOf("Bill of Rs 499 is due on Jan 1.", "2026", "12", "2027-01-01"),
+        listOf("Bill of Rs 499 is due on 29 Dec", "2027", "1", "2026-12-29"),
+        listOf("Bill of Rs 499 is due on 28 Dec", "2026", "12", "2026-12-28"),
+        listOf("Bill of Rs 499 is due on 01-Jan-26", "2026", "12", "2026-01-01"),
+    )) yes("owner 2026-12-30: year of '$text' read in month $m",
+        PaymentAlertParser.dueReminder("AD-AIRTEL-S", text, y.toInt(), m.toInt())?.dueDate == day)
     yes("a payment is not a due", PaymentAlertParser.dueReminder("HDFC", "Rs.240 credited to HDFC Bank A/c XX6911", 2026) == null)
     // Owner 2026-12-09: a coupon / late-fee amount is never the bill (made-up account number).
     val coupon = "One Airtel Bill: Your bill for 10000000000001 dated 09-Dec-2026 is ready. Good news! You have Rs. 100 coupon waiting " +

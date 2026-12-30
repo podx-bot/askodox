@@ -155,6 +155,9 @@ message shape or a real timing. This skill keeps a fixed bug from coming back.
     after the balance ("Click ... to update KYC", "Never share OTP") does not stop `balanceOnly`. The app's rows follow the
     same rule (`askodoxNotSuspect`): change both together.
 
+28. A due date without a year is the NEAREST one (owner 2026-12-30: "due 1 Jan" said on 30 December as "already past"):
+    `dateIn` / `near` in Kotlin, `askodoxRightYear` for the app's rows. A year in the message is always kept.
+
 ## How a message joins a row (`pickSamePayment`)
 
 - Same RRN on both → same payment, any order, within `SAME_REF_MS` (24 h). Two different full RRNs → never.

@@ -1798,14 +1798,17 @@ object PaymentAlertParser {
     private fun rupees(s: String): Long? = s.replace(",", "").toBigDecimalOrNull()?.movePointRight(2)?.toLong()
 
     /** The first date in [low] (lower case): "nov 21, 2026", "21 Nov 2026", "25-Nov-2026", "25/Nov/26", "05-12-2026" -> yyyy-MM-dd. */
-    private fun dateIn(low: String, year: Int): String? {
+    private fun dateIn(low: String, thisYear: Int, thisMonth: Int): String? {
+        // Owner 2026-12-30: "due on 1 Jan" read on 30 December was 1 January of THIS year = "already past". A date without a
+        // year is the nearest one: December -> January is next year, January -> December is last year.
+        fun near(mo: Int) = if (mo - thisMonth < -6) thisYear + 1 else if (mo - thisMonth > 6) thisYear - 1 else thisYear
         Regex("""\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s*(\d{4}))?""").find(low)?.let { m ->
             val mo = months.indexOf(m.groupValues[1]) + 1
-            return "%04d-%02d-%02d".format(m.groupValues[3].toIntOrNull() ?: year, mo, m.groupValues[2].toInt())
+            return "%04d-%02d-%02d".format(m.groupValues[3].toIntOrNull() ?: near(mo), mo, m.groupValues[2].toInt())
         }
         Regex("""\b(\d{1,2})(?:\s+|[-/.])(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s*(\d{4})|[-/.](\d{4}|\d{2})\b)?""").find(low)?.let { m ->
             val mo = months.indexOf(m.groupValues[2]) + 1
-            val y = m.groupValues[3].toIntOrNull() ?: m.groupValues[4].toIntOrNull()?.let { if (it < 100) 2000 + it else it } ?: year
+            val y = m.groupValues[3].toIntOrNull() ?: m.groupValues[4].toIntOrNull()?.let { if (it < 100) 2000 + it else it } ?: near(mo)
             return "%04d-%02d-%02d".format(y, mo, m.groupValues[1].toInt())
         }
         Regex("""\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b""").find(low)?.let { m ->
@@ -1848,7 +1851,8 @@ object PaymentAlertParser {
         }.firstOrNull { it > 0 }
     }
 
-    fun dueReminder(title: String?, text: String?, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)): Due? {
+    fun dueReminder(title: String?, text: String?, year: Int = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR),
+                    month: Int = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1): Due? {
         val body = "${title ?: ""} ${text ?: ""}".replace('\n', ' ')
         val low = body.lowercase(Locale.ROOT)
         if (!Regex("""\b(due|payable|pay by|last date)\b""").containsMatchIn(low)) return null
@@ -1860,7 +1864,7 @@ object PaymentAlertParser {
         // The date AFTER the word "due / pay by / last date" is the due date; a bill's own date ("bill dated 20-Nov-26
         // ... due date 05-Dec-26") is not (owner 2026-11-22).
         val dueAt = Regex("""\b(?:due|pay\s+by|payable|last\s+date|on\s+or\s+before)\b""").find(low)?.range?.first
-        val date = (dueAt?.let { dateIn(low.substring(it), year) }) ?: dateIn(low, year)
+        val date = (dueAt?.let { dateIn(low.substring(it), year, month) }) ?: dateIn(low, year, month)
         val d = date ?: return null
         // An SMS sender id ("AD-APCPDC-S") is shown as the company's name ("APCPDC"), never the raw id.
         val label = (if (isBankSender(title)) billerName(title) else null)
