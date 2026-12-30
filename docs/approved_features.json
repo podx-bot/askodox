@@ -6961,7 +6961,8 @@
       ],
       "status": "approved",
       "history": [
-        "2026-11-15: owner approved (own phone path for every user, any app / bank SMS, edit + delete everywhere)"
+        "2026-11-15: owner approved (own phone path for every user, any app / bank SMS, edit + delete everywhere)",
+        "2026-12-30: an ordinary KYC or balance message of a registered sender is not called suspicious (askodoxNotSuspect)"
       ]
     },
     {

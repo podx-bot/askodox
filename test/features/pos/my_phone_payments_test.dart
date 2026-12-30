@@ -392,6 +392,19 @@ void main() {
     expect(askodoxNoticeNote({'info': 'bill', 'due_date': 'soon'})!.$1, contains('Bill generated'));
   });
 
+  test('owner 2026-12-30: a registered sender\'s KYC or balance message is not suspicious; a real fake still is', () {
+    String info(String from, String text) => '${askodoxNotSuspect({'info': 'suspect', 'raw_title': from, 'raw_text': text})['info']}';
+    const kyc = 'Hi, we have received your updated KYC details for Airtel Payments Bank A/c from CERSAI. We will download & update our records accordingly. Thank you.';
+    expect(info('AX-AIRBNK-S', kyc), 'ordinary');
+    expect(info('AD-CERSAI-G', kyc), 'ordinary');
+    expect(info('+919876543210', kyc), 'suspect');
+    expect(info('AX-AIRBNK-S', 'Balance in your Airtel Payments Bank A/c XX1234 is Rs 512.40. Click airtel.in/bank to update KYC.'), 'balance');
+    expect(info('JK-ABCDEF-S', 'Rs 5000 received, KYC blocked, open bit.ly/x1'), 'suspect');
+    expect(info('JK-ABCDEF-S', 'DEPOSIT SUCCESS A/c: XX12 Amount: Rs.8,551,00 KYC'), 'suspect');
+    expect(info('JK-ABCDEF-S', 'You won Rs 25,000 cashback prize'), 'suspect');
+    expect(askodoxNoticeNote({'info': 'ordinary'})!.$2, contains('మామూలు'));
+  });
+
   test('owner 2026-12-14: an app switched OFF is never read -- not for me, not for the shop', () async {
     SharedPreferences.setMockInitialValues({});
     final m = AskodoxMyPhoneAlerts(true, {'com.phonepe.app': 'PhonePe', 'com.google.android.apps.messaging': 'Messages'}, 'te',
