@@ -6,7 +6,7 @@ import '../../../core/providers/backend_providers.dart';
 
 /// How a Command Center user proves who they are. The backend decides what
 /// they may do; the app only hides sections the server says are not granted.
-enum CommandCenterCredentialKind { ownerKey, staffToken }
+enum CommandCenterCredentialKind { ownerKey, staffToken, session }
 
 class CommandCenterCredential {
   const CommandCenterCredential(this.kind, this.secret);
@@ -15,9 +15,11 @@ class CommandCenterCredential {
   final String secret;
 
   Map<String, String> get headers => {
-        kind == CommandCenterCredentialKind.ownerKey
-            ? 'X-ASKODOX-Admin-Key'
-            : 'X-ASKODOX-Staff-Token': secret,
+        switch (kind) {
+          CommandCenterCredentialKind.ownerKey => 'X-ASKODOX-Admin-Key',
+          CommandCenterCredentialKind.staffToken => 'X-ASKODOX-Staff-Token',
+          CommandCenterCredentialKind.session => 'X-ASKODOX-Staff-Session',
+        }: secret,
       };
 
   // Never print the secret (logs, errors, debug output).
@@ -93,6 +95,16 @@ class CommandCenterApi {
 
   Future<Map<String, dynamic>> patch(String path, Object body) async =>
       _unwrap(await _client.patch<Object?>(path, body: body, options: _options()));
+}
+
+/// The number this phone is signed in with is linked to a staff record: that sign-in (its own code came to this phone) opens the
+/// Command Center, no key is typed. Owner 2026-12-30: a warning's notification opened a key box, and the owner key alone is
+/// never enough there (a code on the phone is asked too, which this page could not ask).
+Future<CommandCenterCredential?> commandCenterFromThisPhone(SignedApiClient api) async {
+  if (!api.signedIn || api.token == 'OTP_VERIFIED') return null;
+  final got = await api.post<Map<String, Object?>>('/api/staff/session');
+  final session = got is ApiSuccess<Map<String, Object?>> ? '${got.data['session'] ?? ''}' : '';
+  return session.isEmpty ? null : CommandCenterCredential(CommandCenterCredentialKind.session, session);
 }
 
 final commandCenterApiProvider = Provider<CommandCenterApi>(

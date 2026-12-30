@@ -2866,6 +2866,8 @@ class UniversalAIAssistantService:
             app_action = one_setup.button(where, locale, capabilities) if where else (chat_actions.resolve(data.get("app_action"), telugu,
                                                chat_actions.keys_for(capabilities) or False)
                           if chat_actions.CAPABILITY in (capabilities or ()) else None)
+            if not app_action and not chose.get("chat_card") and not transactional:
+                app_action = chat_actions.promised(reply, capabilities, telugu)
             # Owner 2026-11-19: no [S1] markers and no repeated links list under the reply --
             # the same pages are already on the result cards.
             reply = live_lookup.strip_source_markers(reply)

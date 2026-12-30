@@ -583,3 +583,19 @@ def resolve(raw: Any, telugu: bool = False, phase1_only=False) -> Optional[dict[
 
 def routes() -> list[str]:
     return sorted({row[1] for row in CATALOG})
+
+
+_OPENING = re.compile(r"తెరుస్తున్నా|ఓపెన్ చేస్తున్నా|\bopening\b|खोल रह", re.IGNORECASE)
+
+
+def promised(reply: Any, capabilities: Any, telugu: bool = False) -> Optional[dict[str, str]]:
+    """The AI said "I am opening the <page>" and left the key out: the page it named is opened, so its words come true (owner 2026-12-30:
+    "I tapped it, it must show"). Only one page fits = it; else None and nothing is guessed."""
+    text = str(reply or "")
+    if CAPABILITY not in (capabilities or ()) or not _OPENING.search(text):
+        return None
+    low, keys = text.casefold(), keys_for(capabilities)
+    hits = [(max(len(n) for n in (row[2], row[3]) if n.casefold() in low), row[0]) for row in CATALOG
+            if (not keys or row[0] in keys) and any(len(n) > 3 and n.casefold() in low for n in (row[2], row[3]))]
+    best = [k for size, k in hits if size == max(h[0] for h in hits)]
+    return resolve(best[0], telugu, keys or False) if len({_BY_KEY[k][1] for k in best}) == 1 else None
