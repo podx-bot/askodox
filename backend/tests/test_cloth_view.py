@@ -214,3 +214,20 @@ def test_a_piece_is_turned_by_the_side_it_ends_at():
         assert max(abs(a - b) for a, b in zip(end.getpixel((end.width // 2, end.height - 6)), colour)) < 40, side
         top = cv.flat_piece(p, cv.corners_of(cv._turned({"corners": corners, "outer": side}, "outer", True)))
         assert max(abs(a - b) for a, b in zip(top.getpixel((top.width // 2, 6)), colour)) < 40, side
+
+
+def test_the_body_holds_no_border_and_a_saree_lying_sideways_is_stood_up():
+    p, _ = _spread()
+    box = io.BytesIO()
+    p.save(box, "JPEG", quality=95)
+    whole = {**READ, "corners": [[50, 125], [950, 125], [950, 875], [50, 875]]}  # the first look took everything
+    body = {"corners": [[60, 260], [600, 260], [600, 850], [60, 850]], "across_cm": 85}
+    made = cv.cloth_from(box.getvalue(), whole, {"body": body, "border": None, "pallu": None})
+    cloth = Image.open(io.BytesIO(made["cloth"])).convert("RGB")
+    assert all(g > r and g > b for r, g, b in cloth.resize((12, 12), Image.Resampling.BOX).getdata())
+    side = cv.cloth_from(box.getvalue(), whole, {"body": body, "border": {"outer": "left"}})
+    turned = Image.open(io.BytesIO(side["cloth"]))
+    assert turned.size[0] < turned.size[1] or cloth.size[0] > cloth.size[1] and turned.size[0] == pytest.approx(cloth.size[1], abs=2)
+    assert "border" not in side
+    odd = cv.cloth_from(box.getvalue(), {**whole, "corners": body["corners"]}, {"body": {"corners": "x"}})
+    assert odd["cloth"]

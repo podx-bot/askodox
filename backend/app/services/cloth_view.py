@@ -18,7 +18,7 @@ from typing import Any, Callable, Optional
 
 from PIL import Image, ImageFilter, ImageMath, ImageOps, ImageStat
 
-from app.database.columns import add_column
+from app.database.columns import add_columns
 
 KEEP_DAYS = 30
 MAX_KEPT = 12  # of one person
@@ -56,7 +56,9 @@ Answer as JSON: {"what_i_see": one short English sentence: where the plain body,
 "border": null when no border is seen or it is badly folded, else {"corners": [[x,y],[x,y],[x,y],[x,y]] of one long straight open stretch of that band ALONE, as it lies in the
 photo: top-left, top-right, bottom-right, bottom-left, each number 0 to 1000 of the photo's width / height, "outer": which side of this stretch is the cloth's own edge (away from
 the body): "top", "bottom", "left" or "right", "wide_cm": how wide the band is, usually 2 to 25 (a saree is about 115 cm wide in all)},
-"pallu": null when no such end part lies open, else {"corners": [[x,y],[x,y],[x,y],[x,y]] of the end part, without hands, faces or floor, in the same order as it lies in the photo,
+"body": the largest open piece of the plain body ALONE, with no border band and nothing of the end part in it: {"corners": [[x,y],[x,y],[x,y],[x,y]] in the same order,
+"across_cm": how much of the saree's width (from one long edge towards the other) this piece covers}, or null when it cannot be told apart,
+"pallu": null when no such end part lies open, else {"corners": [[x,y],[x,y],[x,y],[x,y]] of the end part ALONE (it begins where the design of the body stops: no body in it), without hands, faces or floor, in the same order as it lies in the photo,
 "end": at which side of this piece the saree finishes (away from the body, tassels): "top", "bottom", "left" or "right", "long_cm": how long the piece is from the body to that end,
 "full": true when both long edges of the saree are inside it}}"""
 LANG = {"te": "Telugu", "hi": "Hindi"}
@@ -221,12 +223,27 @@ def pallu_from(photo: Image.Image, read: Any) -> Optional[dict[str, Any]]:
     return {"pallu": _webp(_rich(piece)), "end": [round(_number(read.get("long_cm"), 25, 120, 80) / 60, 3), 1 if read.get("full") else 0]}
 
 
+def body_from(photo: Image.Image, parts: Optional[dict[str, Any]]) -> tuple[Optional[Image.Image], float]:
+    """The body without its border and end, so that neither comes again in the middle of the skirt; a saree lying sideways is stood up."""
+    body, border = (parts or {}).get("body"), (parts or {}).get("border")
+    if not isinstance(body, dict):
+        return None, 0
+    outer = str(border.get("outer") or "").lower() if isinstance(border, dict) else ""
+    try:
+        corners = corners_of(_turned({**body, "outer": outer}, "outer", False) if outer in ("left", "right") else body.get("corners"))
+    except Refused:
+        return None, 0
+    return flat_piece(photo, corners), _number(body.get("across_cm"), 15, WIDTH_CM, 80)
+
+
 def cloth_from(data: bytes, read: dict[str, Any], parts: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     if not read.get("cloth"):
         raise Refused("no_cloth")
     photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
-    piece, bright = even_light(flat_piece(photo, corners_of(read.get("corners"))))
-    tall = _number(read.get("height_cm"), 15, WIDTH_CM, 60)
+    piece, tall = body_from(photo, parts)
+    if piece is None:
+        piece, tall = flat_piece(photo, corners_of(read.get("corners"))), _number(read.get("height_cm"), 15, WIDTH_CM, 60)
+    piece, bright = even_light(piece)
     # How often the piece repeats: over the saree's width, and over the 60 cm the shape's cloth counts in along its length.
     scale = [round(60 / (tall * piece.width / piece.height), 3), round(WIDTH_CM * 0.98 / tall, 3)]
     label = read.get("label") if isinstance(read.get("label"), dict) else {}
@@ -245,8 +262,7 @@ class ClothViews:
             conn.execute("""CREATE TABLE IF NOT EXISTS cloth_views (
                 id TEXT PRIMARY KEY, user_id TEXT NOT NULL, facts TEXT NOT NULL, cloth BLOB NOT NULL, front BLOB, kept INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL)""")
-            for part in ("border", "pallu"):
-                add_column(conn, "cloth_views", part, "BLOB")
+            add_columns(conn, [("cloth_views", "border", "BLOB"), ("cloth_views", "pallu", "BLOB")])
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:

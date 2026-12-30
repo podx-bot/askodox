@@ -21,6 +21,11 @@ def near(piece: bytes, colour, at=(0.5, 0.5)) -> bool:
     return math.dist(p.getpixel((round(39 * at[0]), round(39 * at[1]))), colour) < 75
 
 
+def share(piece: bytes, colour) -> float:
+    p = Image.open(io.BytesIO(piece)).convert("RGB").resize((60, 60))
+    return sum(math.dist(c, colour) < 60 for c in p.getdata()) / 3600
+
+
 def main() -> int:
     os.makedirs(OUT, exist_ok=True)
     service = UniversalImageService(api_key="", model="", pending_repository=None, live_capture_service=None, client=object(),
@@ -51,11 +56,12 @@ def main() -> int:
         for part in ("cloth", "border", "pallu"):
             if made.get(part):
                 open(os.path.join(OUT, f"{name}-{part}.webp"), "wb").write(made[part])
-        checks = {"body is the body": any(near(made["cloth"], look.GREEN, at) for at in ((.5, .5), (.3, .4), (.2, .7))), "border found": "border" in made, "pallu as it is": ("pallu" in made) == has_pallu}
+        checks = {"body is the body": any(near(made["cloth"], look.GREEN, at) for at in ((.5, .5), (.3, .4), (.2, .7))), "no red in the body": share(made["cloth"], look.RED) < .04, "border found": "border" in made, "pallu as it is": ("pallu" in made) == has_pallu}
         if "border" in made:
             checks["border holds no body"] = near(made["border"], look.RED, (.5, .95)) or near(made["border"], look.RED, (.5, .85))
         if "pallu" in made and has_pallu:
             checks["pallu is the pallu"] = near(made["pallu"], look.RED, (.2, .3)) or near(made["pallu"], look.RED, (.3, .8))
+            checks["no body in the pallu"] = share(made["pallu"], look.GREEN) < .12
         for what, ok in checks.items():
             print("OK " if ok else "BAD", name, what, flush=True)
             bad += not ok
