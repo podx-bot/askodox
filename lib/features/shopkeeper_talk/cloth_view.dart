@@ -387,7 +387,7 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                               id: 'cloth-view',
                               te: te,
                               child: Text(
-                                  askodoxWords(te, 'చీరని విప్పి, అంచు, పల్లు కనిపించేలా పట్టుకుని ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి, వెనక నుంచి కాదు. నేను దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
+                                  askodoxWords(te, 'చీరని విప్పి, అంచు, పల్లు కనిపించేలా ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి. దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
                                       'Hold the saree open so that its border and pallu are seen, and take one photo. The light should fall on the saree, not come from behind it. I turn it into a view all round.'),
                                   textAlign: TextAlign.center,
                                   style: big())),

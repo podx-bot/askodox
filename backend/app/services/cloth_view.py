@@ -18,6 +18,8 @@ from typing import Any, Callable, Optional
 
 from PIL import Image, ImageFilter, ImageMath, ImageOps, ImageStat
 
+from app.database.columns import add_column
+
 KEEP_DAYS = 30
 MAX_KEPT = 12  # of one person
 WIDTH_CM = 115  # a saree's width: the drape's cloth runs over it from the floor to the waist
@@ -43,18 +45,20 @@ PROMPT = """This photo should show a saree (or a similar long cloth) that somebo
 design best, for copying the pattern. The piece must hold no hand, face, person, wall or other thing; straight four-sided, as large as possible.
 Answer as JSON:
 {"cloth": true if a cloth for sale is in the photo, "corners": [[x,y],[x,y],[x,y],[x,y]] top-left, top-right, bottom-right, bottom-left of that piece, each number 0 to 1000 of
-the photo's width / height. Leave the border and the pallu out of this piece when there is plain body cloth beside them, "height_cm": how high that piece really is in cm (a hand is about 18, a saree's full width 115), "border": the woven or printed band along the saree's long edge, when a straight open stretch of it is seen: {"corners": [[x,y] x 4] of that stretch only, FIRST the two ends of the
-cloth's outer edge (left, right), then the two ends of the band's inner side (right, left), "wide_cm": how wide the band is, usually 2 to 25}, or null when there is none or it is folded,
-"pallu": the richer decorated end piece, only when it is spread open: {"corners": [[x,y] x 4] turned so that the saree's very end (tassels) is the BOTTOM side: top-left, top-right,
-bottom-right, bottom-left, "long_cm": from its top to its end, "full": true when both borders of the saree are inside it}, or null, "clear": false when it is too dark, blurred or
+the photo's width / height., "height_cm": how high that piece really is in cm (a hand is about 18, a saree's full width 115), "clear": false when it is too dark, blurred or
 against the light to see the colours, "name": a short selling name in %(lang)s in its own script with the colour, "about": what a seller can truly SEE in it (colour, print or
 border, tassels, shine) in one %(lang)s sentence, "highlights": 2 or 3 of those things, a few words each, in %(lang)s, "voice": two or three short warm spoken %(lang)s sentences that a
 seller would say while the saree turns, only what is seen, no price, no digits, no fabric name unless a label in the photo says it, "label": the fabric name and the printed price
 in rupees read from a tag, {"fabric": "", "mrp": 0} when none}"""
-PALLU_PROMPT = """This photo should show the pallu of a saree (the richer decorated end piece). Answer as JSON: {"pallu": {"corners": [[x,y],[x,y],[x,y],[x,y]] of the
-largest open piece of it without hands or faces, each number 0 to 1000 of the photo's width / height, turned so that the saree's very end (tassels) is the BOTTOM side: top-left,
-top-right, bottom-right, bottom-left, "long_cm": how long it is from its top to its end (a saree is about 115 cm wide), "full": true when both borders of the saree are
-inside it}, or null when no pallu is spread open here}"""
+PARTS_PROMPT = """This photo shows a saree for sale. Two parts of it are looked for: its BORDER (the woven or printed band that runs along the saree's long edge) and its PALLU
+(the richer, differently decorated end part of the saree, often with stripes or big motifs, seen spread open).
+Answer as JSON: {"what_i_see": one short English sentence: where the plain body, the border and the end part are in the photo,
+"border": null when no border is seen or it is badly folded, else {"corners": [[x,y],[x,y],[x,y],[x,y]] of one long straight open stretch of that band ALONE, as it lies in the
+photo: top-left, top-right, bottom-right, bottom-left, each number 0 to 1000 of the photo's width / height, "outer": which side of this stretch is the cloth's own edge (away from
+the body): "top", "bottom", "left" or "right", "wide_cm": how wide the band is, usually 2 to 25 (a saree is about 115 cm wide in all)},
+"pallu": null when no such end part lies open, else {"corners": [[x,y],[x,y],[x,y],[x,y]] of the end part, without hands, faces or floor, in the same order as it lies in the photo,
+"end": at which side of this piece the saree finishes (away from the body, tassels): "top", "bottom", "left" or "right", "long_cm": how long the piece is from the body to that end,
+"full": true when both long edges of the saree are inside it}}"""
 LANG = {"te": "Telugu", "hi": "Hindi"}
 
 
@@ -176,12 +180,24 @@ def snapped(band: Image.Image, reach: float) -> Image.Image:
     return band.crop((0, round(top * k), band.width, max(round(top * k) + 8, round(bottom * k))))
 
 
+_SIDES = {"top": 0, "right": 1, "bottom": 2, "left": 3}
+
+
+def _turned(read: dict[str, Any], side: str, top: bool) -> Any:
+    """The corners as they lie in the photo, turned so that the named side is the piece's top (or its bottom)."""
+    corners, at = read.get("corners"), _SIDES.get(str(read.get(side) or "").lower())
+    if at is None or not isinstance(corners, list) or len(corners) != 4:
+        return None
+    first = at if top else (at + 2) % 4
+    return corners[first:] + corners[:first]
+
+
 def border_from(photo: Image.Image, read: Any) -> Optional[dict[str, Any]]:
     """The band along the long edge, its outer edge on top. None = no border is drawn (never a guessed one)."""
     if not isinstance(read, dict):
         return None
     try:
-        a, b, c, d = corners_of(read.get("corners"), least=0.003)
+        a, b, c, d = corners_of(_turned(read, "outer", True), least=0.003)
         reach = 0.35
         grown = [(p[0] + (p[0] - q[0]) * reach, p[1] + (p[1] - q[1]) * reach) for p, q in ((a, d), (b, c), (c, b), (d, a))]
         band = snapped(flat_piece(photo, [(min(1.0, max(0.0, x)), min(1.0, max(0.0, y))) for x, y in grown]), reach)
@@ -199,13 +215,13 @@ def pallu_from(photo: Image.Image, read: Any) -> Optional[dict[str, Any]]:
     if not isinstance(read, dict):
         return None
     try:
-        piece = flat_piece(photo, corners_of(read.get("corners"), least=0.02))
+        piece = flat_piece(photo, corners_of(_turned(read, "end", False), least=0.02))
     except Refused:
         return None
     return {"pallu": _webp(_rich(piece)), "end": [round(_number(read.get("long_cm"), 25, 120, 80) / 60, 3), 1 if read.get("full") else 0]}
 
 
-def cloth_from(data: bytes, read: dict[str, Any]) -> dict[str, Any]:
+def cloth_from(data: bytes, read: dict[str, Any], parts: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     if not read.get("cloth"):
         raise Refused("no_cloth")
     photo = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
@@ -215,7 +231,7 @@ def cloth_from(data: bytes, read: dict[str, Any]) -> dict[str, Any]:
     scale = [round(60 / (tall * piece.width / piece.height), 3), round(WIDTH_CM * 0.98 / tall, 3)]
     label = read.get("label") if isinstance(read.get("label"), dict) else {}
     mrp = label.get("mrp")
-    return {**(border_from(photo, read.get("border")) or {}), **(pallu_from(photo, read.get("pallu")) or {}), "cloth": _webp(piece), "scale": scale, "clear": bool(read.get("clear", True)) and bright >= 38,
+    return {**(border_from(photo, (parts or {}).get("border")) or {}), **(pallu_from(photo, (parts or {}).get("pallu")) or {}), "cloth": _webp(piece), "scale": scale, "clear": bool(read.get("clear", True)) and bright >= 38,
             "name": _text(read.get("name"), 60), "about": _text(" ".join(t for t in (_text(label.get("fabric"), 40), _text(read.get("about"), 240)) if t), 300),
             "highlights": [t for t in (_text(v, 90) for v in (read.get("highlights") if isinstance(read.get("highlights"), list) else [])[:3]) if t],
             "voice": re.sub(r"\S*\d\S*", "", _text(read.get("voice"), 400)).strip(), "mrp": int(mrp) if isinstance(mrp, (int, float)) and 20 <= mrp <= 200000 else 0}
@@ -229,10 +245,8 @@ class ClothViews:
             conn.execute("""CREATE TABLE IF NOT EXISTS cloth_views (
                 id TEXT PRIMARY KEY, user_id TEXT NOT NULL, facts TEXT NOT NULL, cloth BLOB NOT NULL, front BLOB, kept INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT NOT NULL)""")
-            have = {row["name"] for row in conn.execute("PRAGMA table_info(cloth_views)")}
             for part in ("border", "pallu"):
-                if part not in have:
-                    conn.execute(f"ALTER TABLE cloth_views ADD COLUMN {part} BLOB")
+                add_column(conn, "cloth_views", part, "BLOB")
             conn.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -325,5 +339,5 @@ def reader(service: Any, language: str) -> Callable[[bytes, str], dict[str, Any]
     return lambda data, mime: service._analyze_claude_many(PROMPT % {"lang": LANG.get(language, "English")}, [(data, mime)])
 
 
-def pallu_reader(service: Any) -> Callable[[bytes, str], dict[str, Any]]:
-    return lambda data, mime: service._analyze_claude_many(PALLU_PROMPT, [(data, mime)])
+def parts_reader(service: Any) -> Callable[[bytes, str], dict[str, Any]]:
+    return lambda data, mime: service._analyze_claude_many(PARTS_PROMPT, [(data, mime)])

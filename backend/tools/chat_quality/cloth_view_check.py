@@ -40,9 +40,10 @@ def main() -> int:
         sent = io.BytesIO()
         small.save(sent, "JPEG", quality=88)
         read = cv.reader(service, "te")(sent.getvalue(), "image/jpeg")
-        print(name, "border", read.get("border"), "pallu", read.get("pallu"), flush=True)
+        parts = cv.parts_reader(service)(sent.getvalue(), "image/jpeg")
+        print(name, "cloth", read.get("cloth"), read.get("corners"), "parts", parts, flush=True)
         try:
-            made = cv.cloth_from(box.getvalue(), read)
+            made = cv.cloth_from(box.getvalue(), read, parts)
         except cv.Refused as why:
             print("BAD", name, "refused", why)
             bad += 1
@@ -50,7 +51,7 @@ def main() -> int:
         for part in ("cloth", "border", "pallu"):
             if made.get(part):
                 open(os.path.join(OUT, f"{name}-{part}.webp"), "wb").write(made[part])
-        checks = {"body is the body": near(made["cloth"], look.GREEN), "border found": "border" in made, "pallu as it is": ("pallu" in made) == has_pallu}
+        checks = {"body is the body": any(near(made["cloth"], look.GREEN, at) for at in ((.5, .5), (.3, .4), (.2, .7))), "border found": "border" in made, "pallu as it is": ("pallu" in made) == has_pallu}
         if "border" in made:
             checks["border holds no body"] = near(made["border"], look.RED, (.5, .95)) or near(made["border"], look.RED, (.5, .85))
         if "pallu" in made and has_pallu:

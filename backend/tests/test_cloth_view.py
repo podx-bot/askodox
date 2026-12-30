@@ -128,8 +128,8 @@ def _spread() -> tuple[Image.Image, dict]:
     d.rectangle((50, 100, 950, 108), fill=(214, 172, 74))
     d.rectangle((650, 160, 950, 700), fill=(40, 40, 160))
     mil = lambda *q: [[round(x), round(y / .8)] for x, y in q]  # noqa: E731
-    return p, {"border": {"corners": mil((60, 114), (640, 114), (640, 174), (60, 174)), "wide_cm": 10},
-               "pallu": {"corners": mil((650, 700), (650, 160), (950, 160), (950, 700)), "long_cm": 60, "full": False}}
+    return p, {"border": {"corners": mil((60, 114), (640, 114), (640, 174), (60, 174)), "outer": "top", "wide_cm": 10},
+               "pallu": {"corners": mil((650, 160), (950, 160), (950, 700), (650, 700)), "end": "right", "long_cm": 60, "full": False}}
 
 
 def test_the_border_is_found_where_it_really_is_and_the_pallu_lies_once_on_the_end():
@@ -143,7 +143,7 @@ def test_the_border_is_found_where_it_really_is_and_the_pallu_lies_once_on_the_e
     end = cv.pallu_from(photo_, read["pallu"])
     assert end["end"] == [1.0, 0]
     assert Image.open(io.BytesIO(end["pallu"])).convert("RGB").resize((1, 1)).getpixel((0, 0))[2] > 110
-    for wrong in (None, "x", {}, {"corners": [[0, 0]] * 4}, {"corners": [[1, 1], [2, 1], [2, 2], [1, 2]]}):
+    for wrong in (None, "x", {}, {"corners": [[0, 0]] * 4}, {"corners": [[1, 1], [2, 1], [2, 2], [1, 2]], "outer": "top", "end": "top"}, {**read["border"], "outer": "", "end": 5}):
         assert cv.border_from(photo_, wrong) is None and cv.pallu_from(photo_, wrong) is None
     view = "a" * 32
     page = cv.page(view, {"scale": [1, 1], **band, **end})
@@ -201,3 +201,16 @@ def test_the_pallu_route_as_the_phone_calls_it(tmp_path, monkeypatch):
     assert client.post(path, json=body, headers=head).json() == {"ok": True, "problem": ""}
     assert client.get(f"/api/cloth-view/{made['id']}/pallu.webp").headers["content-type"] == "image/webp"
     assert "pallu.webp" in client.get(f"/api/cloth-view/{made['id']}").text
+
+
+def test_a_piece_is_turned_by_the_side_it_ends_at():
+    p = Image.new("RGB", (400, 400), (90, 90, 90))
+    d = ImageDraw.Draw(p)
+    for box, colour in (((100, 100, 300, 130), (250, 0, 0)), ((270, 100, 300, 300), (0, 250, 0)), ((100, 270, 300, 300), (0, 0, 250)), ((100, 100, 130, 300), (250, 250, 0))):
+        d.rectangle(box, fill=colour)
+    corners = [[250, 250], [750, 250], [750, 750], [250, 750]]
+    for side, colour in (("top", (250, 0, 0)), ("right", (0, 250, 0)), ("bottom", (0, 0, 250)), ("left", (250, 250, 0))):
+        end = cv.flat_piece(p, cv.corners_of(cv._turned({"corners": corners, "end": side}, "end", False)))
+        assert max(abs(a - b) for a, b in zip(end.getpixel((end.width // 2, end.height - 6)), colour)) < 40, side
+        top = cv.flat_piece(p, cv.corners_of(cv._turned({"corners": corners, "outer": side}, "outer", True)))
+        assert max(abs(a - b) for a, b in zip(top.getpixel((top.width // 2, 6)), colour)) < 40, side

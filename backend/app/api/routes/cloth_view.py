@@ -11,6 +11,7 @@ import base64
 import io
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -20,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.services import cloth_view as cv
 from app.services import rate_limit
+from app.services.ai_usage_meter import carry
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cloth-view"])
@@ -94,8 +96,16 @@ def make(body: PhotoBody, request: Request) -> dict:
     photo = _jpeg(_bytes(body.photo), 2600)
     language = body.language[:2].lower()
     try:
-        read = cv.reader(service, language)(_jpeg(photo, 1500), "image/jpeg")
-        made = cv.cloth_from(photo, read)
+        small = _jpeg(photo, 1500)
+        with ThreadPoolExecutor(max_workers=1) as beside:  # two small looks at once: the person waits for one
+            more = beside.submit(carry(cv.parts_reader(service)), small, "image/jpeg")
+            read = cv.reader(service, language)(small, "image/jpeg")
+            try:
+                parts = more.result(timeout=60)
+            except Exception:
+                logger.exception("cloth_view: border and pallu were not read")
+                parts = None  # the saree still turns, without them
+        made = cv.cloth_from(photo, read, parts)
     except cv.Refused as refused:
         print(f"ASKODOX CLOTH VIEW: problem={refused}", flush=True)
         return {"id": "", "problem": str(refused)}
@@ -119,7 +129,7 @@ def pallu(view: str, body: PhotoBody, request: Request) -> dict:
         raise HTTPException(status_code=503, detail="Photos cannot be read now. Try again in a while")
     photo = _jpeg(_bytes(body.photo), 2600)
     try:
-        read = cv.pallu_reader(service)(_jpeg(photo, 1500), "image/jpeg")
+        read = cv.parts_reader(service)(_jpeg(photo, 1500), "image/jpeg")
         made = cv.pallu_from(Image.open(io.BytesIO(photo)).convert("RGB"), read.get("pallu"))
     except Exception:
         logger.exception("cloth_view: pallu failed")

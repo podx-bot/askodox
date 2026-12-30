@@ -49,11 +49,14 @@ def mil(p, *points):
     return [[round(x / p.width * 1000), round(y / p.height * 1000)] for x, y in points]
 
 
-def read_of(p, off=0):
+def read_of(p):
     return {"cloth": True, "corners": mil(p, (130, 330), (1080, 330), (1080, 1180), (130, 1180)), "height_cm": 85, "clear": True, "name": "x", "about": "", "highlights": [],
-            "voice": "", "label": {}, "border": {"corners": mil(p, (150, 170 + off), (1100, 170 + off), (1100, 270 + off), (150, 270 + off)), "wide_cm": 10},
-            # The end is at the right of the photo: the picture is turned so that the end is the bottom side.
-            "pallu": {"corners": mil(p, (1155, 1320), (1155, 170), (1900, 170), (1900, 1320)), "long_cm": 75, "full": True}}
+            "voice": "", "label": {}}
+
+
+def parts_of(p, off=0):
+    return {"border": {"corners": mil(p, (150, 170 + off), (1100, 170 + off), (1100, 270 + off), (150, 270 + off)), "outer": "top", "wide_cm": 10},
+            "pallu": {"corners": mil(p, (1155, 170), (1900, 170), (1900, 1320), (1155, 1320)), "end": "right", "long_cm": 75, "full": True}}
 
 
 def main() -> int:
@@ -61,7 +64,7 @@ def main() -> int:
     photo, box = saree_photo(), io.BytesIO()
     photo.save(box, "JPEG", quality=92)
     photo.save(os.path.join(OUT, "photo.jpg"))
-    made = cv.cloth_from(box.getvalue(), read_of(photo, off=22))
+    made = cv.cloth_from(box.getvalue(), read_of(photo), parts_of(photo, off=22))
     for part in ("cloth", "border", "pallu"):
         open(os.path.join(OUT, part + ".webp"), "wb").write(made[part])
     app = FastAPI()
