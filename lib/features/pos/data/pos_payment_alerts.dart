@@ -362,9 +362,9 @@ class AskodoxPaymentAlertsBridge {
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('askodox.payalert.away.v1') == true) return const [];
-      return askodoxMergePayRows(rows, _keptRows(prefs));
+      return [for (final e in askodoxMergePayRows(rows, _keptRows(prefs))) askodoxNotSuspect(e)];
     } catch (_) {
-      return rows;
+      return [for (final e in rows) askodoxNotSuspect(e)];
     }
   }
 
@@ -1031,6 +1031,7 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
       'bill' => askodoxBillNote(e),
       // Owner 2026-12-17: a bank's balance SMS is clear, never a question.
       'balance' => ('ℹ️ Your account balance, as the bank told it. No money came or went.', 'ℹ️ ఇది మీ ఖాతా బ్యాలెన్స్ — బ్యాంక్ చెప్పింది. డబ్బు రాలేదు, వెళ్ళలేదు.'),
+      'ordinary' => ('ℹ️ An ordinary message. No money came or went.', 'ℹ️ ఇది మామూలు సమాచారం మెసేజ్. డబ్బు రాలేదు, వెళ్ళలేదు.'),
       // Owner 2026-11-22 ("cancel, autopay, someone asking for money ... read those too")
       'cancelled' => (
           'ℹ️ Payment cancelled — no money moved. If money was cut, check your bank app.',
@@ -1051,6 +1052,29 @@ bool askodoxRowCountsAsMoney(Map<String, Object?> e) =>
         ),
       _ => null,
     };
+
+final _registeredSender = RegExp(r'^[A-Z]{2}-[A-Z0-9]{3,9}(-[STG])?$');
+final _prizeWords = RegExp(r'\bwon\b|\blottery|\bprize\b|\blucky\s+draw', caseSensitive: false);
+final _shortLink = RegExp(r'\b(?:bit\.ly|tinyurl\.com|rb\.gy|cutt\.ly|t\.ly|is\.gd|shorturl\.at|tiny\.cc|ow\.ly|bitly\.|goo\.gl|s\.id|v\.gd|t\.co)/', caseSensitive: false);
+final _openAccount = RegExp(r'\b(?:a/?c|acct|account)(?:\s*(?:no\.?|number|num))?\s*[:.#-]?\s*\d{9,18}\b', caseSensitive: false);
+final _rupeeAmount = RegExp(r'(?:₹|\brs\.?|\binr)\s*:?\s*([0-9][0-9,]*(?:\.[0-9]+)?)', caseSensitive: false);
+final _goodCommas = RegExp(r'^(?:\d+|\d{1,2}(?:,\d{2})*,\d{3}|\d{1,3}(?:,\d{3})+)$');
+final _balanceSaid = RegExp(r'\b(?:balance|bal)\b', caseSensitive: false);
+final _moneyMoved = RegExp(r'\b(?:credited|debited|received|sent|paid|withdrawn|spent|deposited|transferred|refund(?:ed)?|due|overdue|minimum|low|below|limit)\b', caseSensitive: false);
+
+/// Owner 2026-12-30 (AX-AIRBNK-S "we have received your updated KYC details" and a balance message were called suspicious): a row
+/// the phone warned about, sent by a REGISTERED sender (-S / -T / -G) with no fake sign in it (short link, broken amount, open
+/// account number, prize), is an ordinary message. Same rule as `PaymentAlertParser.notice`; rows already kept are put right too.
+AskodoxJson askodoxNotSuspect(AskodoxJson e) {
+  if (e['info'] != 'suspect') return e;
+  final text = '${e['raw_text'] ?? ''}'.replaceAll('\n', ' ');
+  if (text.trim().isEmpty || !_registeredSender.hasMatch('${e['raw_title'] ?? ''}'.trim().toUpperCase())) return e;
+  final amounts = _rupeeAmount.allMatches(text).toList();
+  if (_prizeWords.hasMatch(text) || _shortLink.hasMatch(text) || _openAccount.hasMatch(text)) return e;
+  if (amounts.any((m) => !_goodCommas.hasMatch(m.group(1)!.split('.').first.replaceAll(RegExp(r',+$'), '')))) return e;
+  final balance = amounts.length == 1 && _balanceSaid.hasMatch(text.substring(0, amounts.first.start)) && !_moneyMoved.hasMatch(text);
+  return {...e, 'info': balance ? 'balance' : 'ordinary'};
+}
 
 /// Owner 2026-11-22: a bill that CAME (not paid yet) says its last date when the message gave one ("2026-12-05" ->
 /// "05-12-2026"); when the bill is paid the payment is its own row.
