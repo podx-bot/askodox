@@ -92,7 +92,9 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     final repo = ref.read(askodoxPosRepositoryProvider);
     final now = widget.clock();
     final from = DateTime(now.year, now.month, now.day - _days + 1);
-    final failed = <_Source>{};
+    // Each side's own misses: the other side's rows come all the same.
+    final missedShop = <_Source>{}, missedMine = <_Source>{};
+    var failed = missedShop;
     // A person the owner did not let see something is not an error: that part is just not there.
     Future<T?> part<T>(_Source? source, Future<T> Function() read) async {
       try {
@@ -140,6 +142,30 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
         }),
       ]);
     }
+    void show({required bool all}) {
+      setState(() {
+        // A part that failed now keeps what was read before.
+        List<AskodoxHistoryItem> sided(_Source s, List<AskodoxHistoryItem> now, List<AskodoxHistoryItem> before) => [
+              ...now,
+              if (missedShop.contains(s)) ...before.where((i) => i.seller),
+              if (missedMine.contains(s)) ...before.where((i) => !i.seller),
+            ];
+        _bills = sided(_Source.bills, bills, _bills);
+        _payments = sided(_Source.payments, payments, _payments);
+        _orders = sided(_Source.orders, orders, _orders);
+        _sales = sales;
+        _failed = {...missedShop, ...missedMine};
+        _cutBills = cutBills;
+        _cutRest = cutRest;
+        if (all) _loading = false;
+      });
+    }
+
+    if (who.mine && who.seller && _loading) {
+      if (!mounted || turn != _turn) return;
+      show(all: false); // the shop's rows do not wait for the person's own
+    }
+    failed = missedMine;
     if (who.mine) {
       await Future.wait<void>([
         part(_Source.payments, () async {
@@ -167,17 +193,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
       ]);
     }
     if (!mounted || turn != _turn) return;
-    setState(() {
-      // A part that failed now keeps what was read before.
-      if (!failed.contains(_Source.bills)) _bills = bills;
-      if (!failed.contains(_Source.payments)) _payments = payments;
-      if (!failed.contains(_Source.orders)) _orders = orders;
-      _sales = sales;
-      _failed = failed;
-      _cutBills = cutBills;
-      _cutRest = cutRest;
-      _loading = false;
-    });
+    show(all: true);
   }
 
   bool _askingBills = false;
@@ -213,6 +229,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
 
   /// Which shop it is may be what did not come: that is asked first, and a new answer reads everything by itself.
   Future<void> _again() async {
+    if (_both && ref.read(askodoxMyShopsProvider).hasError) ref.invalidate(askodoxMyShopsProvider);
     if (_for?.noAnswer ?? false) {
       setState(() => _for = null);
       ref.invalidate(askodoxMyShopsProvider);
@@ -326,7 +343,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     final ids = <String>{};
     final items = [
       // The server's own answer to the word: a phone number it matched is not written on the row.
-      if (words.isNotEmpty && (_kind == null || _kind == AskodoxHistoryKind.bill)) ..._found.where((i) => ids.add(i.id)),
+      if (words.isNotEmpty && (_kind == null || _kind == AskodoxHistoryKind.bill)) ..._found.where((i) => (view == null || i.seller == view) && ids.add(i.id)),
       ...[...chats, ..._bills, ..._payments, ..._orders].where((i) => shows(i) && ids.add(i.id)),
     ]
       ..sort((a, b) => b.at.compareTo(a.at));
@@ -526,7 +543,13 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       key: ValueKey('askodoxHistorySide-${v == null ? 'all' : v ? 'shop' : 'me'}'),
-                      onTap: () => setState(() => _view = v),
+                      onTap: () {
+                        setState(() => _view = v);
+                        // A word being looked for is looked for on this side too.
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          if (mounted && _words.isNotEmpty) _onType('');
+                        });
+                      },
                       child: Container(
                         constraints: const BoxConstraints(minHeight: 48),
                         alignment: Alignment.center,

@@ -126,13 +126,13 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     final te = widget.te;
     return ValueListenableBuilder<bool>(
         valueListenable: widget.away, builder: (context, away, _) => _draw(context, te, _open && !away));
   }
 
   Widget _draw(BuildContext context, bool te, bool shown) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
     return LayoutBuilder(builder: (context, room) {
       // No room for two chips (a small phone with a tall card above the box): only the tab, a tap still opens them.
       final most = math.max(120.0, room.maxHeight * .7);

@@ -13,8 +13,8 @@ NEW LOOK ONLY (`AskodoxLook.fresh` = his phone) until he says everyone. Old look
 - Choices of an answer open by themselves, once per answer. Tap = said in the chat, the tab closes, the next answer opens it.
 - They never lie on the answer: the list keeps an empty foot as high as the open chips. Reading older words hides them, back at
   the end they come again. The tab closes them for this answer.
-- They change only when an answer comes, never while the person looks at them. Hidden while the keyboard is up or an answer is
-  on its way.
+- They change only when an answer comes, never while the person looks at them. Hidden while an answer is
+  on its way (with the keyboard up they stay: the choice may be all that is asked).
 - Cards with their own buttons (bill, dues, poster ...) keep them: a card is one thing.
 - Home: greeting + today's number stay; the chips, the staff button and the small "waiting" pills go into the tab (a dot on it when an order runs).
   Cards that ask something (unpaid bill, offer, checklist) stay above the bar.
@@ -33,6 +33,12 @@ NEW LOOK ONLY (`AskodoxLook.fresh` = his phone) until he says everyone. Old look
 - The Me / My Business switch leaves the drawer (new look). The shop row shows for whoever has a shop. Old chats carry the side.
 - History: All / Me / My Business, then the kinds. All reads both sides; the shop's parts only by the owner's ticks.
 - "Where is it" answers: the side is chosen on the same button as the work, never on the three lines (`one_setup`, `auto_side`).
+
+- `All` at the tab = the Auto button's list, every page of this person.
+
+## Fresh review 2026-12-30
+Taken: directions also when a side is kept by hand (`side_on_button`), the answer checker's layout, old page links, the foot measured
+again at the end, orders always reachable, each side's misses apart, search per side, an old talk keeps its side, no blinking.
 
 ## Not done
 - The C test tab stays for staff on every page (it takes a picture of the page, so it cannot sit inside a panel that hides it);

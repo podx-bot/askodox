@@ -2,8 +2,8 @@
 from app.services import one_setup
 from app.services import universal_ai_assistant_service as svc
 
-ME = ["buyer_mode", "one_setup", "auto_side"]
-SHOP = ["seller_mode", "one_setup", "auto_side"]
+ME = ["buyer_mode", "one_setup", "auto_side", "side_on_button"]
+SHOP = ["seller_mode", "one_setup", "auto_side", "side_on_button"]
 
 
 def test_the_brain_moves_the_side_by_itself_only_for_apps_that_follow():
@@ -21,6 +21,12 @@ def test_no_way_goes_through_the_three_lines_for_a_side():
         assert one_setup.way("s.dues", lang, SHOP) == one_setup.way("s.dues", lang, SHOP[:2])
         assert "☰" in one_setup.way("s.dues", lang, ME[:2])  # an older phone keeps its way
         assert "☰" in one_setup.way("set.language", lang, ME)  # settings stay under the three lines
+
+
+def test_a_side_chosen_by_hand_still_gets_the_new_way():
+    kept = [c for c in ME if c != "auto_side"]
+    assert "THE SIDE FOLLOWS" not in svc.app_mode_rules(kept)
+    assert one_setup.way("s.dues", "te", kept) == one_setup.way("s.dues", "te", ME)
 
 
 def test_the_layout_told_to_the_brain():

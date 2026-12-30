@@ -30,7 +30,7 @@ LAYOUT = (
 )
 
 # Owner 2026-12-30 (docs/designs/side-chips/): the side is chosen on the same button as the work; the three lines hold no side.
-AUTO_SIDE = "auto_side"
+SIDE_ON_BUTTON = "side_on_button"
 LAYOUT_AUTO = LAYOUT.replace("hold ONLY: the Me (నేను) / My Business (నా బిజినెస్) switch, the shop to work on, ", "hold ONLY: the shop to work on, ").replace(
     "Tap it, tap the group, tap the page.\n",
     "Tap it, tap the group, tap the page. The same list has Auto, Me (నేను) and My Business (నా బిజినెస్): on Auto the app moves to the "
@@ -52,7 +52,7 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return (LAYOUT_AUTO if AUTO_SIDE in capabilities else LAYOUT) + (TELL if tell else "")
+    return (LAYOUT_AUTO if SIDE_ON_BUTTON in capabilities else LAYOUT) + (TELL if tell else "")
 
 
 # ---------------------------------------------------------------------------------------------------- WHERE IS IT
@@ -99,7 +99,7 @@ _WAY = {
            "Tap the three lines (☰) at the top, tap Settings, then tap “{b}”.", "First tap the three lines (☰) at the top and choose “{side}”. Then: "),
 }
 
-# The same button also holds the side (AUTO_SIDE): one go, {side} > {a} > {b}.
+# The same button also holds the side (SIDE_ON_BUTTON): one go, {side} > {a} > {b}.
 _ACROSS = {
     "te": ("చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కండి, “{side}” నొక్కండి, “{a}” నొక్కండి, అందులో “{b}” నొక్కండి.",
            "చాట్ బాక్స్‌లో + పక్కన ఉన్న బటన్ (ఆటో) నొక్కండి, “{side}” నొక్కండి, “{a}” నొక్కండి."),
@@ -170,7 +170,7 @@ def way(page: str, language: str, capabilities: Any) -> str:
     if row["side"] == _side(capabilities):
         return out
     side = _word(["నా బిజినెస్", "My Business"] if row["side"] == "shop" else ["నేను", "Me"], lang)
-    if AUTO_SIDE in tuple(capabilities or ()):
+    if SIDE_ON_BUTTON in tuple(capabilities or ()):
         return _ACROSS[lang][1 if row["alone"] else 0].format(side=side, a=_word(row["group"], lang), b=page_name(page, lang))
     return first.format(side=side) + out
 

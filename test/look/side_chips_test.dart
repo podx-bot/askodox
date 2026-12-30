@@ -129,6 +129,7 @@ void main() {
     await tester.tap(tab);
     await _frames(tester, 4);
     expect(find.byKey(const Key('askodoxHomeAsk-0')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxSideAll')), findsOneWidget);
     await _save(tester, 'side-2-home-open');
     await tester.tap(tab);
     await _frames(tester, 4);
@@ -136,7 +137,7 @@ void main() {
 
     // Buying: the answer's choices open by themselves at the side, not under the answer.
     await say('రేపు 2 కేజీల చికెన్ కావాలి', {'reply': 'దగ్గరలో 3 షాపులు ఉన్నాయి. ఎలా చూపించను?', 'suggestions': ['దగ్గర షాపు', 'తక్కువ ధర', 'ఇంటికి తెప్పించు']});
-    expect((sent.last['capabilities']! as List), containsAll(['auto_side', 'buyer_mode']));
+    expect((sent.last['capabilities']! as List), containsAll(['auto_side', 'side_on_button', 'buyer_mode']));
     expect(chip(0), findsOneWidget);
     expect(find.byKey(const Key('askodoxSuggestionChips')), findsNothing);
     final answer = tester.getRect(find.byKey(const ValueKey('askodoxBubble-1')));
@@ -170,6 +171,7 @@ void main() {
     await _frames(tester, 4);
     await say('నాకు ఒక చీర కావాలి', {'reply': 'ఎంతలో కావాలి?', 'switch_mode': 'buyer', 'suggestions': ['1,000 లోపు', '3,000 లోపు']});
     expect((sent.last['capabilities']! as List), isNot(contains('auto_side')));
+    expect((sent.last['capabilities']! as List), contains('side_on_button'), reason: 'the way to a page is the new one all the same');
     expect(box.read(askodoxSellerModeProvider), isTrue);
     expect(find.byKey(const ValueKey('askodoxSwitchMode-buyer')), findsOneWidget);
     await _save(tester, 'side-5-kept');

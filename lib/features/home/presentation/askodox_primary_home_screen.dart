@@ -1691,7 +1691,7 @@ class _AskodoxPrimaryHomeScreenState
             title: _conversationTitle,
             updatedAt: DateTime.now(),
             status: _conversationStatus,
-            side: ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer',
+            side: _talkSide ?? (ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer'),
             data: _snapshotData(),
           ),
         );
@@ -1725,7 +1725,7 @@ class _AskodoxPrimaryHomeScreenState
   final Map<int, String> _switchModeByTurn = {};
 
   // The chips at the side of the chat and the side by itself (owner 2026-12-30, docs/designs/side-chips/); new look only.
-  final Map<int, bool> _sideLineByTurn = {}; // before that USER turn the talk moved to My Business (true) / Me (false)
+  final Map<int, bool> _sideLineByTurn = {}; // before that USER turn the talk moved to the shop's side (true) / their own (false)
   final _sideAway = ValueNotifier<bool>(false);
   late final _sideFoot = ValueNotifier<double>(AskodoxSideChips.tabHeight)..addListener(_sideFootChanged);
 
@@ -1736,8 +1736,12 @@ class _AskodoxPrimaryHomeScreenState
       !ref.read(askodoxSideFixedProvider) &&
       ref.read(askodoxAgentProvider) == askodoxAutoAgent;
 
+  /// The side this talk is on, kept with it in the history; null = the side in view, '' = nobody knows (an old chat).
+  String? _talkSide;
+
   void _followSide(bool? seller, int userTurn) {
     if (seller == null || !_autoSide || seller == ref.read(askodoxSellerModeProvider)) return;
+    _talkSide = seller ? 'seller' : 'buyer';
     _sideLineByTurn[userTurn] = seller;
     unawaited(askodoxSetSellerMode(ref, seller));
   }
@@ -1749,8 +1753,18 @@ class _AskodoxPrimaryHomeScreenState
     if (position.hasContentDimensions && position.extentAfter < 40) _scrollBottom();
   }
 
+  /// The app itself is moving the talk to its end: the chips wait for where it stops.
+  int _autoScrolls = 0;
+
+  void _autoScrollDone() {
+    _autoScrolls--;
+    if (mounted && _autoScrolls == 0 && AskodoxLook.fresh && _scrollController.hasClients && _scrollController.position.hasContentDimensions) {
+      _sideAway.value = _scrollController.position.extentAfter > 60;
+    }
+  }
+
   bool _sideScrolled(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical || n.depth != 0) return false;
+    if (n.metrics.axis != Axis.vertical || n.depth != 0 || _autoScrolls > 0) return false;
     // Not at the end of the talk (older words, or cards still to be read): the chips step aside.
     if (n is ScrollUpdateNotification || (n is UserScrollNotification && n.direction != ScrollDirection.idle)) {
       _sideAway.value = n.metrics.extentAfter > 60;
@@ -1764,7 +1778,8 @@ class _AskodoxPrimaryHomeScreenState
     final mine = _active && !_sending && last >= 0 && !_turns[last].isUser ? _answerChips(last) : const <AskodoxSideChip>[];
     final agent = ref.watch(askodoxAgentProvider);
     final seller = ref.watch(askodoxSellerModeProvider);
-    final live = mine.isEmpty && askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
+    final asksYes = mine.isNotEmpty && _confirmByTurn[last] != null; // a yes / no stands alone
+    final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
     return AskodoxSideChips(
       key: const Key('askodoxSide'),
       token: mine.isEmpty ? 'ask-$_active-$seller-$agent' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
@@ -1773,11 +1788,16 @@ class _AskodoxPrimaryHomeScreenState
       away: _sideAway,
       foot: _sideFoot,
       dot: live.isNotEmpty,
-      chips: mine.isNotEmpty ? mine : [
-        for (final o in live)
+      chips: [
+        ...mine,
+        if (!asksYes) for (final o in live)
           AskodoxSideChip(askodoxLiveOrderWords(o, te), () => unawaited(askodoxOpenLiveOrder(context, ref, o, te)),
               key: ValueKey('askodoxLiveOrder-${o['id']}')),
-        ..._standingChips(te, seller: seller, agent: agent),
+        if (mine.isEmpty) ..._standingChips(te, seller: seller, agent: agent),
+        // Every page of this person, by kind of work.
+        if (mine.isEmpty && askodoxOneSetupOn)
+          AskodoxSideChip(askodoxWords(te, 'అన్నీ', 'All'), () => unawaited(askodoxShowAgents(context, te: te)),
+              key: const Key('askodoxSideAll')),
         if (!_active && ref.watch(askodoxIsStaffProvider).valueOrNull == true)
           AskodoxSideChip(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace'), () => unawaited(_openStaffWork(te)),
               key: const ValueKey('askodoxHomeStaffShortcut')),
@@ -1911,6 +1931,7 @@ class _AskodoxPrimaryHomeScreenState
     _appActionByTurn.clear();
     _switchModeByTurn.clear();
     _sideLineByTurn.clear();
+    _talkSide = null;
     _sideAway.value = false;
     _chatBillByTurn.clear();
     _calcByTurn.clear();
@@ -2057,6 +2078,7 @@ class _AskodoxPrimaryHomeScreenState
 
     setState(() {
       _clearConversationState();
+      _talkSide = snapshot.side;
       _conversationId = snapshot.id;
       _turns.addAll((data['turns'] as List? ?? const [])
           .map(ConversationTurnRecord.fromJson)
@@ -3323,6 +3345,7 @@ class _AskodoxPrimaryHomeScreenState
       ..agent = ref.read(askodoxAgentProvider)
       ..shop = _workShop();
     askodoxAutoSide = _autoSide;
+    _talkSide = ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer';
     final decision = await ref.read(askodoxAssistantServiceProvider).decideStreaming(
       message: aiMessage,
       locale: _lang,
@@ -3366,7 +3389,7 @@ class _AskodoxPrimaryHomeScreenState
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;
-    if (aiUsable && decision!.switchMode != null) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
+    if (aiUsable && decision!.switchMode != null && !_autoSide) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
     if (aiUsable) {
       _followSide(
           askodoxSideOfAnswer(
@@ -6447,16 +6470,19 @@ class _AskodoxPrimaryHomeScreenState
 
   void _scrollBottom({bool answered = false}) {
     _cardTopTurn = null;
+    _autoScrolls++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scrollController.hasClients) return;
+      if (!_scrollController.hasClients) return _autoScrollDone();
       final position = _scrollController.position;
       var target = position.maxScrollExtent;
       if (askodoxResultsInAnswer && _turns.isNotEmpty && _resultsByTurn[_turns.length - 1] != null) {
         final top = _exchangeTop.currentContext?.findRenderObject();
-        if (top == null && answered) return;
+        if (top == null && answered) return _autoScrollDone();
         if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
       }
-      _scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+      unawaited(_scrollController
+          .animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut)
+          .whenComplete(_autoScrollDone));
     });
   }
 
@@ -6466,7 +6492,7 @@ class _AskodoxPrimaryHomeScreenState
     // An old link to a page grid came while a chat is open: show that agent's pages over the chat.
     if (askodoxOneSetupOn) {
       ref.listen<int>(askodoxAgentAskProvider, (previous, next) {
-        if (!_active) return;
+        if (!_active && !AskodoxLook.fresh) return; // the old Home shows the pages itself
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(askodoxShowAgents(context, te: _lang == 'te', open: ref.read(askodoxAgentProvider)));
         });
@@ -6537,7 +6563,7 @@ class _AskodoxPrimaryHomeScreenState
                         Positioned.fill(child: _active ? _chat(te) : _home(te)),
                         Positioned.fill(
                             child: Visibility(
-                                visible: !keyboard && !_sending, maintainState: true, child: _sideChips(te))),
+                                visible: !_sending, maintainState: true, child: _sideChips(te))),
                       ]),
               ),
               if (_active) _shopCartBar(te),
@@ -8228,6 +8254,11 @@ class _AskodoxPrimaryHomeScreenState
   Widget _chat(bool te) => NotificationListener<Notification>(
         onNotification: (n) {
           if (AskodoxLook.fresh && n is ScrollNotification) return _sideScrolled(n);
+          // A card grew under the last words without a scroll.
+          if (AskodoxLook.fresh && n is ScrollMetricsNotification && n.depth == 0 && n.metrics.axis == Axis.vertical && _autoScrolls == 0) {
+            _sideAway.value = n.metrics.extentAfter > 60;
+            return false;
+          }
           if (n is SizeChangedLayoutNotification && _cardTopTurn != null) _showCardTop();
           return false;
         },

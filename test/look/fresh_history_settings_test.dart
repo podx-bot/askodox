@@ -16,6 +16,7 @@ import 'package:podx/features/history/history_screen.dart';
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/money_home/money_home_pages.dart' show AskodoxLaunchPage;
+import 'package:podx/features/pos/data/pos_payment_alerts.dart' show AskodoxPaymentAlertsBridge, askodoxPaymentAlertsBridgeProvider;
 import 'package:podx/features/pos/data/pos_repository.dart';
 import 'package:podx/features/settings/one_settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,11 @@ class _Auth extends AuthController {
       expiresAt: DateTime.now().add(const Duration(days: 1)),
     );
   }
+}
+
+class _Bridge extends AskodoxPaymentAlertsBridge {
+  @override
+  Future<List<Map<String, Object?>>> localEvents() async => const [];
 }
 
 class _Repo extends AskodoxPosRepository {
@@ -131,6 +137,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, _Repo repo, Widget page,
   final container = ProviderContainer(overrides: [
     authSessionProvider.overrideWith((ref) => _Auth(ref.watch(sessionManagerProvider))),
     askodoxPosRepositoryProvider.overrideWithValue(repo),
+    askodoxPaymentAlertsBridgeProvider.overrideWithValue(_Bridge()),
     if (seller) askodoxSidePagesProvider.overrideWith((ref) => side ?? AsyncValue.data(AskodoxSidePages(_pages(sees), shop: 'S1'))),
   ]);
   addTearDown(container.dispose);
@@ -407,6 +414,8 @@ void main() {
     expect(find.byKey(const Key('askodoxMenuSide-buy')), findsOneWidget);
     expect(find.byKey(const Key('askodoxMenuSide-sell')), findsOneWidget);
     expect(at('me').height, at('money').height);
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxAgent-money')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('askodoxAgent-money')));
     await tester.pumpAndSettle();
     expect(box.read(askodoxAgentProvider), 'money');
