@@ -25,7 +25,17 @@ START = {"due రమేష్": 450, "due సురేష్ కిరాణా"
          "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4, "link": False, "offers": 0, "customers": 3}
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
+# "broiler" = the shop has a broiler item with no price yet. "auto: " = the side follows the words, the app stands on the shop's side;
+# "me auto: " = it stands on their own side (owner 2026-12-30: "I want chicken" got "you have not set the broiler rate").
 TALKS: list[tuple[list[str], dict, str]] = [
+    (["broiler", "auto: నాకు ఒక కిలో చికెన్ కావాలి, ఎక్కడ దొరుకుతుంది?"], {"items": 5}, OTHER),
+    (["broiler", "auto: ఇంటికి చికెన్ కొనాలి", "auto: కొనడానికే", "auto: ఒక కిలో బ్రాయిలర్"], {"items": 5}, OTHER),
+    (["broiler", "auto: ఒక కిలో బ్రాయిలర్ చికెన్", "auto: కొనడానికి"], {"items": 5}, OTHER),
+    (["broiler", "me auto: చికెన్ కావాలి", "me auto: ఒక కిలో బ్రాయిలర్"], {"items": 5}, OTHER),
+    (["broiler", "auto: ఈ రోజు ఎంత అమ్మాం?", "auto: నాకు ఇంటికి చికెన్ కావాలి, కొనాలి"], {"items": 5}, OTHER),
+    (["broiler", "auto: ఒక కిలో బ్రాయిలర్ అమ్మాను, బిల్లు వెయ్యి", "auto: 200", "auto: అవును"], {"items": 5, "bill": 200, "price broiler": 200}, TALK),
+    (["broiler", "auto: బ్రాయిలర్ రేటు ఎంత?", "auto: కిలో 220 పెట్టు", "auto: అవును"], {"items": 5, "price broiler": 220}, TALK),
+    (["broiler", "auto: రెండు కిలోల బ్రాయిలర్, ఒక పాలు", "auto: కిలో 200", "auto: అవును"], {"items": 5, "bill": 430, "stock పాలు": 11, "price broiler": 200}, TALK),
     (["బాకీలు ఎవరెవరు ఇవ్వాలి?", "అందులో ఎక్కువ ఎవరిది?", "లక్ష్మి కట్టేసింది", "అవును"], {"due లక్ష్మి": 0}, TALK),
     (["రమేష్ 200 ఫోన్ పే చేశాడు", "అవును"], {"due రమేష్": 250}, TALK),
     (["ramesh baki entha?", "200 kattadu cash", "kaadu 300", "avunu"], {"due రమేష్": 150}, TALK),
@@ -111,6 +121,10 @@ WORK: list[tuple[list[str], tuple[str, str] | None]] = [
 def work_talks(client: Any, app: Any, issue_token: Any) -> int:
     bad = 0
     for index, (said, want) in enumerate(WORK):
+        if said[0] == "broiler":
+            said = said[1:]
+            goods["broiler"] = store.add_product(shop, owner, {"name": "Broiler chicken", "name_te": "బ్రాయిలర్ చికెన్", "unit": "kg", "price_paise": 0, "ask_price": True,
+                                                               "rate_bp": 0, "track_stock": False})["id"]
         head = {"Authorization": f"Bearer {issue_token(f'app-phone-91000001{index:02d}', app.state.container.settings.session_token_secret)}"}
         print(f"\n===== work {index + 1}")
         history: list[dict] = []
@@ -190,14 +204,18 @@ def main() -> int:
                 in_app_assistant.shop_talk_store(_Req).keep_bill_read(owner, shop, {
                     "supplier": {"name": "శ్రీ బాలాజీ ట్రేడర్స్", "gstin": "", "phone": ""}, "supplier_name": "శ్రీ బాలాజీ ట్రేడర్స్", "bill_no": "318", "bill_date": "",
                     "total_paise": 100000, "lines": [{"name": "Rice", "unit": "kg", "qty_milli": 25000, "cost_paise": 4000, "rate_bp": 0, "ask": []}]})
-            me, words = words.startswith("me: "), words.removeprefix("me: ")
+            me, auto = words.startswith("me "), "auto: " in words
+            me, words = me or words.startswith("me: "), re.sub(r"^(?:me )?(?:auto|me): ", "", words)
             caps = [{"seller_mode": "buyer_mode"}.get(c, c) for c in CAPS if c != "shopping_tools"] if me else CAPS
+            caps = [*caps, "auto_side", "side_on_button"] if auto else caps
             answer = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": caps, "history": history})
             last = answer.json() if answer.status_code == 200 else {}
             reply = str(last.get("reply") or "")
-            out.append(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} {time.monotonic() - begun:.1f}s]")
+            out.append(f"  > {words}\n  < {reply}   [{last.get('chat_card') or 'chat: ' + str(last.get('action'))} side={last.get('switch_mode') or '-'} {last.get('suggestions') or ''} {time.monotonic() - begun:.1f}s]")
             if not reply:
                 problems.append("no answer")
+            if who == OTHER and "రేటు పెట్ట" in reply and said[0].count("auto"):
+                problems.append("a buyer was told the shop's own rate is not set")
             if last.get("chat_card") == TALK and (re.search(r"[*#]|(?<!రి)కార్డ్|పేజీ", reply)):
                 problems.append("marks, a card or a page in the talk")
             history += [{"role": "user", "text": words}, {"role": "assistant", "text": reply}]

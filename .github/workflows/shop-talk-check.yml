@@ -3,6 +3,10 @@ name: Shop talk check (real model)
 # About 170 small calls with the real model: talks about the shop's books, and what the books hold after them.
 on:
   workflow_dispatch:
+    inputs:
+      words:
+        description: only the talks that hold these words (blank = all)
+        default: ""
   push:
     branches: ["claude/**"]
     paths:
@@ -33,4 +37,5 @@ jobs:
       - working-directory: backend
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python tools/chat_quality/shop_talk_check.py
+          WORDS: ${{ inputs.words }}
+        run: python tools/chat_quality/shop_talk_check.py $WORDS
