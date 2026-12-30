@@ -592,7 +592,9 @@ class Desk:
             cost = g["cost"] if g["cost"] is not None else int(round(g["all"] * 1000 / g["milli"])) if g["all"] else g["was"].get("cost_paise")
             if cost is None or cost < 0:
                 raise ToolError(f"At what cost was {name} bought? Ask them.")
-            p = have.get(self._plain(name))
+            # "పాలు / Milk packet (₹24)" = the item exactly as the records write it, never a new item beside it (real model 2026-12-30).
+            both = [have.get(self._plain(part)) for part in re.sub(r"\s*(?:\(₹[^)]*\)|\[no [^\]]*\])", "", name).split(" / ")]
+            p = have.get(self._plain(name)) or (both[0] if both[0] and all(x is both[0] for x in both) else None)
             unit = p["unit"] if p else str(g["unit"] or g["was"].get("unit") or "pcs")
             if p and g["unit"] and g["unit"] != p["unit"]:
                 raise ToolError(f"{name} is counted in {p['unit']} in this shop: give qty and rupees for one {p['unit']}.")

@@ -202,3 +202,13 @@ def test_the_photo_page_keeps_its_read_and_marks_it_saved(tmp_path, monkeypatch)
         "client_txn_id": "card-save-1", "supplier": {"name": "Raju"}, "supplier_bill_no": "9", "lines": [{"name": "Rice", "unit": "kg", "qty_milli": 1000, "cost_paise": 4000}]})
     assert out.status_code == 200, out.text
     assert [r["entered"] for r in reads.bill_reads(OWNER)] == [True]
+
+
+def test_an_item_named_as_the_records_write_it_is_that_item(shop):
+    """Real model 2026-12-30: "పాలు / Milk packet" was saved as a new item beside the old one, and the stock did not move."""
+    before = len(shop.store.products(shop.id, OWNER))
+    for name in ("బియ్యం / Rice", "బియ్యం / Rice (₹60)", "బియ్యం / Rice [no 1] (₹60)"):
+        asked = st.turn({}, "x", shop.desk(), ask=Brain([propose(shop, name="రాజు", bought=[{"name": name, "qty": 10, "rupees": 40}])]))
+        assert "బియ్యం / Rice" not in asked["reply"]
+    st.turn(asked["state"], "అవును", shop.desk(), ask=Brain())
+    assert len(shop.store.products(shop.id, OWNER)) == before and shop.stock() == 110_000
