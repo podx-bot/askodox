@@ -95,6 +95,8 @@ def _plain_reply_as_decision(text: str) -> dict[str, Any] | None:
         return None
     if len(body) < 2 or "{" in body or '"reply"' in body:
         return None
+    if re.search(r"\bJSON\b|\brouting (?:object|prompt)\b", body):  # it talks about our own instructions, never to the person (real model 2026-12-30)
+        return None
     return {"reply": body[:4000], "domain": "GENERAL", "transactional": False, "action": "", "confidence": 0.5}
 
 

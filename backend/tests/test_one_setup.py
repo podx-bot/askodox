@@ -129,6 +129,8 @@ def test_the_page_they_named_in_full_is_the_page():
     assert which("b.bookings", "నా టికెట్లు పేజీకి ఎలా వెళ్ళాలి", "…", act, ME) == "b.tickets"
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, ME) == "b.bookings"
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, SHOP) == "s.bookings", "the shop's own, on the shop's side"
+    assert which(None, "నా పేమెంట్లు అన్నీ ఎక్కడ ఉంది?", "తెరిచి చూపిస్తాను.", act, ME) == "b.payments"
+    assert which(None, "make a bill ela?", "1. ఐటమ్ నొక్కండి +", "explain_steps", SHOP) == "", "how to do it keeps its steps"
     assert which("b.cameraai", "యాప్‌లో కెమెరా ఎక్కడ ఉంది?", "…", act, SHOP) == "s.camera"
     assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
     assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
@@ -147,3 +149,10 @@ def test_a_promise_to_show_with_nothing_behind_it_goes_to_the_books():
     assert ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "నిన్నటి బిల్లులను చూపిస్తున్నాను."})
     assert not ai_choice.unsure_of_shop({"action": "answer_app_question", "reply": "బిల్లులు తెరుస్తున్నాను.", "app_action": {"key": "shop_bills"}})
     assert ai_choice.unsure_of_shop({"action": "x", "reply": "బాకీ గుర్తులు పేజీని తెరుస్తున్నాను.", "app_action": {"key": "shop_dues", "promised": "yes"}})
+
+
+def test_words_about_our_own_instructions_never_reach_the_person():
+    from app.services.universal_ai_assistant_service import _plain_reply_as_decision as plain
+
+    assert plain("I can't produce the routing JSON for that prompt.") is None
+    assert plain("సరే, చెప్పండి.")["reply"] == "సరే, చెప్పండి."

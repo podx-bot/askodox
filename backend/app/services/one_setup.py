@@ -235,4 +235,6 @@ def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> s
     told = str(reply or "").casefold()
     way_of_its_own = ("\u2630" in told or "+" in told or (name and any(n.casefold() in told for n in places()[name]["name"]))) and any(
         t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
+    if name and action in ("answer_app_question", "explain_steps") and re.search(r"ఎక్కడ ఉ|పేజీ ఎక్కడ|వెళ్ళాల|వెళ్లాల|ekkada undi|\bwhere is\b|कहाँ है|कहां है", str(words or ""), re.IGNORECASE):
+        return name  # the page's whole name and "where is it": whatever it wrote about it, the way is the answer
     return name if action == "answer_app_question" and name and way_of_its_own else ""
