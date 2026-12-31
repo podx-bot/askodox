@@ -56,7 +56,7 @@ def _check(mode: str, value: float, round_paise: int) -> None:
 
 
 def _pick(conn, business_id: str, scope: str, groups: List[str], ids: List[str]):
-    rows = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 ORDER BY name",
+    rows = conn.execute("SELECT * FROM pos_products WHERE business_id = ? AND active = 1 AND (sku IS NULL OR sku NOT LIKE 'ASKODOX-ADD-%') ORDER BY name",
                         (business_id,)).fetchall()
     if scope == "groups":
         wanted = {g.strip().lower() for g in groups if g and g.strip()}

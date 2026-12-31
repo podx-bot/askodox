@@ -1,0 +1,75 @@
+# What a BUYER chooses on an item's page (docs/designs/item-page). Read by services/item_page.py. No price here, ever: the shop says it.
+# ONE / MANY  id | English | Telugu | Hindi | answers en/te/hi, ...
+# WAY <ways of kit_items> = ids    SET <sub keys> = ids (instead of its way's)    "-" = nothing is asked
+ONE portion | How much? | ఎంత కావాలి? | कितना? | Single/సింగిల్/सिंगल, Full/ఫుల్/फुल, Family/ఫ్యామిలీ/फ़ैमिली
+ONE plate | How much? | ఎంత కావాలి? | कितना? | Half/హాఫ్/हाफ़, Full/ఫుల్/फुल
+ONE cup | Which size? | ఏ సైజు? | कौन सा साइज़? | Small/చిన్నది/छोटा, Medium/మీడియం/मीडियम, Big/పెద్దది/बड़ा
+ONE spice | How spicy? | కారం ఎంత? | कितना तीखा? | Medium/మధ్యస్తం/मीडियम, Less/తక్కువ/कम, More/ఎక్కువ/ज़्यादा
+ONE sugar | Sugar? | చక్కెర ఎంత? | चीनी? | Normal/మామూలు/सामान्य, Less/తక్కువ/कम, No sugar/వద్దు/बिना चीनी
+ONE cut | How to cut it? | ముక్కలు ఎలా? | कैसे काटें? | Curry cut/కర్రీ కట్/करी कट, Small pieces/చిన్న ముక్కలు/छोटे टुकड़े, Biryani cut/బిర్యానీ కట్/बिरयानी कट, Whole/మొత్తంగా/साबुत
+ONE fishcut | How to clean it? | ఎలా ఇవ్వాలి? | कैसे दें? | Cleaned and cut/కడిగి ముక్కలు/साफ़ और टुकड़े, Cleaned whole/కడిగి మొత్తంగా/साफ़ साबुत, As it is/అలాగే/जैसी है
+ONE eggless | With egg? | గుడ్డుతోనా? | अंडे के साथ? | Eggless/గుడ్డు లేకుండా/बिना अंडे, With egg/గుడ్డుతో/अंडे के साथ
+ONE wearsize | Which size? | ఏ సైజు? | कौन सा साइज़? | S/S/S, M/M/M, L/L/L, XL/XL/XL, XXL/XXL/XXL
+ONE footsize | Which size? | ఏ సైజు? | कौन सा साइज़? | 5/5/5, 6/6/6, 7/7/7, 8/8/8, 9/9/9, 10/10/10
+ONE kidsize | What age? | ఎంత వయసుకి? | कितनी उम्र के लिए? | 1-2 years/1-2 ఏళ్లు/1-2 साल, 3-4 years/3-4 ఏళ్లు/3-4 साल, 5-6 years/5-6 ఏళ్లు/5-6 साल, 7-8 years/7-8 ఏళ్లు/7-8 साल, 9-10 years/9-10 ఏళ్లు/9-10 साल
+ONE colour | Which colour? | ఏ రంగు? | कौन सा रंग? | As in the photo/ఫోటోలో ఉన్నది/फ़ोटो वाला, Red/ఎరుపు/लाल, Blue/నీలం/नीला, Green/ఆకుపచ్చ/हरा, Black/నలుపు/काला, White/తెలుపు/सफ़ेद
+ONE blouse | Stitch the blouse? | జాకెట్ కుట్టాలా? | ब्लाउज़ सिलें? | No/వద్దు/नहीं, Stitch it/కుట్టండి/सिल दें
+ONE storage | Which one? | ఏది కావాలి? | कौन सा? | 64 GB/64 GB/64 GB, 128 GB/128 GB/128 GB, 256 GB/256 GB/256 GB
+ONE packing | How to pack it? | ఎలా ప్యాక్ చేయాలి? | कैसे पैक करें? | Normal/మామూలుగా/सामान्य, Gift pack/గిఫ్ట్ ప్యాక్/गिफ़्ट पैक
+ONE fitting | Who fits it? | ఎవరు బిగిస్తారు? | कौन लगाएगा? | I will/నేనే/मैं, You fit it/మీరే బిగించండి/आप लगाएँ
+ONE ripeness | How ripe? | ఎంత పండినవి? | कितने पके? | For today/ఈ రోజుకి/आज के लिए, For 2-3 days/2-3 రోజులకి/2-3 दिन के लिए
+ONE unload | Where to put it? | ఎక్కడ దింపాలి? | कहाँ उतारें? | At the gate/గేటు దగ్గర/गेट पर, Upstairs/పైన/ऊपर
+ONE frontload | Which blouse opening? | హుక్స్ ఎటు వైపు? | हुक किधर? | Front/ముందు/आगे, Back/వెనక/पीछे
+ONE speed | How soon? | ఎప్పటికి కావాలి? | कब तक चाहिए? | Normal/మామూలుగా/सामान्य, Urgent/అర్జెంట్/जल्दी
+MANY foodextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Egg/గుడ్డు/अंडा, Raita/రైతా/रायता, Extra piece/అదనపు పీస్/एक पीस और, Papad/అప్పడం/पापड़
+MANY tiffinextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Extra chutney/అదనపు చట్నీ/और चटनी, Sambar/సాంబార్/सांभर, Ghee/నెయ్యి/घी, Podi/కారం పొడి/पोड़ी
+MANY fastextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Extra cheese/అదనపు చీజ్/और चीज़, Egg/గుడ్డు/अंडा, Mayonnaise/మయోనైజ్/मेयोनेज़, Fries/ఫ్రైస్/फ्राइज़
+MANY drinkextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Biscuit/బిస్కెట్/बिस्कुट, Ice cream/ఐస్ క్రీం/आइसक्रीम, Dry fruits/డ్రై ఫ్రూట్స్/ड्राई फ्रूट्स
+MANY cakeextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Name on the cake/కేక్ మీద పేరు/केक पर नाम, Candles/కొవ్వొత్తులు/मोमबत्ती, Photo on the cake/కేక్ మీద ఫోటో/केक पर फ़ोटो, Knife/కత్తి/चाकू
+MANY meatextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Liver/లివర్/कलेजी, Curry masala/కూర మసాలా/करी मसाला, Lemon/నిమ్మకాయ/नींबू, Ginger garlic paste/అల్లం వెల్లుల్లి/अदरक लहसुन
+MANY sareeextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Fall and pico/ఫాల్ పీకో/फॉल पीको, Gift pack/గిఫ్ట్ ప్యాక్/गिफ़्ट पैक
+MANY deviceextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Cover/కవర్/कवर, Screen guard/స్క్రీన్ గార్డ్/स्क्रीन गार्ड, Charger/ఛార్జర్/चार्जर
+MANY flowerextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Greeting card/గ్రీటింగ్ కార్డ్/ग्रीटिंग कार्ड, Ribbon/రిబ్బన్/रिबन
+MANY giftextra | Anything more? | ఇంకా ఏమైనా? | और कुछ? | Gift pack/గిఫ్ట్ ప్యాక్/गिफ़्ट पैक, Name on it/పేరు రాయించాలి/नाम लिखवाना
+WAY dish = portion spice foodextra
+WAY glass = cup sugar drinkextra
+WAY cake = eggless cakeextra
+WAY weigh = -
+WAY live = cut
+WAY wear = wearsize colour giftextra
+WAY pair = footsize colour
+WAY device = colour deviceextra fitting
+WAY piece = packing giftextra
+WAY cement = unload
+WAY load = unload
+WAY hardware = fitting
+WAY paint = colour
+WAY stitch = speed
+WAY repair = speed
+WAY laundry = speed
+WAY gold = packing
+WAY metre = colour
+WAY box = packing
+WAY bags grocery liquid packs tray vehicle parts beauty medicine agri case fuel parcel service monthly hour quote deal day visit trip rent night hall ticket = -
+SET chicken country_chicken = cut meatextra
+SET mutton = cut meatextra
+SET fish prawns = fishcut meatextra
+SET poultry_farm = cut
+SET fruits = ripeness
+SET flowers = flowerextra
+SET sweets savouries dry_fruits = packing
+SET tiffin tea_snacks street_food_chaat = plate tiffinextra
+SET fast_food = plate fastextra
+SET meals mess_home_food = foodextra
+SET bakery ice_cream_parlour = packing
+SET sarees = colour blouse sareeextra
+SET kids_wear uniforms = kidsize colour giftextra
+SET ladies_tailor_maggam_work = frontload speed
+SET mobile_shop = storage colour deviceextra
+SET furniture mattresses = colour fitting unload
+SET gas_agency_stove_repair water_cans = unload
+SET electrical plumbing_items = fitting
+SET optical printing_xerox stationery farm_tools pet_shop_pet_food coconut_shop = -
+SET plant_nursery kitchenware_steel_utensils watches gift_shop_toys = giftextra
+SET water_tanks_ro_purifiers inverter_battery_solar cctv_security geysers_water_heaters motors_pumps = fitting
+SET surgical_medical_equipment computer mobile_accessories = -

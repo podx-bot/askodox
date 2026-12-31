@@ -32,7 +32,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from app.database.columns import add_column, add_columns
 from app.services import courier_track, item_reels, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
-from app.services import change_money, turn_view
+from app.services import change_money, item_page, turn_view
 from app.services import fair_deal, food_gst, link_orders, online_plans, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
@@ -240,6 +240,7 @@ class PosFrontDesk:
             _pos_print.ensure_schema(conn)  # QR print (owner 2026-12-13): a print order IS a desk order
             pay_when.ensure_schema(conn)  # owner 2026-12-22: pay on arrival, or first when the shop says so
             online_plans.ensure_schema(conn)  # owner 2026-12-26: a month plan counts online orders
+            item_page.ensure_schema(conn)  # owner 2026-12-31: what a buyer chooses on an item's page, its photos
             fair_deal.ensure_schema(conn)  # owner 2026-12-25: late / broken / bad -> keep it and pay less
             order_care.ensure_schema(conn)  # owner 2026-12-26: a trouble about an order stays open until it is settled
             change_money.ensure_schema(conn)  # owner 2026-12-25: the note the customer gives, the change that comes back
@@ -475,6 +476,8 @@ class PosFrontDesk:
             photos = set()
         if not everything:
             hidden = hidden | {r[0] for r in conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND sku LIKE ?", (business_id, FEE_SKU + "%"))}
+        # the priced answers of an item page ("+ egg") are lines of a bill, never things on a menu
+        hidden = set(hidden) | {r[0] for r in conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND sku LIKE ?", (business_id, item_page.ADD_SKU + "%"))}
         try:
             clips = {r[0] for r in conn.execute("SELECT product_id FROM pos_product_clips WHERE business_id = ?",
                                                 (business_id,))}
@@ -1282,6 +1285,8 @@ class PosFrontDesk:
                                  (ref["table_id"], row["id"])).fetchone()
                 table = dict(t) if t else None
             menu = self._menu(conn, row["id"]) if status == "open" else []
+            item_page.dress(menu, conn, row["id"])
+            brings = self._brings(conn, row["id"], self._now()) if status == "open" else {}
             last = self._last_items(conn, row["id"], user)
             ratings = self.ratings
             items_rated = ratings.item_ratings(conn, row["id"])
@@ -1295,8 +1300,28 @@ class PosFrontDesk:
         return {"business": {"id": row["id"], "name": row["name"], "address": row["address"], "phone": row["phone"],
                              "status": status, "gst": row["registration_type"] != "unregistered", "rating": shop_rating},
                 "try_on": try_on, "welcome": welcome,
-                "table": table, "modes": modes, "menu": menu, "open": status == "open", "last_items": last,
+                "table": table, "modes": modes, "menu": menu, "open": status == "open", "last_items": last, "brings": brings,
                 "message": "" if status == "open" else "ఈ షాప్ ఇప్పుడు తెరిచి లేదు (This shop is closed right now)."}
+
+    def _brings(self, conn: sqlite3.Connection, business_id: str, now: datetime) -> Dict[str, Any]:
+        """The boxes of an item's page: when it comes and what the bringing costs. What is not known is left out."""
+        from app.services import delivery_promise
+
+        out: Dict[str, Any] = {}
+        try:
+            for kind in ("delivery", "takeaway"):
+                got = delivery_promise.promise(conn, business_id, kind, now)
+                if got.get("by"):
+                    # A trip whose length nobody knows yet is an "about"; a closed shop tells the hour it reaches them.
+                    minutes = round((datetime.fromisoformat(got["by"]) - now).total_seconds() / 60)
+                    out[kind] = {"minutes": minutes if minutes <= 120 else None, "how": got["how"], **{
+                        k: v for k, v in delivery_promise.describe(got["by"], got["how"], now).items() if k in ("te", "en")}}
+                else:
+                    out[kind] = {"minutes": None, "how": got.get("how") or ""}
+            out["fee_paise"] = int(self._rules(conn, business_id)["delivery_fee_paise"] or 0)
+        except Exception:
+            logging.getLogger(__name__).exception("desk: item page boxes failed for %s", business_id)
+        return out
 
     @staticmethod
     def _try_on_kind(conn: sqlite3.Connection, row: Any) -> str:
@@ -1319,7 +1344,7 @@ class PosFrontDesk:
         if row is None:
             return []
         return [{"product_id": i["product_id"], "name": i["name"], "qty": round(i["qty_milli"] / 1000, 3)}
-                for i in json.loads(row["items_json"]) if not i.get("fee")]
+                for i in json.loads(row["items_json"]) if not i.get("fee") and not i.get("extra_of")]
 
     def assist(self, code: str, user: str, text: str, cart: Optional[List[Dict[str, Any]]] = None,
                te: bool = True) -> Dict[str, Any]:
@@ -1362,6 +1387,8 @@ class PosFrontDesk:
         menu = {m["id"]: m for m in self._menu(conn, business_id, hold=check_left, everything=staff)}
         most = 10_000_000 if staff else 50_000
         merged: Dict[str, Dict[str, Any]] = {}
+        extras: Dict[str, List[Dict[str, Any]]] = {}
+        asks = item_page.of_shop(conn, business_id) if any(raw.get("choices") for raw in raw_items) else {}
         for raw in raw_items:
             pid = str(raw.get("product_id") or "")
             item = menu.get(pid)
@@ -1385,19 +1412,27 @@ class PosFrontDesk:
                 if staff:
                     raise PosError(400, "qty", "Quantity must be between 1 and 10000.")
                 raise PosError(400, "qty", "Quantity must be between 1 and 50.")
+            chosen = item_page.pick(asks.get(pid) or [], raw.get("choices"), item["name"])
+            said = item_page.words(chosen)
+            note = "; ".join(x for x in (said, _clean(raw.get("note"), 120)) if x)[:240]
+            mark = "~" + ",".join(o["key"] for o in chosen) if chosen else ""
             deal = _clean(raw.get("deal_id"), 40)
             if deal:  # owner 2026-12-05: a price agreed with the shop (pos_bargain.py) for this buyer + item
                 price = pos_bargain.deal_price(conn, business_id, user, pid, deal, qty, self._now().isoformat())
-                merged[f"{pid}#{deal}"] = {"product_id": pid, "name": item["name"], "qty_milli": qty, "note": "",
-                                           "price_paise": price, "deal_id": deal}
-                if raw.get("note"):
-                    merged[f"{pid}#{deal}"]["note"] = _clean(raw.get("note"), 120)
-                continue
-            line = merged.setdefault(pid, {"product_id": pid, "name": item["name"], "qty_milli": 0, "note": "",
-                                           "price_paise": price_paise})
-            line["qty_milli"] += qty
-            if raw.get("note"):
-                line["note"] = _clean(raw.get("note"), 120)
+                key = f"{pid}#{deal}{mark}"
+                merged[key] = {"product_id": pid, "name": item["name"], "qty_milli": qty, "note": note,
+                               "price_paise": price, "deal_id": deal}
+            else:
+                key = pid + mark
+                line = merged.setdefault(key, {"product_id": pid, "name": item["name"], "qty_milli": 0, "note": "",
+                                               "price_paise": price_paise})
+                line["qty_milli"] += qty
+                if note:
+                    line["note"] = note
+            if chosen:
+                merged[key]["said"] = said
+                extras[key] = item_page.lines(self.store, conn, business_id, pid, item["unit"], merged[key]["qty_milli"], chosen,
+                                              self._now().isoformat())
         if check_left:  # owner 2026-12-11: a buyer never orders more than is left -> "only N left, take N?"
             left = self._left_map(conn, business_id)
             want: Dict[str, int] = {}
@@ -1408,7 +1443,7 @@ class PosFrontDesk:
                     have = max(0, left[pid])
                     name = menu[pid]["name"]
                     raise PosError(409, "short", f"{name}: {have / 1000:g} మాత్రమే ఉంది (only {have / 1000:g} left).", product_id=pid, left_milli=have, name=name)
-        return list(merged.values())
+        return [x for key, line in merged.items() for x in (line, *extras.get(key, []))]
 
     def place(self, user: str, code: Optional[str], payload: Dict[str, Any], *, business_id: Optional[str] = None,
               source: Optional[str] = None, awaiting_pay: bool = False, basket_id: str = "") -> Dict[str, Any]:
@@ -1568,6 +1603,7 @@ class PosFrontDesk:
                   targets: List[str], view: Dict[str, Any], token: int = 0, auto: bool = True) -> Dict[str, Any]:
         """The shop hears about a new order; a customer's order then gets the owner's automatic decision."""
         total = sum(i["price_paise"] * i["qty_milli"] // 1000 for i in items)
+        items = [i for i in items if not i.get("extra_of")]  # counted as people count: a biryani with egg is one
         if auto and self._cash_ask(business_id, order_id):
             # Owner 2026-12-12: a new buyer's cash order is never taken by itself -- the phone SAYS it and asks.
             self._push([u for u in targets if u != user], "కొత్త కస్టమర్ క్యాష్ ఆర్డర్ · New buyer, cash",
@@ -2035,7 +2071,8 @@ class PosFrontDesk:
             "stage": row["stage"], "stage_text": {"en": STAGE_TEXT[row["stage"]][0], "te": STAGE_TEXT[row["stage"]][1]},
             "next_stage": nxt, "flow": list(flow), "reason": row["reason"], "items": [
                 {"product_id": i["product_id"], "name": i["name"], "qty": round(i["qty_milli"] / 1000, 3),
-                 "price_paise": i["price_paise"], "note": i.get("note", ""), "status": i.get("status", "ok")} for i in items],
+                 "price_paise": i["price_paise"], "note": i.get("note", ""), "status": i.get("status", "ok"),
+                 **({"extra_of": i["extra_of"]} if i.get("extra_of") else {})} for i in items],
             "estimate_paise": estimate, "bill_paise": int(row.get("bill_paise") or 0) or estimate, "customer_name": row["customer_name"], "notes": row["notes"],
             "address": row["address"], "landmark": row["landmark"], "lat": pin[0], "lng": pin[1],
             "maps_url": _maps_url(*pin, row["address"]) if row["kind"] == "delivery" else "",
@@ -2699,11 +2736,13 @@ class PosFrontDesk:
             items = json.loads(row["items_json"])
             kept, dropped = [], []
             for i in items:
-                if i.get("fee") or (i.get("status") != "unavailable" and decisions.get(i["product_id"], True)):
+                if i.get("fee") or (i.get("status") != "unavailable" and decisions.get(i.get("extra_of") or i["product_id"], True)):
                     i["status"] = "ok"
                     kept.append(i)
                 else:
                     i["status"] = "unavailable"
+                    if i.get("extra_of"):  # an egg goes with its biryani; it is no item of its own
+                        continue
                     dropped.append(i)
                     conn.execute("UPDATE pos_products SET sold_out_on = ? WHERE id = ? AND business_id = ?",
                                  (self._today(), i["product_id"], business_id))
@@ -2746,7 +2785,7 @@ class PosFrontDesk:
                                                                         "notes": f"desk {order_id}"})
             self.restaurant.add_items(business_id, owner, pos_order["id"], [
                 {"product_id": i["product_id"], "qty_milli": i["qty_milli"], "note": i.get("note", ""),
-                 "client_txn_id": f"{order_id}:{i['product_id']}"} for i in kept if not i.get("fee")])
+                 "client_txn_id": self._line_txn(order_id, kept, n)} for n, i in enumerate(kept) if not i.get("fee")])
             self.restaurant.send_kot(business_id, owner, pos_order["id"])
             fee = [i for i in kept if i.get("fee")]
             if fee:  # on the bill, never on the kitchen's ticket
@@ -2775,6 +2814,14 @@ class PosFrontDesk:
             self._release_kot(row)
         self._tell_kitchen(business_id, user, order_id, kept)
         return self.order(business_id, user, order_id)
+
+    @staticmethod
+    def _line_txn(order_id: str, lines: List[Dict[str, Any]], n: int) -> str:
+        """One item in two ways (a full with egg, a single) is two lines: each needs a name of its own, or the second is taken
+        for the first one sent again."""
+        pid = lines[n]["product_id"]
+        before = sum(1 for i in lines[:n] if i["product_id"] == pid)
+        return f"{order_id}:{pid}" + (f":{before}" if before else "")
 
     def _release_kot(self, row: Dict[str, Any]) -> None:
         with self.store._tx() as conn:

@@ -146,7 +146,7 @@ class PosBills:
             conn.execute("UPDATE pos_products SET name = ?, item_no = ? WHERE id = ?",
                          (name, row["item_no"] if taken else printed, row["id"]))
         try:
-            missing = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND item_no IS NULL"
+            missing = conn.execute("SELECT id FROM pos_products WHERE business_id = ? AND item_no IS NULL AND (sku IS NULL OR sku NOT LIKE 'ASKODOX-ADD-%')"
                                    " ORDER BY created_at, rowid", (business_id,)).fetchall()
         except sqlite3.OperationalError:
             return
@@ -163,7 +163,7 @@ class PosBills:
         from app.services.pos_menu_sort import printed_number
 
         try:
-            if conn.execute("SELECT 1 FROM pos_products WHERE business_id = ? AND item_no IS NULL LIMIT 1", (business_id,)).fetchone():
+            if conn.execute("SELECT 1 FROM pos_products WHERE business_id = ? AND item_no IS NULL AND (sku IS NULL OR sku NOT LIKE 'ASKODOX-ADD-%') LIMIT 1", (business_id,)).fetchone():
                 return True
             names = conn.execute("SELECT name FROM pos_products WHERE business_id = ? AND name GLOB '[0-9]*'", (business_id,)).fetchall()
         except sqlite3.OperationalError:  # an older database without numbers still lists its items
