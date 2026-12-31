@@ -12,12 +12,20 @@ Map<String, Object?>? orderDemoAnswer(String path, {DateTime? now}) {
       'menu': [
         _item('m1', 'Idli', 'ఇడ్లీ', 3000, 'ప్లేట్', 'టిఫిన్', food: 'veg'),
         _item('m2', 'Masala dosa', 'మసాలా దోశ', 6000, 'ఒకటి', 'టిఫిన్', food: 'veg'),
-        _item('m3', 'Chicken biryani', 'స్పెషల్ హైదరాబాదీ చికెన్ దమ్ బిర్యానీ', 18000, 'ప్లేట్', 'భోజనం',
-            food: 'nonveg', rating: {'average': 4.5, 'count': 12}),
+        {
+          ..._item('m3', 'Chicken biryani', 'స్పెషల్ హైదరాబాదీ చికెన్ దమ్ బిర్యానీ', 18000, 'ప్లేట్', 'భోజనం',
+              food: 'nonveg', rating: {'average': 4.5, 'count': 12}),
+          'about': 'బాస్మతి బియ్యం, తాజా చికెన్‌తో రోజూ పొద్దున చేసిన దమ్ బిర్యానీ. రైతా, సాలన్ కూడా ఇస్తాం.',
+          'choices': orderDemoChoices,
+        },
         _item('m4', 'Curd rice', 'పెరుగన్నం', 5000, 'ప్లేట్', 'భోజనం', food: 'veg', available: false),
         {..._item('m5', 'Cake', 'పుట్టినరోజు కేక్', 0, 'ఒకటి', 'భోజనం'), 'ask_price': true},
       ],
       'last_items': const <Object>[],
+      'brings': {
+        'delivery': {'minutes': 35, 'how': 'trip', 'te': 'ఈ రోజు 7:35 కి', 'en': 'today by 7:35 pm'},
+        'fee_paise': 3000,
+      },
       'welcome': {'visits_this_month': 3, 'favourite': 'Idli'},
     };
   }
@@ -114,3 +122,23 @@ Map<String, Object?> _item(String id, String name, String te, int paise, String 
       if (food.isNotEmpty) 'food_type': food,
       if (rating != null) 'rating': rating,
     };
+
+
+/// What a biryani asks its buyer, as `item_page.py` gives it.
+const orderDemoChoices = <Map<String, Object?>>[
+  {
+    'id': 'size', 'name': 'Which size?', 'name_te': 'ఏ సైజు?', 'name_hi': 'कौन सा साइज़?', 'many': false,
+    'options': [
+      {'id': 'single', 'name': 'Single', 'name_te': 'సింగిల్', 'name_hi': 'सिंगल', 'add_paise': 0},
+      {'id': 'full', 'name': 'Full', 'name_te': 'ఫుల్', 'name_hi': 'फुल', 'add_paise': 12000},
+      {'id': 'family', 'name': 'Family pack', 'name_te': 'ఫ్యామిలీ ప్యాక్', 'name_hi': 'फैमिली पैक', 'add_paise': 40000},
+    ],
+  },
+  {
+    'id': 'extra', 'name': 'Extras', 'name_te': 'ఎక్స్‌ట్రా కావాలా?', 'name_hi': 'एक्स्ट्रा', 'many': true,
+    'options': [
+      {'id': 'egg', 'name': 'Egg', 'name_te': 'గుడ్డు', 'name_hi': 'अंडा', 'add_paise': 1500},
+      {'id': 'raita', 'name': 'Raita', 'name_te': 'పెరుగు చట్నీ', 'name_hi': 'रायता', 'add_paise': 0},
+    ],
+  },
+];

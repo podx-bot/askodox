@@ -17,6 +17,8 @@ import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../shared/widgets/net_picture.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../item_page/item_page_seller.dart' show AskodoxItemPageRow;
+import '../../item_page/neat_photo.dart';
 import '../../turn_view/turn_view.dart' show AskodoxTurnRow;
 
 /// An item's own photo: the public address of the shop page, the same as on the customer's menu, so it is kept on the phone and
@@ -139,7 +141,8 @@ Future<String?> askodoxPosPickPhoto(WidgetRef ref, String source) async {
 
 /// A JPEG of at most [side] points (it was a PNG, 6 to 8 times bigger: the studio's photo went over the server's limit and was
 /// lost after the free picture was used).
-Future<String?> askodoxPosShrinkPhoto(Uint8List bytes, {int side = 480}) async {
+/// 1000 points: the item's own page shows it across the whole phone (owner 2026-12-31); lists ask the server for a small copy.
+Future<String?> askodoxPosShrinkPhoto(Uint8List bytes, {int side = 1000}) async {
   final small = await askodoxSmallPhoto(bytes, side: side, quality: 82, most: 290 * 1024);
   return small == null ? null : base64Encode(small);
 }
@@ -278,9 +281,13 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     if (data == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await ref.read(askodoxPosRepositoryProvider).setPhoto(widget.businessId, '${widget.product['id']}', data);
+      final repo = ref.read(askodoxPosRepositoryProvider);
+      await repo.setPhoto(widget.businessId, '${widget.product['id']}', data);
       if (!mounted) return;
       askodoxPosSnack(context, askodoxWords(te, 'ఫోటో సేవ్ అయింది.', 'Photo saved.'));
+      final neat = await askodoxNeatPhoto(context, repo, businessId: widget.businessId, productId: '${widget.product['id']}', photo: data);
+      if (neat != null) await repo.setPhoto(widget.businessId, '${widget.product['id']}', neat);
+      if (!mounted) return;
       widget.onSaved();
     } on AskodoxPosException catch (e) {
       if (mounted) askodoxPosSnack(context, e.message(te));
@@ -353,7 +360,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
         ),
       );
       if (keep != true || !mounted) return;
-      final data = await askodoxPosShrinkPhoto(bytes, side: 640);
+      final data = await askodoxPosShrinkPhoto(bytes);
       if (data == null || !mounted) return;
       await ref.read(askodoxPosRepositoryProvider).setPhoto(widget.businessId, '${widget.product['id']}', data);
       if (!mounted) return;
@@ -413,6 +420,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
             ),
           ]),
           AskodoxTurnRow(businessId: widget.businessId, product: p),
+          AskodoxItemPageRow(businessId: widget.businessId, product: p, onSaved: widget.onSaved),
           const Divider(height: 22),
           Text(askodoxWords(te, 'పరిమాణం బట్టి ధర', 'Rate by quantity'), style: const TextStyle(fontWeight: FontWeight.w800)),
           RadioGroup<bool>(

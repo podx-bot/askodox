@@ -1296,12 +1296,24 @@ class PosFrontDesk:
             shop_rating = ratings.summary(conn, row["id"])
             welcome = ratings.welcome(conn, row["id"], user)
             try_on = self._try_on_kind(conn, row)
+            link = self._link(conn, row["id"])
         modes = (["dine_in"] if table else []) + ["takeaway", "delivery"]
         return {"business": {"id": row["id"], "name": row["name"], "address": row["address"], "phone": row["phone"],
-                             "status": status, "gst": row["registration_type"] != "unregistered", "rating": shop_rating},
+                             "status": status, "gst": row["registration_type"] != "unregistered", "rating": shop_rating, "link": link},
                 "try_on": try_on, "welcome": welcome,
                 "table": table, "modes": modes, "menu": menu, "open": status == "open", "last_items": last, "brings": brings,
                 "message": "" if status == "open" else "ఈ షాప్ ఇప్పుడు తెరిచి లేదు (This shop is closed right now)."}
+
+    @staticmethod
+    def _link(conn: sqlite3.Connection, business_id: str) -> str:
+        """The shop's own public page, for a buyer who sends an item to a friend ("" = it has none)."""
+        from app.services.shop_links import PUBLIC_BASE
+
+        try:
+            row = conn.execute("SELECT slug FROM shop_links WHERE business_id = ? AND enabled = 1", (business_id,)).fetchone()
+        except sqlite3.OperationalError:
+            return ""
+        return PUBLIC_BASE + row["slug"] if row else ""
 
     def _brings(self, conn: sqlite3.Connection, business_id: str, now: datetime) -> Dict[str, Any]:
         """The boxes of an item's page: when it comes and what the bringing costs. What is not known is left out."""

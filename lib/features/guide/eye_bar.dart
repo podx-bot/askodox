@@ -31,6 +31,9 @@ bool askodoxEyeWatchOn = false;
 /// Height of the bar itself (the safe area under it is added on top).
 const askodoxEyeBarHeight = 64.0;
 
+/// Room the button at the foot of a page with a side mic takes (item page).
+const askodoxSidePageFoot = 88.0;
+
 /// Pages that keep their own bottom box: Home IS the chat.
 // The guided payment voice setup speaks every step itself (owner 2026-12-13): the eye would talk over it.
 const askodoxEyeBarHiddenOn = {'/', '/me/payments/voice-start'};
@@ -143,6 +146,48 @@ class AskodoxEyeBarAway {
   /// Told after this frame: a page registers while it is being built.
   static void _set(VoidCallback change) {
     change();
+    WidgetsBinding.instance.addPostFrameCallback((_) => now.value = {..._pages.values});
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+}
+
+/// A page that is all picture (an item's own page, owner 2026-12-31: "the look must not go and our AI must not go: a small mic
+/// in the side button"): the bar waits behind a small mic at the gold tab on the side. A tap brings the bar, already listening;
+/// once the words are sent it goes again and the answer stands above the page's own button. Register in initState, [off] in
+/// dispose.
+class AskodoxSideMic {
+  AskodoxSideMic._();
+  static final Map<Object, String> _pages = {};
+
+  /// The route patterns whose bar waits at the side.
+  static final ValueNotifier<Set<String>> now = ValueNotifier(const {});
+
+  /// What stands on the page in front (the item, its price, its choices), for the AI that answers there.
+  static List<String> about = const [];
+
+  /// What one can ask about it, as chips at the tab.
+  static List<String> asks = const [];
+
+  /// The bar that comes now starts to listen at once.
+  static bool listen = false;
+
+  /// The bar has nothing more to do (words sent, or the mic closed with nothing in the box).
+  static VoidCallback? done;
+
+  static void on(Object page, String pattern, {List<String> about = const [], List<String> asks = const []}) {
+    _pages[page] = pattern;
+    AskodoxSideMic.about = about;
+    AskodoxSideMic.asks = asks;
+    _tell();
+  }
+
+  static void off(Object page) {
+    _pages.remove(page);
+    if (_pages.isEmpty) about = asks = const [];
+    _tell();
+  }
+
+  static void _tell() {
     WidgetsBinding.instance.addPostFrameCallback((_) => now.value = {..._pages.values});
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -323,6 +368,17 @@ class AskodoxEyeBar extends ConsumerStatefulWidget {
 
 class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   final _box = TextEditingController();
+  final _chat = GlobalKey<AskodoxPageChatBarState>();
+
+  /// Behind the side mic the bar is only there while it is used.
+  void _maybeDone() {
+    if (AskodoxSideMic.done == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _box.text.trim().isEmpty && !widget.focusNode.hasFocus && _chat.currentState?.phase == AskodoxBarMicPhase.idle) {
+        AskodoxSideMic.done?.call();
+      }
+    });
+  }
 
   /// The page box that held the cursor when the mic was tapped (owner 2026-12-16: spoken words go to the cursor).
   AskodoxFocusedPageBox? _target;
@@ -341,6 +397,10 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
   void initState() {
     super.initState();
     AskodoxEyeBar.draft.addListener(_drafted);
+    if (AskodoxSideMic.listen) {
+      AskodoxSideMic.listen = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_chat.currentState?.start() ?? Future.value()));
+    }
   }
 
   void _drafted() {
@@ -373,6 +433,7 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
             : BoxDecoration(border: Border(top: BorderSide(color: AskodoxLook.line))),
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 3),
         child: AskodoxPageChatBar(
+          key: _chat,
           keyPrefix: 'askodoxEyeBar',
           fieldKey: const Key('askodoxEyeBarBox'),
           sendKey: const Key('askodoxEyeBarSend'),
@@ -390,9 +451,13 @@ class _AskodoxEyeBarState extends ConsumerState<AskodoxEyeBar> {
           onEyeLong: askodoxEyeShown ? widget.onEyeLong : null,
           onPhase: (phase) {
             if (phase == AskodoxBarMicPhase.listening) _target = AskodoxFocusedPageBox.now();
+            if (phase == AskodoxBarMicPhase.idle) _maybeDone();
           },
           onWords: _toCursor,
-          onSend: widget.onSend,
+          onSend: (words) {
+            widget.onSend(words);
+            _maybeDone();
+          },
         ),
       ),
     );

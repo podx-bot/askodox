@@ -231,7 +231,9 @@ class PosCatalogue:
         if image[:8] != b"\x89PNG\r\n\x1a\n" and image[:3] != b"\xff\xd8\xff":
             raise PosError(400, "photo", "Send a JPEG or PNG photo.")
         # The phones send PNG, 6 to 8 times bigger than the same photo as JPEG (full audit 2026-12-28).
-        image, mime = small_picture.small(image, side=800)
+        image, mime = small_picture.small(image, side=1000)  # an item has a page with a big photo (owner 2026-12-31)
+        if len(image) > 300 * 1024:
+            image, mime = small_picture.small(image, side=800, quality=72)
         if len(image) > 300 * 1024:  # it could not be opened to make it small
             raise PosError(413, "photo", "The photo must be smaller than 2 MB.")
         with self.store._tx() as conn:

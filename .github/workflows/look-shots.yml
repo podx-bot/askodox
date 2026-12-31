@@ -30,7 +30,7 @@ jobs:
           cache: true
       - run: bash tool/pub_get.sh
       - name: The new look's own tests
-        run: timeout 420 flutter test test/look/fresh_look_test.dart test/look/fresh_history_settings_test.dart test/look/fresh_order_pages_test.dart test/look/fresh_bill_pages_test.dart test/look/calm_words_test.dart test/look/side_chips_test.dart --timeout 60s --reporter expanded
+        run: timeout 420 flutter test test/look/fresh_look_test.dart test/look/fresh_history_settings_test.dart test/look/fresh_order_pages_test.dart test/look/fresh_item_page_test.dart test/features/item_page/item_math_test.dart test/features/steps/order_desk_steps_test.dart test/look/fresh_bill_pages_test.dart test/look/calm_words_test.dart test/look/side_chips_test.dart --timeout 60s --reporter expanded
 
   shots:
     runs-on: ubuntu-latest

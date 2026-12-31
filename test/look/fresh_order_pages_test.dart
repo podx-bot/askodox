@@ -105,13 +105,13 @@ void main() {
     AskodoxLook.setDark(false);
   });
 
-  testWidgets('the menu: plus and minus on the row, the whole row still adds one, short prices', (tester) async {
+  testWidgets('the menu: plus and minus on the row, short prices', (tester) async {
     final api = _Api();
     await _pump(tester, api, _menu, height: 1400);
     expect(find.text('₹30 / ప్లేట్ · వెజ్'), findsOneWidget, reason: 'no ".00"');
     expect(find.byKey(const Key('askodoxOrderDeskStepsMinus-m1')), findsNothing, reason: 'nothing to take away yet');
     await _tap(tester, 'askodoxOrderDeskStepsPlus-m1');
-    await _tap(tester, 'askodoxOrderDeskStepsItem-m1');
+    await _tap(tester, 'askodoxOrderDeskStepsPlus-m1');
     expect(find.textContaining('2 ఐటమ్స్ · ₹60'), findsOneWidget);
     await _tap(tester, 'askodoxOrderDeskStepsMinus-m1');
     expect(find.textContaining('1 ఐటమ్ · ₹30'), findsOneWidget);

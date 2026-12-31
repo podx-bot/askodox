@@ -59,9 +59,15 @@ class AskodoxNetPicture extends StatelessWidget {
       );
 }
 
+/// Pictures for the app's own screenshots (test/look): a widget test has no net.
+@visibleForTesting
+ImageProvider? Function(String url)? askodoxPictureStandIn;
+
 /// The same picture for a round photo or a background. [headers] = a private one (the person's own photo).
 ImageProvider askodoxNetImage(BuildContext context, String url,
     {double? width, double? height, BoxFit fit = BoxFit.cover, bool whole = false, Map<String, String>? headers}) {
+  final standIn = askodoxPictureStandIn?.call(url);
+  if (standIn != null) return standIn;
   // The web app has no disk, a widget test no net: the plain way.
   if (!askodoxKeepsFiles) return NetworkImage(url, headers: headers);
   final screen = MediaQuery.maybeSizeOf(context)?.width ?? 400;
