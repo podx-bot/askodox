@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 from app.services.aloud import SAY_LITTLE
-from app.services import online_plans
+from app.services import kept_papers, online_plans
 from app.services import shopkeeper_talk as st
 from app.services.pos_store import PosError
 
@@ -55,7 +55,7 @@ TOOLS
 - After `checkout` say one short sentence and ask them to say yes. The bill shows the numbers. Before their yes nothing is ordered: never say it is.
 - Their yes is taken by the app itself. A bill counts only right after you showed it: when they say yes later, or after other talk, call `checkout` again with the same
   lines. If they have said yes in other words to the bill just shown, ask them to say or tap "%(yes)s".
-- `cancel_order` only when they themselves ask to cancel the order under THE ORDER.
+%(more)s- `cancel_order` only when they themselves ask to cancel the order under THE ORDER.
 - Never speak of tools, a shelf / షెల్ఫ్, systems. "మా దగ్గర ఉంది" is how a seller says it.
 - Prescription medicines, liquor, tobacco: only what stands in THE SHELF, and never advise a medicine or a dose: the pharmacist or doctor tells that.
 - If they sincerely ask whether you are a person: you are ASKODOX's AI, standing in for this shop.
@@ -109,6 +109,21 @@ BARGAIN = {"name": "offer_price", "description": "Put the price for ONE unit tha
                "qty": {"type": "number", "description": "how many they want at that price"}}}}
 
 
+# What only a newer app can draw (``can``), and only on the customer's own phone: the practice shop had these first (owner 2026-12-31: "what
+# came out of the demos has to come into the real app").
+SEE = {"name": "see_on", "description": "Let the customer see one thing on themselves (worn things) or in their place (things for a home), from their own photo.",
+       "input_schema": {"type": "object", "required": ["id", "where"], "properties": {"id": {"type": "string"}, "where": {"type": "string", "enum": ["on_me", "in_home"]}}}}
+PAPER = {"name": "give_paper", "description": "Give the customer the bill of an order they have said yes to, in the way they can use it now.",
+         "input_schema": {"type": "object", "required": ["how"], "properties": {
+             "how": {"type": "string", "enum": ["show", "whatsapp", "print"], "description": "show = big on their own phone; whatsapp = to themselves or to somebody at home; "
+                     "print = ONLY when they themselves speak of printing"},
+             "no": {"type": "string", "description": "its number from PAPERS; leave out for the order of this talk"}}}}
+CAN = {
+    "see": "- \"How will it look on me / in my house?\" about a thing that is worn or stands in a home: call `see_on`, they add their photo. Never for food or things used up, never offered twice.\n",
+    "turn": "- \"360\" in THE SHELF = they can turn that thing round with a finger and look close. They want to see it well, or from the back: lay it with `show_goods` and tell them to tap it.\n",
+    "paper": "- They want the bill, to look at it or to send it to somebody: `give_paper`. It is the bill of their order; the shop itself gives the tax invoice.\n"}
+
+
 def rupees(paise: Any) -> float | int:
     p = int(paise or 0)
     return p // 100 if p % 100 == 0 else round(p / 100, 2)
@@ -133,7 +148,7 @@ def shelf_of(menu: list[dict[str, Any]], photo: Callable[[str], str]) -> list[di
                     "price": rupees(m["price_paise"]), "unit": m.get("unit") or "", "available": bool(m.get("available")),
                     "ask": bool(m.get("ask_price")) or int(m.get("price_paise") or 0) <= 0, "left": m.get("only_left"),
                     "offer": _offer_words(m.get("offer")), "group": m.get("menu_group") or "", "food": m.get("food_type") or "",
-                    "image": photo(m["id"]) if m.get("has_photo") else ""})
+                    "image": photo(m["id"]) if m.get("has_photo") else "", "turn": m.get("turn") or ""})
     return out
 
 
@@ -153,7 +168,7 @@ def _unit(unit: str) -> str:
     return {"pcs": "piece"}.get(unit, unit or "piece")
 
 
-def shop_words(shop: dict[str, Any], state: dict[str, Any]) -> str:
+def shop_words(shop: dict[str, Any], state: dict[str, Any], turns: bool = False) -> str:
     """THE SHOP and THE SHELF, then what moves (THE BILL, THE ORDER ...): all the seller may say. The first part stays the same between two
     answers, so it is not paid for again (asker in shopkeeper_talk.py)."""
     lines = [f"THE SHOP: {shop['name']}" + (f", {shop['address']}" if shop.get("address") else ""),
@@ -164,7 +179,8 @@ def shop_words(shop: dict[str, Any], state: dict[str, Any]) -> str:
         price = "ask price" if g["ask"] else f"₹{g['price']} per {_unit(g['unit'])}"
         lines.append(f"{g['id']}: {g['name']}{' / ' + g['name_te'] if g['name_te'] else ''} | {price}"
                      + ("" if g["available"] else " | finished") + (f" | only {g['left']:g} left" if g["left"] else "")
-                     + (f" | offer: {g['offer']}" if g["offer"] else "") + (f" | {g['food']}" if g["food"] else "") + (f" | {g['group']}" if g["group"] else ""))
+                     + (f" | offer: {g['offer']}" if g["offer"] else "") + (f" | {g['food']}" if g["food"] else "") + (f" | {g['group']}" if g["group"] else "")
+                     + (" | 360" if turns and g.get("turn") else ""))
     if shop.get("last"):
         lines.append("LAST TIME they took: " + ", ".join(f"{i['qty']:g} {i['name']}" for i in shop["last"]))
     lines.append(f"{st.MOMENT.strip()} {datetime.now(_IST):%A %d %B, %H:%M}")
@@ -177,6 +193,9 @@ def shop_words(shop: dict[str, Any], state: dict[str, Any]) -> str:
     if order:
         lines.append(f"THE ORDER (already with the shop): {order['items']}. The shop says now: {order['text']}")
         lines += [f"- {fact}" for fact in state.get("order_facts") or []]
+    papers = [p for p in state.get("papers") or [] if not order or p.get("order") != order["id"]]
+    if papers:
+        lines.append("PAPERS (their earlier bills of this shop):\n" + "\n".join(f"- {kept_papers.line(p)}" for p in papers[:6]))
     return "\n".join(lines)
 
 
@@ -285,7 +304,7 @@ def bill_of(desk: Any, shop: dict[str, Any], user: str, items: list[dict[str, An
     total = goods_paise + fee if real is None else real
     off, extra = max(0, goods_paise + fee - total), max(0, total - goods_paise - fee)
     te = language == "te"
-    return {"shop": shop["name"], "shop_address": shop.get("address") or "", "lines": shown, "items": items, "goods_total": rupees(goods_paise),
+    return {"shop": shop["name"], "shop_address": shop.get("address") or "", "shop_phone": shop.get("phone") or "", "lines": shown, "items": items, "goods_total": rupees(goods_paise),
             "off": rupees(off), "offer": ("షాప్ ఆఫర్" if te else "Shop's offer") if off else "", "extra": rupees(extra),
             "saved": rupees(sum(max(0, round(x["marked"] * 100) - round(x["price"] * 100)) * x["qty"] for x in shown)), "saved_all": 0,
             "total": rupees(total), "total_paise": total, "way": way, "delivery": bool(fee), "delivery_fee": rupees(fee), "needs_place": way == "delivery", "needs_person": False,
@@ -367,6 +386,23 @@ def _when(view: dict[str, Any]) -> str:
     return "The shop has told no time yet; it can only be asked" if view["stage"] in ("placed", "accepted") else ""
 
 
+def paper_facts(view: dict[str, Any], language: str = "") -> dict[str, Any]:
+    """What the paper of an order has to say besides the bill of the yes, as it stands NOW: the shop's own bill number, what is paid and what is due.
+    Without a language no words of the order's stage (a paper looked at months later)."""
+    bill = view.get("invoice") or {}
+    out: dict[str, Any] = {"cancelled": view["stage"] in ("cancelled", "rejected")}
+    if language:
+        out["status"] = stage_words(view, language)
+    if bill:
+        out.update(invoice_no=str(bill.get("number") or ""), invoice_total=rupees(bill.get("total_paise")), paid=rupees(bill.get("paid_paise")),
+                   due=rupees(bill.get("balance_paise")), less=rupees(bill.get("less_paise")))
+    return out
+
+
+def for_paper(bill: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in bill.items() if k not in ("items", "total_paise", "pay_first", "at")}
+
+
 def order_facts(view: dict[str, Any]) -> list[str]:
     """What else is true of the order now: money, change, an offer for something that went wrong."""
     out, bill, first = [], view.get("invoice"), view.get("pay_first") or {}
@@ -429,7 +465,8 @@ def public_order(view: dict[str, Any], language: str) -> dict[str, Any]:
     steps = [{"text": stage_words({"stage": s, "stage_text": {"en": STAGE_TEXT[s][0], "te": STAGE_TEXT[s][1]}}, language), "done": i <= at} for i, s in enumerate(flow)]
     closed = stage in _CLOSED
     return {"id": view["id"], "state": "cancelled" if stage in ("cancelled", "rejected") else "done" if stage == "done" else "going", "rating": None, "way": "shop",
-            "news_in": 0 if closed and not any(c["state"] != "closed" for c in view.get("care") or []) and (view.get("refund") or {}).get("state") not in ("claimed", "owed") else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"]}
+            "news_in": 0 if closed and not any(c["state"] != "closed" for c in view.get("care") or []) and (view.get("refund") or {}).get("state") not in ("claimed", "owed") else NEWS_EVERY, **pay_part(view), "place": "", "where": "", "steps": [] if stage in ("cancelled", "rejected") else steps, "track": view["id"],
+            "facts": paper_facts(view, language)}
 
 
 def tell_shop(after: Any, shop: dict[str, Any], order: dict[str, Any], given: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -535,9 +572,11 @@ def over_for_today(shop: dict[str, Any], language: str) -> dict[str, Any]:
 # ------------------------------------------------------------------ one turn --
 def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]], desk: Any, shop: dict[str, Any], user: str, talk: str,
          language: str = "te", me: Optional[dict[str, Any]] = None, place_: Optional[dict[str, Any]] = None, enter: bool = False, tick: bool = False,
-         bargain: Any = None, after: Any = None, locate: Optional[Callable[[str], Any]] = None) -> dict[str, Any]:
+         bargain: Any = None, after: Any = None, locate: Optional[Callable[[str], Any]] = None,
+         can: Any = (), papers: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
     """One thing the customer said -> the answer, in the shape the talk page draws. ``shop`` = the shop as it is NOW (shop_now).
-    ``bargain`` = the shop's own price talk: .offer(product, qty, rupees), .take(id), .mine(id); None = fixed prices."""
+    ``bargain`` = the shop's own price talk: .offer(product, qty, rupees), .take(id), .mine(id); None = fixed prices.
+    ``can`` = what this app can draw besides the bill (see, turn, paper); ``papers`` = this customer's earlier bills of this shop."""
     started, me = time.monotonic(), me or {}
     words = " ".join(str(words or "").split())[:1500]
     state = {**state, "deals": dict(state.get("deals") or {})}
@@ -545,14 +584,18 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     usage = dict(state.get("usage") or {})
     bill, new_bill, shown, orders = state.get("checkout"), None, [], []
     reply, placed, quiet = "", None, False
-    order = state.get("order")
+    order, see, paper = state.get("order"), None, None
+    can = [c for c in CAN if c in (can or ())] if shop["door"] == "phone" else []
+    papers = [p for p in papers or [] if p.get("shop_id") == shop["id"]] if "paper" in can else []
 
     def out() -> dict[str, Any]:
         kept = {**state, "checkout": bill, "messages": messages, "usage": usage,
                 "log": log + ([] if tick or enter else [{"who": "buyer", "text": words}]) + ([{"who": "seller", "text": reply, "goods": [g["name"] for g in shown],
                     "bill": new_bill["total"] if new_bill else None, "ms": int((time.monotonic() - started) * 1000)}] if reply else [])}
         clean = {k: v for k, v in new_bill.items() if k not in ("items", "total_paise")} if new_bill else None
-        return {"reply": reply, "goods": shown, "checkout": clean, "see": None, "lead": None, "shop": shop["name"], "orders": orders, "quiet": quiet,
+        # Theirs from the yes on: found again in "My bills" and by a later talk with this shop.
+        mine = {**for_paper(bill), "shop_id": shop["id"]} if new_bill and bill and bill.get("state") == "done" and bill.get("keep_paper") else None
+        return {"reply": reply, "goods": shown, "checkout": clean, "see": see, "paper": paper, "keep": mine, "lead": None, "shop": shop["name"], "orders": orders, "quiet": quiet,
                 "placed": placed, "real": True, "state": kept}
 
     def again() -> None:
@@ -606,7 +649,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                 fresh = bill_of(desk, shop, user, bill["items"], bill["way"], language)
                 if fresh["total_paise"] != bill["total_paise"]:
                     ist = datetime.now(_IST)
-                    bill = new_bill = {**fresh, **{k: bill.get(k, "") for k in ("address", "pin", "date", "at")}, "no": f"{ist:%y%m%d%H%M%S}"}
+                    bill = new_bill = {**fresh, **{k: bill[k] for k in ("address", "pin", "date", "at", "buyer", "keep_paper") if k in bill}, "no": f"{ist:%y%m%d%H%M%S}"}
                     reply = _line(language, "changed", total=bill["total"])
                 else:
                     if bill["way"] == "delivery" and not bill.get("at") and shop.get("max_km") and locate:
@@ -644,7 +687,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     # ------------------------------------------------------------- the talk --
     messages = st._recent_messages(messages) + [{"role": "user", "content": words}]
     bargain = bargain if shop["door"] == "phone" else None
-    tools = TOOLS + ([BARGAIN] if bargain else [])
+    tools = TOOLS + ([BARGAIN] if bargain else []) + ([SEE] if "see" in can else []) + ([PAPER] if "paper" in can else [])
     after = after if order and shop["door"] == "phone" and (order["stage"] not in ("rejected", "cancelled") or getattr(after, "care", None)) else None
     if after:
         tools = [*tools, AFTER]
@@ -666,7 +709,9 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         return RULES % {"door": _DOOR[shop["door"]], "ways": _WAYS[shop["door"]], "yes": {"te": "అవును", "hi": "हाँ"}.get(language, "Yes"),
                         "bargain": "When they name a price themselves, `offer_price` puts it to the shop's own rule; say what it answers. When they only say it is too much, tell what "
                                    "the thing is worth or show a cheaper one." if bargain else "Prices are fixed here; say so kindly and show a cheaper thing.",
-                        "language": st._LANG.get(language, "the language they write in, in its own script."), "shop": shop_words(shop, {**state, "checkout": bill})}
+                        "more": "".join(CAN[c] for c in can),
+                        "language": st._LANG.get(language, "the language they write in, in its own script."),
+                        "shop": shop_words(shop, {**state, "checkout": bill, "papers": papers}, "turn" in can)}
 
     for _round in range(MAX_ROUNDS):
         data = ask(system=system() + note, tools=tools, messages=messages)
@@ -698,8 +743,28 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     if not found:
                         raise st.ToolError("Unknown ids. Use the ids of THE SHELF.")
                     shown += [{"id": g["id"], "name": _name(g, language), "price": g["price"], "unit": g["unit"], "image": g["image"], "usual": 0, "rating": 0,
-                               "review": "", "ask": g["ask"]} for g in found if g["id"] not in {s["id"] for s in shown}]
+                               "review": "", "ask": g["ask"], **({"turn": g["turn"]} if "turn" in can and g.get("turn") else {})} for g in found if g["id"] not in {s["id"] for s in shown}]
                     told = "They are looking at: " + ", ".join(g["name"] for g in found)
+                elif call.get("name") == "see_on" and "see" in can:
+                    g = next((g for g in shop["goods"] if g["id"] == str(given.get("id"))), None)
+                    if g is None:
+                        raise st.ToolError("Unknown id. Use the ids of THE SHELF.")
+                    if not g["image"] or g["food"]:
+                        raise st.ToolError("There is no picture of it that could be used. Describe it in words instead.")
+                    see = {"id": g["id"], "name": _name(g, language), "image": g["image"], "where": "in_home" if given.get("where") == "in_home" else "on_me"}
+                    told = "A place to add their photo is now in front of them. Tell them so in one short sentence."
+                elif call.get("name") == "give_paper" and "paper" in can:
+                    how, no, done = str(given.get("how") or ""), st._text(given.get("no"), 40), bill if bill and bill.get("state") == "done" else None
+                    theirs = done if done and no in ("", done["no"]) else kept_papers.find(papers, no) if no else papers[0] if papers else None
+                    if theirs is None:
+                        raise st.ToolError("There is no such paper. A bill they have not said yes to is no paper yet.")
+                    if how == "print" and not st._PRINT_SAID.search(words):
+                        raise st.ToolError("They did not speak of printing. Take `show` or `whatsapp`.")
+                    if how not in ("show", "whatsapp", "print"):
+                        raise st.ToolError("Take `show` or `whatsapp`.")
+                    paper = {"how": how, "bill": {**for_paper(theirs), **paper_facts(desk.view_mine(user, theirs["order"]), language)}}
+                    told = {"show": "It is on their screen now, big.", "whatsapp": "WhatsApp opens with it now; they pick who gets it. It is sent only when they send it there.",
+                            "print": "The printing is open on their phone."}[how] + " Say so in one short sentence."
                 elif call.get("name") == "checkout":
                     had = bill if bill and bill.get("state") == "open" else {}
                     way, items = way_for(shop, str(given.get("way") or "")), line_items(shop, state, given)
@@ -711,6 +776,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     ist = datetime.now(_IST)
                     bill = new_bill = {**made, "no": f"{ist:%y%m%d%H%M%S}{len(log) % 100:02d}", "date": f"{ist:%d-%m-%Y %H:%M}",
                                        "address": st._text(given.get("address"), 200) or had.get("address", ""), "pin": st.pin_of(given.get("pin")) or had.get("pin", "")}
+                    if shop["door"] == "phone":  # whose bill it is stands on it, seen before the yes; the shop gets the same name and number
+                        bill = new_bill = {**bill, "buyer": {"name": me.get("name") or "", "phone": me.get("phone") or ""}, "keep_paper": bill["way"] != "here"}
                     told = f"The bill is on their screen: total ₹{bill['total']}" + (f", the shop's offer took ₹{bill['off']} off" if bill["off"] else "") + \
                         (f", ₹{bill['extra']} GST on top of the prices" if bill["extra"] else "") + ". Ask in one short sentence whether that is all right. Nothing is ordered yet."
                     if bill["needs_place"] and not (bill["address"] and bill["pin"]):

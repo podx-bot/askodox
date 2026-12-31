@@ -10,6 +10,7 @@ import '../../pos/data/pos_repository.dart';
 import '../../pos/presentation/pos_bills_screens.dart' show askodoxBillRupees;
 import '../../pos/presentation/pos_common.dart';
 import '../../shopkeeper_talk/kept_paper.dart';
+import '../../shopkeeper_talk/shopkeeper_talk_screen.dart' show askodoxTalkRupees;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
@@ -268,7 +269,7 @@ class _MyBillsState extends ConsumerState<AskodoxMyBillsStepsScreen> {
                 key: ValueKey('askodoxMyPaper-${p['no']}'),
                 name: '${askodoxPaperTitle(p, te)}${askodoxPosMap(p['buyer'])['name'] is String && '${askodoxPosMap(p['buyer'])['name']}'.isNotEmpty ? ' · ${askodoxPosMap(p['buyer'])['name']}' : ''}',
                 sub: '${p['shop'] ?? ''} · ${p['date'] ?? ''}',
-                amount: p['cancelled'] == true ? askodoxWords(te, 'రద్దు', 'Off') : askodoxWords(te, 'డెమో', 'Demo'),
+                amount: p['cancelled'] == true ? askodoxWords(te, 'రద్దు', 'Off') : p['real'] == true ? askodoxTalkRupees(p['invoice_total'] ?? p['total']) : askodoxWords(te, 'డెమో', 'Demo'),
                 amountColor: askodoxStepMuted,
                 onTap: () => _paper(p),
               ),

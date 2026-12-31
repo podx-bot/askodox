@@ -317,8 +317,12 @@ def test_the_route_real_order_testers_only(tmp_path, monkeypatch):
     brain.rounds += [[use("checkout", {"way": "pickup", "lines": [{"id": "i1", "qty": 2}]})], [say("మొత్తం ₹20, సరేనా?")]]
     assert client.post(url, json={**talk, "text": "రెండు టీ"}, headers=head).json()["checkout"]["total"] == 20
     assert client.post("/api/me/shopkeeper-talk", json={**talk, "text": "అవును"}, headers=head).status_code == 404, "a real talk never goes on in the demo shop"
-    done = client.post(url, json={**talk, "text": "అవును"}, headers=head).json()
-    assert done["checkout"]["state"] == "done" and done["orders"][0]["id"].startswith("dsk_")
+    done = client.post(url, json={**talk, "text": "అవును", "can": ["see", "turn", "paper"]}, headers=head).json()
+    assert done["checkout"]["state"] == "done" and done["orders"][0]["id"].startswith("dsk_") and done["paper"] is None
+    mine = client.get("/api/me/kept-papers", headers=head).json()["papers"]
+    assert len(mine) == 1 and mine[0]["real"] is True and mine[0]["demo"] is False and mine[0]["cancelled"] is False and "status" not in mine[0]
+    brain.rounds += [[use("give_paper", {"how": "show"})], [say("ఇదిగో మీ బిల్లు.")]]
+    assert client.post(url, json={**talk, "text": "బిల్లు చూపించు", "can": ["paper"]}, headers=head).json()["paper"]["bill"]["no"] == mine[0]["no"]
     assert client.post(url, json={**talk, "tick": True}, headers=head).status_code == 200
 
 
@@ -479,3 +483,48 @@ def test_i_sent_the_money_reaches_the_shop_also_when_nothing_was_asked_first(env
                                           ("ఐదు స్టార్లు ఎలా ఇవ్వాలి?", 0), ("ఒక్క స్టార్ కూడా ఇవ్వను", 0), ("ఐదు గుడ్లు", 0), ("బాగుంది", 0), ("15 స్టార్", 0)])
 def test_stars_they_said(words, stars):
     assert ct.stars_said(words) == stars
+
+
+# ------------------------------- what the practice shop had, in a real one (owner 2026-12-31) --
+ALL = ["see", "turn", "paper"]
+
+
+def test_see_it_on_me_only_where_the_app_can_and_never_food(env, monkeypatch):
+    shelf = ct.shelf_of
+    monkeypatch.setattr(ct, "shelf_of", lambda menu, photo: [{**g, "image": "https://x/p" if g["id"] != EGG else "", "turn": "tv1" if g["id"] == CHICKEN else "", "food": "veg" if g["id"] == "i3" else ""} for g in shelf(menu, photo)])
+    talk = Talk(env)
+    talk("చూపించు", [say("ఇదిగో")])
+    assert not {"see_on", "give_paper"} & set(talk.brain.tools) and "360" not in talk.brain.systems[0], "an older app is never told of what it cannot draw"
+    out = talk("నా మీద ఎలా ఉంటుంది", [use("see_on", {"id": CHICKEN, "where": "on_me"}), use("show_goods", {"ids": [CHICKEN, EGG]})], [say("మీ ఫోటో పెట్టండి.")], can=ALL)
+    assert out["see"] == {"id": CHICKEN, "name": "Chicken", "image": "https://x/p", "where": "on_me"}
+    assert [g.get("turn") for g in out["goods"]] == ["tv1", None] and "| 360" in talk.brain.systems[0]
+    for bad in (EGG, "i3", "i99"):
+        assert talk("ఇది?", [use("see_on", {"id": bad, "where": "on_me"})], [say("చెప్తాను.")], can=ALL)["see"] is None
+    desk = Talk(env, door="desk", user=OWNER)
+    desk("చూపించు", [say("ఇదిగో")], can=ALL)
+    assert not {"see_on", "give_paper"} & set(desk.brain.tools), "a shared phone hands out nobody's papers"
+
+
+def test_the_bill_is_theirs_after_the_yes_with_the_shops_own_money(env):
+    talk = Talk(env)
+    out = talk("కిలో", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")], can=ALL)
+    assert out["checkout"]["buyer"] == ME and out["keep"] is None
+    assert talk("బిల్లు పంపు", [use("give_paper", {"how": "whatsapp"})], [say("ముందు అవును అనండి.")], can=ALL)["paper"] is None
+    talk("మళ్ళీ బిల్లు", [use("checkout", {"way": "pickup", "lines": [{"id": CHICKEN}]})], [say("సరేనా?")], can=ALL)
+    out = talk("అవును", can=ALL)
+    kept, order = out["keep"], _orders(env)[0]
+    assert kept["shop_id"] == env["biz"] and kept["real"] and kept["order"] == order["id"] and "items" not in kept and "total_paise" not in kept
+    assert out["orders"][0]["facts"]["status"] and "invoice_no" not in out["orders"][0]["facts"]
+    env["desk"].confirm(env["biz"], OWNER, order["id"])
+    env["desk"].bill(env["biz"], OWNER, order["id"], [{"method": "cash", "amount_paise": 10000}], customer_id=env["store"].add_customer(env["biz"], OWNER, {"name": "Ravi", "phone": "9400000803"})["id"])
+    out = talk("బిల్లు వాట్సాప్ చేయి", [use("give_paper", {"how": "whatsapp"})], [say("ఎవరికో ఎంచుకోండి.")], can=ALL)
+    bill = out["paper"]["bill"]
+    assert out["paper"]["how"] == "whatsapp" and bill["total"] == 240 and bill["invoice_no"] and bill["invoice_total"] == 240 and (bill["paid"], bill["due"]) == (100, 140)
+    assert talk("బిల్లు", [use("give_paper", {"how": "print"})], [say("చూపిస్తాను.")], can=ALL)["paper"] is None, "printing only when they speak of it"
+    later = Talk(env)
+    out = later("పోయిన బిల్లు చూపించు", [use("give_paper", {"how": "show"})], [say("ఇదిగో.")], can=ALL, papers=[{**kept, "shop_id": "biz_other"}, kept])
+    assert out["paper"]["bill"]["due"] == 140 and "PAPERS" in later.brain.systems[0]
+    stranger = Talk(env, user=STRANGER)
+    assert stranger("చూపించు", [use("give_paper", {"how": "show", "no": kept["no"]})], [say("లేదు.")], can=ALL, papers=[])["paper"] is None
+
+

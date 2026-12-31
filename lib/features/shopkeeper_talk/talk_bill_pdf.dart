@@ -12,14 +12,42 @@ List<Map<String, Object?>> _maps(Object? list) =>
 
 /// "Rs 1,240": the built-in PDF letters have no rupee sign.
 String askodoxTalkBillRs(Object? value) {
-  final n = value is num ? value.round() : 0;
+  final paise = value is num ? (value.abs() * 100).round() % 100 : 0;
+  final n = value is num ? (paise == 0 ? value.round() : value.truncate()) : 0;
   var s = '${n.abs()}';
   if (s.length > 3) {
     final tail = s.substring(s.length - 3);
     s = '${s.substring(0, s.length - 3).replaceAllMapped(RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},')},$tail';
   }
-  return '${n < 0 ? '- ' : ''}Rs $s';
+  return '${value is num && value < 0 ? '- ' : ''}Rs $s${paise == 0 ? '' : '.${'$paise'.padLeft(2, '0')}'}';
 }
+
+/// The practice shop's papers say so; a real order's paper says who gives the tax invoice.
+String askodoxTalkPaperKind(Map<String, Object?> bill, bool te) => bill['real'] == true
+    ? askodoxWords(te, 'ఆర్డర్ బిల్లు. పన్ను బిల్లు షాపు ఇస్తుంది.', 'Order bill. The shop gives the tax invoice.')
+    : askodoxWords(te, 'డెమో బిల్లు: నిజమైన ఆర్డర్ కాదు, పన్ను బిల్లు కాదు', 'Demo bill: not a real order, not a tax invoice');
+
+/// The money of a bill, line by line, down to what is paid and still due as the shop has written it.
+List<(String, String)> askodoxTalkPaperMoney(Map<String, Object?> bill, bool te, String Function(Object? value) rupees) {
+  num n(String key) => bill[key] is num ? bill[key]! as num : 0;
+  final shops = bill['invoice_total'] is num;
+  final changed = shops ? n('invoice_total') - n('total') : 0;
+  return [
+    if (n('off') > 0) (_text(bill['offer']), rupees(-n('off'))),
+    if (n('extra') > 0) ('GST', rupees(n('extra'))),
+    if (bill['delivery'] == true)
+      (askodoxWords(te, 'డెలివరీ', 'Delivery'), n('delivery_fee') == 0 ? askodoxWords(te, 'ఉచితం', 'Free') : rupees(n('delivery_fee'))),
+    if (changed.abs() >= 0.005) (askodoxWords(te, 'షాపు బిల్లులో మారింది', 'Changed on the shop\'s bill'), rupees(changed)),
+    (bill['real'] == true ? askodoxWords(te, 'మొత్తం', 'Total') : askodoxWords(te, 'కట్టాల్సింది', 'To pay'), rupees(shops ? n('invoice_total') : n('total'))),
+    if (n('less') > 0) (askodoxWords(te, 'షాపు తగ్గించింది', 'Taken off by the shop'), rupees(-n('less'))),
+    if (shops && n('paid') > 0) (askodoxWords(te, 'కట్టింది', 'Paid'), rupees(n('paid'))),
+    if (shops && n('due') > 0) (askodoxWords(te, 'ఇంకా కట్టాల్సింది', 'Still to pay'), rupees(n('due'))),
+  ];
+}
+
+/// The bill of the yes with what has changed since then (the order's news): paid, due, the shop's own number, cancelled.
+Map<String, Object?> askodoxTalkPaperNow(Map<String, Object?> bill, Map<String, Object?>? order) =>
+    {...bill, ..._map(order?['facts'])};
 
 /// Under every estimated time, on the phone and on paper.
 String askodoxTalkEstimateLine(bool te) => askodoxWords(te, 'ఇది అంచనా మాత్రమే. ముందు ఉన్నవారిని బట్టి కొంచెం అటూ ఇటూ అవుతుంది.',
@@ -38,12 +66,16 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
   return AskodoxPaperContent([
     _R.text(_text(bill['shop']), size: 17, bold: true),
     if (_text(bill['shop_address']).isNotEmpty) _R.text(_text(bill['shop_address'])),
+    if (_text(bill['shop_phone']).isNotEmpty) _R.text('${askodoxWords(te, 'ఫోన్', 'Phone')} ${bill['shop_phone']}'),
     const _R.gap(4),
     if (title.isNotEmpty) _R.text(title, size: 13, bold: true),
-    _R.text(askodoxWords(te, 'డెమో బిల్లు: నిజమైన ఆర్డర్ కాదు, పన్ను బిల్లు కాదు', 'Demo bill: not a real order, not a tax invoice'), size: 8.5),
+    _R.text(askodoxTalkPaperKind(bill, te), size: 8.5),
+    if (bill['cancelled'] == true) _R.text(askodoxWords(te, 'రద్దయింది', 'Cancelled'), size: 13, bold: true),
     const _R.rule(),
     ...fact(askodoxWords(te, 'బిల్లు నంబర్', 'Bill number'), bill['no']),
+    ...fact(askodoxWords(te, 'షాపు బిల్లు నంబర్', 'The shop\'s bill number'), bill['invoice_no']),
     ...fact(askodoxWords(te, 'తేదీ', 'Date'), bill['date']),
+    ...fact(askodoxWords(te, 'ఆర్డర్', 'Order'), bill['status']),
     ...fact(called.isNotEmpty ? called : askodoxWords(te, 'కస్టమర్ పేరు', 'Customer'), buyer['name']),
     ...fact(askodoxWords(te, 'ఫోన్', 'Phone'), buyer['phone']),
     for (final d in _maps(bill['details'])) ...fact(_text(d['label']), d['value']),
@@ -62,11 +94,10 @@ AskodoxPaperContent askodoxTalkBillPaper(Map<String, Object?> bill, {required bo
       const _R.gap(3),
     ],
     const _R.rule(),
-    if (n('off') > 0) _R.pair(_text(bill['offer']), askodoxTalkBillRs(-n('off'))),
-    if (bill['delivery'] == true)
-      _R.pair(askodoxWords(te, 'డెలివరీ', 'Delivery'),
-          n('delivery_fee') == 0 ? askodoxWords(te, 'ఉచితం', 'Free') : askodoxTalkBillRs(n('delivery_fee'))),
-    _R.pair(askodoxWords(te, 'కట్టాల్సింది', 'To pay'), askodoxTalkBillRs(n('total')), size: 13, bold: true),
+    for (final (name, value) in askodoxTalkPaperMoney(bill, te, askodoxTalkBillRs))
+      name == askodoxWords(te, 'మొత్తం', 'Total') || name == askodoxWords(te, 'కట్టాల్సింది', 'To pay')
+          ? _R.pair(name, value, size: 13, bold: true)
+          : _R.pair(name, value),
     if (n('saved_all') > 0) _R.pair(askodoxWords(te, 'మొత్తం తగ్గింది', 'Total saved'), askodoxTalkBillRs(n('saved_all'))),
     if (_text(bill['rules']).isNotEmpty) ...[
       const _R.rule(),
@@ -109,6 +140,6 @@ AskodoxPaperContent askodoxTalkLabelPaper(Map<String, Object?> bill, {required b
     _R.text('${askodoxWords(te, 'వస్తువులు (వివరాలు లోపలి బిల్లులో)', 'Items (details on the bill inside)')}: $count', size: 9.5),
     if (_text(bill['date']).isNotEmpty) _R.text(_text(bill['date']), size: 9),
     if (no.isNotEmpty) _R.barcode(no),
-    _R.text(askodoxWords(te, 'డెమో: నిజమైన పార్సిల్ కాదు', 'DEMO: not a real parcel'), size: 9, bold: true),
+    if (bill['real'] != true) _R.text(askodoxWords(te, 'డెమో: నిజమైన పార్సిల్ కాదు', 'DEMO: not a real parcel'), size: 9, bold: true),
   ], base: 263, single: true);
 }

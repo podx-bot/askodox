@@ -39,3 +39,12 @@ Online payment through a gateway, home delivery fee (the desk has none), the "fo
 ## Review questions kept in mind
 A stranger's shop id / closed shop / empty menu; item without price (`ask_price`); weighed goods in part; "for ₹100";
 two taps on yes; a table's QR; the owner buying in his own shop; a shared desk phone never knows the person before.
+
+## 2026-12-31: what the practice shop had comes into the real one
+Owner: "every flow we settled in the demos comes into the real app, then we test it for real." First of five (buying, joining, rides / parcels / work, hospital, restaurant).
+- `can` (sent by the app: see, turn, paper) = what this app can draw. The model hears of a tool only when the app has it, and only on the customer's own phone; the desk phone is shared, so it hands out nobody's papers.
+- `see_on`: only a thing with a photo, never food. Same engine, limits and consent as the try-on page. `turn` = the seller's own video round the thing (turn-view), no saree-only page.
+- The bill holds the shop's phone, the buyer's name and number (before the yes). After the yes it is kept (180 days, sealed) for orders that are fetched or sent, not for a table's.
+- Shown later it carries what is true NOW (`paper_facts` from the order: shop's bill number, paid, due, taken off, cancelled), never what was true on the day. It says it is no tax invoice.
+- No practice words on a real bill; paise are not rounded on paper.
+Not in it: the packet's label for the shop (Live orders), a GSTIN on this paper (the shop's own invoice has it).

@@ -205,6 +205,61 @@ void main() {
     expect(find.byKey(const Key('askodoxTalkStar-5')), findsNothing);
   });
 
+  testWidgets('a real shop has what the practice shop had: turn it, see it on me, and the full bill to show or send', (tester) async {
+    final sent = <String>[];
+    final seller = await pump(tester, sent: sent, page: const AskodoxShopkeeperTalkScreen(code: 'biz_1'));
+    final bill = {
+      ..._bill, 'real': true, 'delivery': false, 'off': 0, 'saved': 0, 'saved_all': 0, 'total': 37.5, 'keep_paper': true, 'no': '261231-1', 'shop': 'Sri Sarees',
+      'shop_phone': '9000000009', 'buyer': {'name': 'Ravi', 'phone': '9000000001'},
+    };
+    seller.answers.addAll([
+      _answer('Look at this one.', goods: [{'id': 'i1', 'name': 'Green saree', 'price': 900, 'image': '', 'turn': 't_1'}, {'id': 'i2', 'name': 'Plain saree', 'price': 700, 'image': ''}]),
+      {..._answer('Add your photo.'), 'see': {'id': 'i1', 'name': 'Green saree', 'image': 'https://x/i1', 'where': 'on_me'}},
+      _answer('Here is your bill.', bill: bill),
+      {
+        ..._answer('Your order went to the shop.', bill: {...bill, 'state': 'done', 'order': 'dsk_1'}),
+        'orders': [
+          {'id': 'dsk_1', 'state': 'going', 'news_in': 0, 'where': '', 'place': '', 'rating': null, 'way': 'shop', 'steps': const <Object?>[],
+            'facts': {'cancelled': false, 'status': 'Accepted.', 'invoice_no': 'A/26/7', 'invoice_total': 40, 'paid': 25, 'due': 15, 'less': 0}}
+        ],
+      },
+      {..._answer('Pick who gets it.'), 'paper': {'how': 'whatsapp', 'bill': {...bill, 'state': 'done', 'order': 'dsk_1'}}},
+    ]);
+    await say(tester, 'a saree');
+    expect(seller.sent.last['can'], ['see', 'turn', 'paper']);
+    expect(find.byKey(const Key('askodoxTalkTurn-i1')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxTalkTurn-i2')), findsNothing);
+    await say(tester, 'how will it look on me');
+    expect(find.byKey(const Key('askodoxSeeCamera')), findsOneWidget);
+    await say(tester, 'I take it');
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkYes')));
+    await tester.tap(find.byKey(const Key('askodoxTalkYes')));
+    await tester.pumpAndSettle();
+    await say(tester, 'send the bill to my home');
+    expect(sent, ['bill_261231-1']);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTalkShowPaper')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('askodoxTalkShowPaper')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AskodoxKeptPaperScreen), findsOneWidget);
+    for (final words in ['Accepted.', '₹40', '₹25', '₹2.50']) {
+      expect(find.text(words, skipOffstage: false), findsWidgets, reason: words);
+    }
+    expect(find.textContaining('emo'), findsNothing); // nothing of a practice on a real bill
+  });
+
+  test('a real bill on paper: no practice words, paise kept, paid and due as the shop wrote them', () {
+    final real = <String, Object?>{..._bill, 'real': true, 'total': 1240, 'invoice_total': 1240, 'paid': 1000, 'due': 240};
+    final rows = {for (final (name, value) in askodoxTalkPaperMoney(real, false, askodoxTalkBillRs)) name: value};
+    expect(rows['Total'], 'Rs 1,240');
+    expect(rows['Paid'], 'Rs 1,000');
+    expect(rows['Still to pay'], 'Rs 240');
+    expect(rows.keys.any((k) => k.contains('Changed')), isFalse);
+    expect(askodoxTalkPaperKind(real, false).contains('emo'), isFalse);
+    expect(askodoxTalkBillRs(12.5), 'Rs 12.50');
+    expect(askodoxTalkBillRs(-0.5), '- Rs 0.50');
+  });
+
   testWidgets('after the yes the seller brings the news by himself, and stars come when it has come', (tester) async {
     Map<String, Object?> order(String state, int done, int newsIn, [String where = '']) => {
           'id': 'o1', 'state': state, 'news_in': newsIn, 'where': where, 'place': '', 'rating': null,

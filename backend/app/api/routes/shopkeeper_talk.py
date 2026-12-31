@@ -98,6 +98,15 @@ def _keep(request: Request, user: str, done: dict) -> None:
         logger.exception("kept_papers: not kept")
 
 
+def _kept_of(request: Request, user: str) -> list[dict]:
+    """This person's kept bills of REAL shops, newest first; the talk goes on without them when they cannot be read."""
+    try:
+        return [p for p in papers(request).mine(user) if p.get("real") and p.get("order")]
+    except Exception:
+        logger.exception("kept_papers: not read")
+        return []
+
+
 def _me(request: Request, user: str) -> dict:
     """The signed-in person's own name and number, so the bill fills itself; they see both before the yes."""
     from app.services.account_identity import indian_key
@@ -438,6 +447,7 @@ class CounterBody(BaseModel):
     tick: bool = False  # nobody spoke: did the shop move the order on?
     place: Optional[Place] = None
     spoken: Optional[bool] = None  # did they speak (so the answer is said)? None = an older app: taken as spoken
+    can: list[str] = Field(default_factory=list, max_length=10)  # what this app draws besides the bill: see, turn, paper (an older app says nothing)
 
 
 class _TalkOver(Exception):
@@ -529,7 +539,7 @@ def counter(body: CounterBody, request: Request) -> dict:
                                  me=_me(request, user), place_=body.place.model_dump() if body.place else None, enter=body.enter and not state["turns"],
                                  tick=body.tick and not body.text.strip(), bargain=_Bargain(request, user, shop["id"]),
                                  after=counter_after.After(orders, change_engine(request), fair_engine(request), user, care_engine(request)),
-                                 locate=lambda words: _locate(request.app.state.container, words))
+                                 locate=lambda words: _locate(request.app.state.container, words), can=body.can, papers=_kept_of(request, user) if "paper" in body.can else [])
     except _TalkOver:
         db.save(talk_id, None)
         return {"talk_id": talk_id, **counter_talk.over_for_today(shop, body.language[:2].lower())}
@@ -541,6 +551,11 @@ def counter(body: CounterBody, request: Request) -> dict:
         logger.exception("counter_talk: turn failed")
         raise HTTPException(status_code=503, detail="No answer came. Say it once more") from None
     db.save(talk_id, None if done.get("quiet") else done["state"])
+    if done.get("keep") and "paper" in body.can:
+        try:
+            papers(request).keep(user, done["keep"], demo=False)
+        except Exception:
+            logger.exception("kept_papers: not kept")
     use = done["state"].get("usage") or {}
     if not done.get("quiet"):
         if shopper:
@@ -549,14 +564,24 @@ def counter(body: CounterBody, request: Request) -> dict:
         print(f"ASKODOX COUNTER TALK: door={where['door']} calls={use.get('calls', 0)} in={use.get('input_tokens', 0)} cached={use.get('cache_read_input_tokens', 0)} "
               f"out={use.get('output_tokens', 0)} bill={bool(done['checkout'])} order={bool(done['state'].get('order'))}", flush=True)
     return {"talk_id": talk_id, "aloud": spoken(done["reply"]), "voice": left["voice"],
-            **{k: done[k] for k in ("reply", "goods", "checkout", "see", "shop", "lead", "orders", "placed", "real")}}
+            **{k: done[k] for k in ("reply", "goods", "checkout", "see", "paper", "shop", "lead", "orders", "placed", "real")}}
 
 
 @router.get("/api/me/kept-papers")
 def my_papers(request: Request) -> dict:
     from app.api.routes.in_app_deal import _authenticated_app_user
 
-    return {"papers": papers(request).mine(_authenticated_app_user(request))}
+    user, out = _authenticated_app_user(request), []
+    for n, paper in enumerate(papers(request).mine(user)):
+        if paper.get("real") and paper.get("order") and n < 20:  # what is paid and due is looked up now, never told from the day of the order
+            from app.api.routes.pos_frontdesk import _desk as frontdesk
+
+            try:
+                paper = {**paper, **counter_talk.paper_facts(frontdesk(request).view_mine(user, paper["order"]))}
+            except Exception:
+                logger.warning("kept_papers: the order of a paper is not there any more")
+        out.append(paper)
+    return {"papers": out}
 
 
 @router.get("/admin/cc/shopkeeper-talks")
