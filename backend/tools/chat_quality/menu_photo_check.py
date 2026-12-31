@@ -56,7 +56,7 @@ def main() -> None:
     store = PosStore(os.path.join(tempfile.mkdtemp(), "pos.db"))
     owner = "app-phone-9300000011"
     biz = store.create_business(owner, {"name": "Test Meat Shop", "phone": "9300000011", "registration_type": "unregistered",
-                                        "state_code": "37", "template": "meat", "invoice_prefix": "TM"})["id"]
+                                        "state_code": "37", "template": "meat_fish", "invoice_prefix": "TM"})["id"]
     camera = CameraWork(store)
     model = UniversalImageService(api_key="", model="", pending_repository=None, live_capture_service=None, client=None,
                                   anthropic_api_key=os.environ["ANTHROPIC_API_KEY"], anthropic_model="claude-haiku-5-5")
