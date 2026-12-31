@@ -21,7 +21,7 @@ OPEN = {
     "shop": [("item page ki taruvu", "s.menu"), ("ఐటమ్స్ లిస్ట్ తెరువు", "s.menu"), ("items list open cheyi", "s.menu"), ("yield page teruvu", "s.yield"), ("cash book page ki vellu", "s.cashbook"),
              ("సేల్స్ పేజీ ఓపెన్ చెయ్యి", "s.sales"), ("open my shop link page", "s.link"), ("purchase orders page kholo", "s.purchaseorders"), ("QR codes page open chey", "s.qrcodes"),
              ("आज की हाज़िरी का पेज खोलो", "s.attendance"), ("బ్రాంచ్‌ల పేజీకి తీసుకెళ్ళు", "s.branches"), ("printer page taruvu", "set.printer"), ("tasks page open", "s.tasks")],
-    "me": [("naa bills page taruvu", "b.bills"), ("వంటగది సరుకుల పేజీ తెరువు", "b.kitchen"), ("open my cart", "b.cart"), ("my bookings page kholo", "b.bookings"), ("settings lo bhasha page teruvu", "set.language")],
+    "me": [("naa bills page taruvu", "b.bills"), ("వంటగది సరుకుల పేజీ తెరువు", "b.kitchen"), ("open my cart", "b.cart"), ("open my returns page", "b.returns"), ("నా పేమెంట్ల పేజీ తెరువు", "b.payments"), ("my bookings page kholo", "b.bookings"), ("settings lo bhasha page teruvu", "set.language")],
 }
 NOT_OPEN = {"shop": ["show my dues", "today's sales entha", "కృష్ణ బాకీ ఎంత?", "2 tea 1 coffee bill", "ఈ రోజు ఎవరెవరు వచ్చారు?", "GST అంటే ఏంటి?", "నా షాప్ లింక్ ఇవ్వు"],
             "me": ["నాకు చికెన్ కావాలి", "తలుపు తెరుచుకోవట్లేదు, ఏం చెయ్యాలి?", "ఈ రోజు షాపులు తెరిచి ఉంటాయా?"]}
