@@ -280,6 +280,8 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(path: '/my-shop/jobs', builder: (context, state) => AskodoxShopToolScreen(tool: 'jobs', query: state.uri.query)),
   GoRoute(path: '/my-shop/bookings', builder: (context, state) => AskodoxShopToolScreen(tool: 'bookings', query: state.uri.query)),
   GoRoute(path: '/my-shop/monthly', builder: (context, state) => AskodoxShopToolScreen(tool: 'monthly', query: state.uri.query)),
+  // Every other page of the My Business side, by its own id (/my-shop/s.yield): what the chat opens when told to (owner 2026-12-31).
+  GoRoute(path: '/my-shop/:tool', builder: (context, state) => AskodoxShopToolScreen(tool: state.pathParameters['tool'] ?? '', query: state.uri.query)),
   // Owner 2026-12-18: the old "which shop?" page and the old shop dashboard are gone; the shop side page has both
   // (the shop chooser on its card, every dashboard tile in a step group, the offline-bills card on top).
   GoRoute(path: '/pos', builder: (context, state) => const AskodoxOldShopPageHop(to: '/mode?seller=1')),
@@ -383,7 +385,8 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/item/:pid',
       builder: (context, state) =>
-          AskodoxItemDetailsStepsScreen(businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!)),
+          AskodoxItemDetailsStepsScreen(
+              businessId: state.pathParameters['id']!, productId: state.pathParameters['pid']!, photo: state.uri.queryParameters['photo'] == '1')),
   GoRoute(
       path: '/pos/:id/returns',
       builder: (context, state) => AskodoxShopReturnsScreen(businessId: state.pathParameters['id']!)),

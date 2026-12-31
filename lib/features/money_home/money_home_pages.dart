@@ -495,6 +495,15 @@ String _sellerRoute(String id, String page) => switch (page) {
       _ => askodoxBizRoute(id, page),
     };
 
+/// Any page of the My Business side by its own id (`s.yield`) in shop [businessId]: the chat opens every page (`/my-shop/s.yield`,
+/// owner 2026-12-31: "item page ki taruvu" got the taps to it instead of the page). An id nobody has = the shop itself.
+String askodoxSellerPageAddress(String businessId, String pageId) {
+  for (final s in _sellerSpecs) {
+    if (s.id == pageId) return _sellerRoute(businessId, s.page);
+  }
+  return '/pos/$businessId';
+}
+
 bool _anyOf(String? wanted, Set<String> have) =>
     wanted == null || wanted.split('|').any(have.contains);
 

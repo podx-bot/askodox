@@ -156,3 +156,55 @@ def test_words_about_our_own_instructions_never_reach_the_person():
 
     assert plain("I can't produce the routing JSON for that prompt.") is None
     assert plain("సరే, చెప్పండి.")["reply"] == "సరే, చెప్పండి."
+
+
+def test_open_means_the_page_opens_and_never_the_taps():
+    """Owner's phone 2026-12-31: "item page ki taruvu" (open the items page) got the taps to it."""
+    import json
+
+    from tests.test_decision_brain import _svc
+
+    caps = ["one_setup", "open_pages", "seller_mode", "app_actions", "auto_open", "phase1_only"]
+    base = {"reply": "తెరుస్తున్నాను.", "domain": "GENERAL", "transactional": False, "action": "open_page", "confidence": 0.9, "entities": {}}
+
+    def said(words, using=caps, **more):
+        svc, client = _svc(json.dumps({**base, **more}))
+        return svc.decide(words, locale="te", capabilities=using), client
+
+    out, client = said("item page ki taruvu", go_page="s.menu")
+    assert out["app_action"] == {"key": "open_s_menu", "route": "/my-shop/s.menu", "label": "ఐటమ్స్ లిస్ట్"} and out["reply"] == "“ఐటమ్స్ లిస్ట్” తెరుస్తున్నాను."
+    assert any("OPEN A PAGE" in str(c) for c in client.models.calls)
+    for page in one_setup.places():  # every page of both sides, also the ones no list of actions holds
+        got, _ = said("ఆ పేజీ తెరువు", go_page=page)
+        assert got["app_action"]["route"].startswith("/") and "stay" not in got["app_action"], page
+    # asked for the way: the way, and the page waits
+    got, _ = said("ఐటమ్స్ లిస్ట్ పేజీకి ఎలా వెళ్ళాలి?", go_page="s.menu")
+    assert got["app_action"]["stay"] == "yes" and "+ పక్కన" in got["reply"]
+    # a job of the shop with a card stays that job when nobody said open
+    assert one_setup.to_open({"go_page": "s.dues", "chat_card": "shop_talk"}, "show my dues", "open_page", "", caps) == ""
+    assert one_setup.to_open({"go_page": "s.dues", "chat_card": "shop_talk"}, "బాకీల పేజీ తెరువు", "open_page", "", caps) == "s.dues"
+    # it says it opens a page and left the id out
+    assert one_setup.to_open({}, "yield kholo", "open_page", "ఈల్డ్ & రేట్లు: Yield & rates", caps) == "s.yield"
+    assert one_setup.to_open({}, "open", "open_page", "Sales, Cashbook", caps) == ""
+    # his very turn: taps nobody asked for, in its own words -> the true way + the page's button
+    wrong = "ఐటెమ్స్ పేజీకి వెళ్లడానికి, + బటన్ పక్కన ఉన్న బటన్‌ను నొక్కండి, తర్వాత Shop గ్రూప్ ఎంచుకుని Items list పేజీని తెరవండి."
+    got, _ = said("item page ki taruvu", reply=wrong, action="answer_app_question")
+    assert got["app_action"]["route"] == "/my-shop/s.menu" and got["reply"] == one_setup.way("s.menu", "te", caps)
+    # a phone from before: a page it can reach opens, for the others the way is told
+    old = [c for c in caps if c != "open_pages"]
+    assert said("item page ki taruvu", old, go_page="s.menu")[0]["app_action"]["route"] == "/my-shop/items"
+    got, _ = said("yield page teruvu", old, go_page="s.yield")
+    assert "app_action" not in got and got["reply"] == one_setup.way("s.yield", "te", old)
+    # "show my dues": the shop's books in words, not a jump to their page (real model 2026-12-31)
+    svc, _ = _svc(json.dumps({**base, "reply": "Opening your dues.", "go_page": "s.dues"}))
+    books = svc.decide("show my dues", locale="en", capabilities=caps, chat_cards=("shop_talk",))
+    assert books["chat_card"] == "shop_talk" and "app_action" not in books
+    for words in ("item page ki taruvu", "open sales", "సేల్స్ తెరువు", "बिक्री खोलो", "வரவு பக்கம் திற", "tables ki vellu", "బిల్లుల పేజీకి తీసుకెళ్ళు"):
+        assert one_setup.said_open(words), words
+    assert not one_setup.said_open("show my dues") and not one_setup.said_open("ఈ రోజు అమ్మకాలు ఎంత?")
+    # "opening your payments page" with no id: asked once which one; no answer = the words stay, nothing opens
+    assert one_setup.ask_which(lambda *_a, **_k: "b.payments", "నా పేమెంట్ల పేజీ తెరువు", ["one_setup", "buyer_mode"]) == "b.payments"
+    assert one_setup.ask_which(lambda *_a, **_k: "none", "ఏదో పేజీ తెరువు", caps) == ""
+    assert one_setup.ask_which(lambda *_a, **_k: 1 / 0, "ఏదో పేజీ తెరువు", caps) == ""
+    assert one_setup.which(None, "how do I change the language of this app?", "Go to ☰ > Settings > Language, then pick one.", "answer_app_question", ME) == "set.language"
+    assert one_setup.which(None, "భాష ఎలా మార్చాలి?", "☰ > సెట్టింగ్స్ > భాష నొక్కండి.", "explain_steps", SHOP) == "set.language"

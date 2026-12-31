@@ -36,7 +36,10 @@ int? askodoxShelfExpect(Map<String, Object?>? product) {
 /// it is sold, and the photo + rates by quantity (`AskodoxPosRatesCard`). A price customers see changes only after a
 /// yes / no / stop. Each row shows only to a person the server lets do it (stock / products / price_override).
 class AskodoxItemDetailsStepsScreen extends ConsumerStatefulWidget {
-  const AskodoxItemDetailsStepsScreen({super.key, required this.businessId, required this.productId});
+  const AskodoxItemDetailsStepsScreen({super.key, required this.businessId, required this.productId, this.photo = false});
+
+  /// Straight to the photo and the page buyers see (`?photo=1`, one tap from the Items list).
+  final bool photo;
   final String businessId;
   final String productId;
 
@@ -64,7 +67,9 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
   @override
   void initState() {
     super.initState();
-    unawaited(_load());
+    unawaited(_load().then((_) {
+      if (widget.photo && mounted && _product != null) unawaited(_rates());
+    }));
   }
 
   @override

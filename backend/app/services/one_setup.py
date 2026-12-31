@@ -59,6 +59,8 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
 # Owner 2026-12-30: "how do I see the reminder, where did you save it?" got "open the three lines" and a wrong page. The AI only
 # says WHICH page they mean (``where``); the way to it is written here, from the app's own list of pages (tool/page_places.py).
 
+# Owner 2026-12-31: "item page ki taruvu" (open the items page) got the taps to it. A phone with this opens every page by its id.
+OPEN_PAGES = "open_pages"
 ASSET = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page_places.json"
 TO_PAY = "s.topay"
 # What people call it, where the name alone was missed by the real model.
@@ -179,6 +181,8 @@ def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, st
     """The page itself, one tap under the answer; ``stay`` = the app does not jump there by itself, the way was asked."""
     page = place(page, capabilities)
     route = "" if not page else SETTINGS[page][2] if page in SETTINGS else places()[page]["route"]
+    if page.startswith("s.") and (not route or route.startswith("/my-shop/")) and OPEN_PAGES in tuple(capabilities or ()):
+        route = f"/my-shop/{page}"  # the app finds the shop and opens exactly what that page's button opens
     return {"key": "where_" + page.replace(".", "_"), "route": route, "label": page_name(page, language), "stay": "yes"} if route else None
 
 
@@ -198,7 +202,12 @@ def where_block(capabilities: Any) -> str:
     """Routing prompt: which page they are looking for. The same every turn, so it is cached."""
     if not on(capabilities):
         return ""
-    return ("WHERE IS IT: only when their words ask for the PLACE or the taps (where, which page, how do I get to / see it, ఎక్కడ, ఎలా చూడాలి, ఎక్కడ నొక్కాలి, कहाँ). \"Show / open / tell me "
+    return ("OPEN A PAGE: when their words tell ASKODOX to open a page of the app or to take them there (open, go to, take me to, తెరువు, ఓపెన్ చెయ్యి, పేజీకి వెళ్ళు, పేజీకి తీసుకెళ్ళు, खोलो, "
+            "पेज पर ले चलो; in any letters and any spelling: \"teruvu\", \"taruvu\", \"terava\", \"open cheyi\", \"page ki vellu\"), return \"go_page\": \"<page id from the list below>\" with action open_page, no "
+            "app_action, no \"where\", chat_card \"\", and one short line. ASKODOX opens it at once: never answer such words with taps or with how to get there. "
+            "The nearest page by meaning (\"item page\" = Items list, \"bill page\" = Make a bill), first among the pages of the side they stand on (on the Me side \"my bills\" = b.bills, never the "
+            "shop's bill history; the other side only when they name the shop or no page of this side fits). A job told without open or page (\"2 tea bill\", \"show my dues\", \"today's sales\") is not this.\n"
+            "WHERE IS IT: only when their words ask for the PLACE or the taps (where, which page, how do I get to / see it, ఎక్కడ, ఎలా చూడాలి, ఎక్కడ నొక్కాలి, कहाँ). \"Show / open / tell me "
             "my dues\", \"my dues\", \"today's sales\" and every how much / who / when / which question (\"how much does Krishna owe?\", \"who came today?\", \"what is Ramesh's number?\") ask for the thing itself: no \"where\" then, and the other rules decide exactly as if this block were not here (the shop's own books = its chat_card). When the person does ask where a page or a kept thing of ASKODOX is, how to get to it, or how they can see it themselves, return "
             '"where": "<page id from the list below>", with it action answer_app_question, no app_action, chat_card "", and leave the taps out of reply: ASKODOX adds the '
             "exact way by itself, so an answer that says where to tap without \"where\" is always wrong. A page's name in their words = exactly that page, never a "
@@ -207,6 +216,67 @@ def where_block(capabilities: Any) -> str:
             "sending or making something (\"send my shop link\"), and "
             "a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
             "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + page_list(_side(capabilities))
+
+
+_OPENS = {"te": "“{b}” తెరుస్తున్నాను.", "hi": "“{b}” खोल रहा हूँ।", "en": "Opening “{b}”."}
+# Opening said in so many words, in any language of the app. It only STOPS a page: "show my dues" (real model 2026-12-31) wants the
+# books in words, not a jump to their page.
+_OPEN = re.compile(r"తెర|తెరు|ఓపెన్|పేజీ|వెళ్|తీసుకె|\bopen|\bpage|\bscreen|\bgo to|take me|\bt[eha]+r[aeu]*[vs]|\bvell|tisuke|खोल|पेज|ले चल|उघड|\bkhol|\bughad|திற|பக்க|ஓபன்|\bthira|ತೆರೆ|ಪುಟ|ಓಪನ್"
+                   r"|\btere|തുറ|പേജ്|\bthura|খোল|পেজ|ખોલ|પેજ|ਖੋਲ|ਪੇਜ|ଖୋଲ|ପେଜ|کھول|پیج", re.IGNORECASE)
+
+
+def said_open(words: Any) -> bool:
+    return bool(_OPEN.search(str(words or "")))
+
+
+def to_open(data: dict[str, Any], words: str, action: str, reply: str, capabilities: Any) -> str:
+    """The page the AI chose to open; "" when it chose a job of the shop and nobody said open, or when the taps were asked."""
+    if not on(capabilities) or asks_place(words):
+        return ""
+    page = place(data.get("go_page"), capabilities)
+    if page:
+        return "" if data.get("chat_card") and not _OPEN.search(str(words or "")) else page
+    if action != "open_page" or data.get("app_action") or data.get("chat_card"):
+        return ""
+    return _only_page(reply, capabilities)  # it says it opens a page and left the id out
+
+
+def ask_which(write: Any, words: str, capabilities: Any) -> str:
+    """The AI said it opens a page and left out which (real model 2026-12-31): ONE tiny question for the id."""
+    if not on(capabilities) or asks_place(words):
+        return ""
+    try:
+        said = write(f"Pages of an app (id = name). The person stands on the {'My Business' if _side(capabilities) == 'shop' else 'Me'} side, that side's pages come first:\n"
+                     + page_list(_side(capabilities)) + f"\nThey said: {str(words)[:300]}\nWhich page do they want opened? Answer with its id only, or none.", max_tokens=30)
+    except Exception as error:  # noqa: BLE001 - the answer stays as it was
+        print(f"ASKODOX OPEN PAGE: which {type(error).__name__}", flush=True)
+        return ""
+    return next((p for p in (place(w, capabilities) for w in re.findall(r"[a-z]+\.[a-z]+", str(said or "").lower())) if p), "")
+
+
+def opening(page: str, language: str, capabilities: Any) -> tuple[str, Optional[dict[str, str]]]:
+    """What is said, and the button the app follows by itself. A phone that cannot open this page yet gets the way."""
+    out = button(page, language, capabilities)
+    if not out:
+        return way(page, language, capabilities), None
+    out = {**{k: v for k, v in out.items() if k != "stay"}, "key": out["key"].replace("where_", "open_", 1)}
+    return _OPENS.get(str(language or "")[:2].lower(), "").format(b=out["label"]), out
+
+
+def _only_page(text: str, capabilities: Any) -> str:
+    """The one page of this side a text names (the longest name wins); "" for none, or for two different ones."""
+    low = str(text or "").casefold()
+    found = {n.casefold(): page for page, row in places().items() if row["side"] == _side(capabilities) for n in row["name"] if len(n) > 3 and n.casefold() in low}
+    names = [n for n in found if not any(n != m and n in m for m in found)]
+    return found[names[0]] if len({found[n] for n in names}) == 1 else ""
+
+
+def told_unasked(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> str:
+    """The AI wrote the taps to one page though nobody asked where it is (owner 2026-12-31): the true way and the page's button go with it."""
+    low = str(reply or "").casefold()
+    if not on(capabilities) or action != "answer_app_question" or asks_place(words) or len(low) > 300 or not any(t in low for t in ("నొక్క", "తెరవ", "tap ", "दबा")):
+        return ""
+    return place(raw, capabilities) or _only_page(reply, capabilities)
 
 
 def answered(reply: str, page: str, language: str, capabilities: Any) -> str:
@@ -257,4 +327,8 @@ def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> s
         t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
     if name and action in ("answer_app_question", "explain_steps") and re.search(r"ఎక్కడ ఉ|పేజీ ఎక్కడ|వెళ్ళాల|వెళ్లాల|ekkada undi|\bwhere is\b|कहाँ है|कहां है", str(words or ""), re.IGNORECASE):
         return name  # the page's whole name and "where is it": whatever it wrote about it, the way is the answer
+    if not name and action in ("answer_app_question", "explain_steps") and ("\u2630" in told or "settings" in told or "సెట్టింగ్" in told):
+        said = str(words or "").casefold()  # "how do I change the language?" -> its own row of Settings, named by both
+        rows = [p for p, row in SETTINGS.items() if any(len(n) > 2 and n.casefold() in said and n.casefold() in told for n in row[:2])]
+        return rows[0] if len(rows) == 1 else ""
     return name if action == "answer_app_question" and name and way_of_its_own else ""

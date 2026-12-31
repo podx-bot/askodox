@@ -139,6 +139,7 @@ bool askodoxEarlyAccessSoon(String route) {
   final path = route.split('?').first;
   if (path.isEmpty || path == '/') return false;
   if (_shopPaymentVoice.hasMatch(path)) return false;
+  if (path.startsWith('/my-shop/s.')) return false; // only the way to a page of the shop: that page is asked about itself
   if (_unlocked(path)) return false;
   return !askodoxEarlyAccessOpen.any((p) => path == p || path.startsWith('$p/'));
 }
