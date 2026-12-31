@@ -39,3 +39,15 @@ def test_more_abilities_than_twenty_are_taken():
     from app.api.routes.in_app_assistant import AssistantRequest
 
     AssistantRequest(message="hi", capabilities=[f"c{i}" for i in range(24)])
+
+
+def test_a_buyer_who_has_a_shop_is_never_answered_from_its_books():
+    """Owner 2026-12-30: he wanted to buy chicken and was told that his own shop has no broiler rate."""
+    from app.services import ai_choice
+
+    assert not ai_choice.unsure_of_shop({"action": "ask_side", "reply": "కొనడానికా, అమ్మడానికా?"})
+    assert not ai_choice.unsure_of_shop({"action": "clarify_need", "reply": "ఎన్ని కిలోలు?", "switch_mode": "buyer"})
+    assert ai_choice.unsure_of_shop({"action": "clarify_need", "reply": "ఎన్ని కిలోలు?"})
+    for side in (ME, SHOP):
+        assert "ask_side" in svc.app_mode_rules(side) and "= BUYING, whatever their own" in svc.app_mode_rules(side)
+    assert "NEVER this card" in ai_choice.cards_block(("shop_talk", "skill", "order_rule"))
