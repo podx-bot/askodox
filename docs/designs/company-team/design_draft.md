@@ -4,7 +4,7 @@ Reel "7 AI ki company": CEO, PM, designer, developer, tester, marketer, support.
 care. Missing: product manager, designer, developer, tester. Owner: "get these ready too."
 
 - They are ROWS of `company_agents.ROLES` (one engine: counted facts -> one short call -> report + proposals -> yes / change / no).
-- TESTER: which nightly check did not pass, which page looks broken (GitHub's public results, read once a night, kept in `app_checks`).
+- TESTER: which nightly check did not pass, which page looks broken (GitHub's public results, read every six hours by the watcher, kept in `app_checks`).
 - DESIGNER: small buttons, faint letters, what the bar covers (page robot), shop items without a photo.
 - PRODUCT MANAGER: what people asked us to build and how many times, which "being made" pages they described. Kind `build`.
 - DEVELOPER: what the owner said yes to and is not done, what was finished this week.

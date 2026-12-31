@@ -10551,7 +10551,7 @@
         },
         {
           "method": "GET",
-          "path": "/api/pos/shops/{business_id}/photo/more/{photo_id}"
+          "path": "/api/pos/shops/{business_id}/photo/{kind}/{photo_id}"
         }
       ],
       "dependencies": [],

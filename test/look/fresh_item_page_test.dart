@@ -10,6 +10,7 @@ import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/guide/ask_everywhere.dart';
+import 'package:podx/features/guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider;
 import 'package:podx/features/guide/page_brain.dart';
 import 'package:podx/features/item_page/item_page_seller.dart';
 import 'package:podx/features/item_page/neat_photo.dart';
@@ -64,6 +65,7 @@ Future<void> _pump(WidgetTester tester, _Api api,
   final container = ProviderContainer(overrides: [
     askodoxPosRepositoryProvider.overrideWithValue(AskodoxPosRepository(api, authToken: 't')),
     apiClientProvider.overrideWithValue(api),
+    askodoxAnswerSpeakerProvider.overrideWithValue((_, __) async {}),
     if (asked != null)
       askodoxPageBrainProvider.overrideWithValue((ask) async {
         asked.add(ask);

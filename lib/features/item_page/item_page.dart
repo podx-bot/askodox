@@ -463,7 +463,7 @@ class _AskodoxItemPageState extends State<AskodoxItemPage> {
                     child: Text(about,
                         key: const Key('askodoxItemAbout'), style: TextStyle(fontSize: 17, height: 1.5, color: AskodoxLook.muted)),
                   ),
-                if (widget.boxes.isNotEmpty)
+                if (widget.boxes.length > 1) // the shop's name alone says nothing new
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
                     child: IntrinsicHeight(

@@ -1,7 +1,7 @@
 """What the app's own nightly checks found (GitHub), kept here for the company's tester and designer (company_team_facts.py).
 
 The robot that opens every page (``screen-audit.yml``) and the test runs already work every night, but their result stayed on GitHub where
-the owner never looks. Read once before a night's reports: public answers only, no key, no person's data. Not reached = the older result
+the owner never looks. Read every six hours: public answers only, no key, no person's data. Not reached = the older result
 stays and says its day; nothing is ever made up.
 """
 from __future__ import annotations
@@ -73,44 +73,44 @@ def sum_up(report: Dict[str, Any]) -> Dict[str, Any]:
             "worst": [{"route": r, "kinds": k} for r, k in worst[:40]]}
 
 
-def fetch(db: str, http: Any = None) -> Dict[str, Any]:
-    """From the night's thread. Every part on its own: one that does not answer leaves what is kept."""
-    own = http is None
-    if own:
-        import httpx
-
-        http = httpx.Client(timeout=15, follow_redirects=True)
+def fetch(db: str, http: Any) -> Dict[str, Any]:
+    """Every part on its own: one that does not answer leaves what is kept."""
     repo = os.getenv("ASKODOX_GITHUB_REPO", REPO)
     runs: List[Dict[str, Any]] = []
-    try:
-        for file, name in TESTS.items():
-            try:
-                answer = http.get(f"https://api.github.com/repos/{repo}/actions/workflows/{file}/runs",
-                                  params={"per_page": 10, "status": "completed", "branch": "main"}, headers={"Accept": "application/vnd.github+json"})
-                if answer.status_code != 200:
-                    continue
-                found = [r for r in (answer.json() or {}).get("workflow_runs") or [] if r.get("conclusion") in ("success", "failure", "timed_out")]
-            except Exception as error:  # noqa: BLE001
-                print(f"ASKODOX APP CHECKS: {file} {type(error).__name__}", flush=True)
+    for file, name in TESTS.items():
+        try:
+            answer = http.get(f"https://api.github.com/repos/{repo}/actions/workflows/{file}/runs",
+                              params={"per_page": 10, "status": "completed", "branch": "main"}, headers={"Accept": "application/vnd.github+json"},
+                              timeout=10)
+            if answer.status_code != 200:
                 continue
-            if found:
-                run = found[0]
-                runs.append({"file": file, "ok": run["conclusion"] == "success", "at": str(run.get("updated_at") or ""), "number": int(run.get("run_number") or 0)})
-        if runs:
-            _keep(db, "runs", runs)
-        audit = next((r for r in runs if r["file"] == AUDIT), None)
-        have = kept(db, "audit") or {}
-        if audit and audit["number"] and audit["number"] != have.get("number"):
-            try:
-                answer = http.get(f"https://github.com/{repo}/releases/download/screen-audit-{audit['number']}/report.json")
-                if answer.status_code == 200 and len(answer.content) <= MAX_REPORT:
-                    _keep(db, "audit", {**sum_up(answer.json()), "number": audit["number"], "at": audit["at"]})
-            except Exception as error:  # noqa: BLE001
-                print(f"ASKODOX APP CHECKS: report {type(error).__name__}", flush=True)
-    finally:
-        if own:
-            http.close()
+            found = [r for r in (answer.json() or {}).get("workflow_runs") or [] if r.get("conclusion") in ("success", "failure", "timed_out")]
+        except Exception as error:  # noqa: BLE001
+            print(f"ASKODOX APP CHECKS: {file} {type(error).__name__}", flush=True)
+            continue
+        if found:
+            run = found[0]
+            runs.append({"file": file, "ok": run["conclusion"] == "success", "at": str(run.get("updated_at") or ""), "number": int(run.get("run_number") or 0)})
+    if runs:
+        _keep(db, "runs", runs)
+    audit = next((r for r in runs if r["file"] == AUDIT), None)
+    have = kept(db, "audit") or {}
+    if audit and audit["number"] and audit["number"] != have.get("number"):
+        try:
+            answer = http.get(f"https://github.com/{repo}/releases/download/screen-audit-{audit['number']}/report.json",
+                              timeout=20, follow_redirects=True)
+            if answer.status_code == 200 and len(answer.content) <= MAX_REPORT:
+                _keep(db, "audit", {**sum_up(answer.json()), "number": audit["number"], "at": audit["at"]})
+        except Exception as error:  # noqa: BLE001
+            print(f"ASKODOX APP CHECKS: report {type(error).__name__}", flush=True)
     return {"runs": len(runs)}
+
+
+def found(db: str, http: Any) -> Any:
+    """For the hourly watcher (ops_alerts.py): it only fetches; what it finds is for the tester and the designer, not an alarm."""
+    if not fetch(db, http)["runs"]:
+        raise LookupError("no answer")
+    return [], lambda _key: False
 
 
 def fresh(at: str, now: datetime) -> Optional[int]:

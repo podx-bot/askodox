@@ -641,7 +641,7 @@ def run(container: Any) -> Dict[str, Any]:
         store.look("errors", lambda: check_errors(store.clock()))
         store.look("bills", lambda: check_bills(own_bills(container)))
         store.look("backup", lambda: check_backup(auto_backup.status(db), store.clock()))
-        from app.services import answer_checker
+        from app.services import answer_checker, app_checks
         from app.services.trip_safety import check_trips
 
         store.look("answers", lambda: answer_checker.found_wrong(db))  # what the answer checker found and nobody has answered
@@ -649,6 +649,8 @@ def run(container: Any) -> Dict[str, Any]:
         with httpx.Client() as http:
             if store.due("builds", 3600):
                 store.look("builds", lambda: check_builds(http, os.getenv("ASKODOX_GITHUB_REPO", "podx-bot/askodox"), store.clock()))
+            if store.due("checks", 21600):  # what the nightly page robot and tests found, for the company's tester and designer
+                store.look("checks", lambda: app_checks.found(db, http))
             if store.due("expiry", 21600):
                 store.look("expiry", lambda: check_expiry(db, store.clock()))
             if store.due("pages", 21600):

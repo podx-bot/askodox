@@ -44,7 +44,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from app.services import ai_usage_meter, app_checks, platform_settings, shared_memory
+from app.services import ai_usage_meter, platform_settings, shared_memory
 from app.services.company_facts import IST, Night, sheet
 from app.services.pii_mask import has_contact, mask_sensitive
 
@@ -484,7 +484,7 @@ def run_asked(container: Any, *, now: Optional[datetime] = None, writer: Optiona
         return {"done": True}
     if not claim_asked(db, now, me):
         return {"making": True}
-    threading.Thread(target=run if writer else _looked_run, args=(container,),
+    threading.Thread(target=run, args=(container,),
                      kwargs={"now": now, "writer": writer, "model": model, "asked": True, "me": me}, name="company-agents-asked", daemon=True).start()
     return {"started": True}
 
@@ -564,23 +564,6 @@ def _run(container: Any, now: datetime, key: str, writer: Optional[Writer], mode
     return {"night": key, "states": states, "spent_paise": round(spent, 1)}
 
 
-def _looked_run(container: Any, **how: Any) -> Dict[str, Any]:
-    """First what the nightly checks on GitHub found (the tester and the designer read it), then the reports."""
-    db = container.settings.database_path
-    if how.get("asked") or not _night_done(db, night_of(_now())):
-        try:
-            app_checks.fetch(db)
-        except Exception as error:  # noqa: BLE001 - what is kept stays, with its day
-            print(f"ASKODOX APP CHECKS: failed {type(error).__name__}", flush=True)
-    return run(container, **how)
-
-
-def _night_done(db: str, night: str) -> bool:
-    """The runner looks many times a night: GitHub is asked once."""
-    with closing(_connect(db)) as conn:
-        return bool(conn.execute("SELECT 1 FROM company_nights WHERE night = ? AND state IN ('done', 'running')", (night,)).fetchone())
-
-
 def run_soon(container: Any) -> Dict[str, Any]:
     """From the periodic runner: seven model calls are slow, so the night has its own thread. Every other look costs nothing."""
     from app.api.routes.platform import platform
@@ -588,7 +571,7 @@ def run_soon(container: Any) -> Dict[str, Any]:
     platform(container)  # the settings of the Command Center are read through it
     if not platform_settings.get("company.on") or not in_hours(_now()):
         return {"waiting": True}
-    threading.Thread(target=_looked_run, args=(container,), name="company-agents", daemon=True).start()
+    threading.Thread(target=run, args=(container,), name="company-agents", daemon=True).start()
     return {"started": True}
 
 
@@ -656,7 +639,7 @@ def latest(db: str, *, names: bool = False, now: Optional[datetime] = None) -> D
             (monday.isoformat(), (monday + timedelta(days=6)).isoformat()))]
         proposals = [_proposal(r, fill, photos) for r in rows]
         agreed = [_proposal(r, fill, photos) for r in conn.execute(
-            "SELECT * FROM company_proposals WHERE day = '' AND state = 'yes' AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
+            "SELECT * FROM company_proposals WHERE day = '' AND state IN ('yes', 'done') AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
             ((now.astimezone(timezone.utc) - timedelta(days=AGREED_DAYS)).isoformat(),))]
     return {"on": bool(platform_settings.get("company.on")), "rupees_a_night": platform_settings.get("company.rupees_a_night"),
             "night": night["night"] if night else "", "spent_paise": round(spent or 0, 1), "basis": BASIS,
