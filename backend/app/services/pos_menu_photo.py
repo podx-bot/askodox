@@ -29,6 +29,17 @@ PROMPT = (
     "make two entries named 'Name (half)' and 'Name (full)'."
 )
 
+# Owner's phone 2026-12-31: "put my menu in" + two photos in his chicken shop = twice "I could not tell what this is".
+# Used only when the ordinary look found no packet, list or bill: a shop banner, or goods that have no packet at all.
+GOODS_PROMPT = PROMPT + (
+    " The photo may also be a shop's banner / flex board, a visiting card, a screenshot of a price list, or the goods "
+    "themselves. A banner or board that names goods without prices: list those goods, price null (not the shop's name, "
+    "slogans or services such as 'home delivery'). When the photo has NO written list: one entry per different kind of "
+    "goods FOR SALE that is plain to see (loose goods such as chicken, mutton, fish, vegetables, fruits, sweets, flowers, "
+    "clothes, utensils), named in two or three words as a shop would (no brackets, no description of how it looks), price null. People, furniture, scales, knives, boxes, walls and anything "
+    "you are not certain of are left out; nothing certain = an empty list."
+)
+
 _UNITS = {"plate": "plate", "plates": "plate", "kg": "kg", "kgs": "kg", "piece": "pcs", "pieces": "pcs", "pcs": "pcs",
           "glass": "glass", "cup": "cup", "litre": "litre", "ltr": "litre", "l": "litre", "gm": "g", "gram": "g"}
 
@@ -49,20 +60,23 @@ def _price_paise(value: Any) -> int | None:
     return int(round(rupees * 100))
 
 
-def read_menu(image_service: Any, images: Sequence[Tuple[bytes, str]], default_unit: str = "plate") -> Dict[str, Any]:
-    """[(bytes, mime)] -> {"items": [...], "read": bool}. Never raises for a provider failure (read False)."""
+def read_menu(image_service: Any, images: Sequence[Tuple[bytes, str]], default_unit: str = "plate",
+              goods: bool = False) -> Dict[str, Any]:
+    """``goods``: also a banner without prices and goods without a packet (names only, the owner gives the price).
+    [(bytes, mime)] -> {"items": [...], "read": bool}. Never raises for a provider failure (read False)."""
     photos = [(data, mime) for data, mime in list(images)[:MAX_PHOTOS] if data]
     if not photos or image_service is None or not hasattr(image_service, "analyze_with_prompt"):
         return {"items": [], "read": False}
+    prompt = GOODS_PROMPT if goods else PROMPT
     # One call PER photo, all at once, thinking off (owner 2026-11-16: three photos in one call took 44-75 s and the
     # phone gave up). The answer waits only for the slowest single photo.
     def one(photo: Tuple[bytes, str]) -> Any:
         try:
             try:
-                payload, _calls = image_service.analyze_with_prompt([photo], PROMPT, max_models=2,
+                payload, _calls = image_service.analyze_with_prompt([photo], prompt, max_models=2,
                                                                     allow_second_provider=True, fast=True)
             except TypeError:  # an older / fake service without ``fast``
-                payload, _calls = image_service.analyze_with_prompt([photo], PROMPT, max_models=2,
+                payload, _calls = image_service.analyze_with_prompt([photo], prompt, max_models=2,
                                                                     allow_second_provider=True)
         except Exception:
             return None

@@ -373,3 +373,49 @@ def test_the_privacy_line_matches_the_code():
 
     row = next(r for r in data_notices.RETENTION if r["id"] == "camera_work")
     assert row["days"] == cw.LOG_DAYS and f"{cw.REEL_HOURS} hours" in row["en"]
+
+
+# ------------------------------------------------------------------------------ 2026-12-31: "I could not tell what this is"
+GOODS = {"read": True, "items": [{"name": "చికెన్", "price_paise": 0, "needs_price": True, "unit": "kg"}]}
+
+
+def _goods(answer, calls):
+    return {"goods": lambda imgs: calls.append(len(imgs)) or answer, "shelf": lambda imgs: {"read": True, "items": []}}
+
+
+def test_a_banner_or_loose_goods_become_a_list_before_unclear_is_said(env):
+    _store, camera, biz, _rice, _ = env
+    calls = []
+    for seen in ({"kind": "other"}, {"kind": "shelf", "sure": True}):
+        out = camera.read(biz, OWNER, PHOTO, FakeVision(seen), readers=_goods(GOODS, calls))
+        assert out["kind"] == "menu_board" and out["read"]["items"][0]["needs_price"] and "confirm" not in out
+    assert calls == [1, 1]
+
+
+def test_nothing_seen_in_the_second_look_is_still_said_plainly(env):
+    _store, camera, biz, _rice, _ = env
+    out = camera.read(biz, OWNER, PHOTO, FakeVision({"kind": "other"}), readers=_goods({"read": True, "items": []}, []))
+    assert out["kind"] == "unclear"
+
+
+def test_who_may_not_add_items_gets_no_list(env):
+    _store, camera, biz, _rice, _ = env
+
+    def refused(_imgs):
+        raise PosError(403, "permission", "no")
+
+    assert camera.read(biz, CASHIER, PHOTO, FakeVision({"kind": "other"}), readers={"goods": refused})["kind"] == "unclear"
+
+
+def test_the_goods_look_through_the_menu_reader_never_carries_a_guessed_price():
+    from app.services import pos_menu_photo
+
+    asked = []
+
+    class Vision:
+        def analyze_with_prompt(self, photos, prompt, **_kw):
+            asked.append(prompt)
+            return {"items": [{"name": "Chicken", "price": None}]}, 1
+
+    out = pos_menu_photo.read_menu(Vision(), PHOTO, "kg", goods=True)
+    assert asked == [pos_menu_photo.GOODS_PROMPT] and out["items"][0]["needs_price"] and out["items"][0]["unit"] == "kg"

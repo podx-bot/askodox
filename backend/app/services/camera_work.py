@@ -73,7 +73,8 @@ CLASSIFY_PROMPT = (
     "null, \"bill_no\": string or null, \"bill_date\": \"YYYY-MM-DD\" or null, \"total\": number or null, "
     "\"shows_item\": boolean, \"damage_seen\": boolean, \"sure\": boolean, \"maybe\": \"product\" | \"shelf\" | "
     "\"menu_board\" | \"bill\" | null}. kind: product = ONE packet / item held up; shelf = a shelf, "
-    "rack or counter with many different packs; menu_board = a printed or hand-written menu / price list / rate board; "
+    "rack or counter with many different packs; menu_board = a printed or hand-written menu / price list / rate board, also a shop banner that "
+    "names its goods; "
     "bill = any bill, invoice, estimate, cash memo or hand-written slip with items and amounts (printed or hand-written, "
     "any Indian language or English); other = anything else. For a bill: top_* = the business printed or written at the "
     "TOP (the seller who made the bill); to_* = the name after 'To', 'Bill to', 'M/s', 'Buyer', 'Customer' or 'Name'; "
@@ -379,7 +380,8 @@ class CameraWork:
                                                             "total_paise")}
                     return out
             if not kind:
-                return self._card("unclear", business, allowed)
+                return self._goods_card(business_id, business, allowed, images, readers) or self._card(
+                    "unclear", business, allowed)
         out = self._card(kind, business, allowed)
         if not hint:
             # Not sure what it is -> the page first asks "ఇది X అనుకుంటున్నాను, అవునా?" and saves nothing before that
@@ -423,6 +425,30 @@ class CameraWork:
                 return out
             if kind == "product":
                 out["read"] = self._product_item(business_id, out["read"])
+            if not hint and kind in ("product", "shelf", "menu_board") and not (out["read"] or {}).get("items"):
+                return self._goods_card(business_id, business, allowed, images, readers) or out
+        return out
+
+    def _goods_card(self, business_id: str, business: Dict[str, Any], allowed: List[str],
+                    images: Sequence[Tuple[bytes, str]],
+                    readers: Optional[Dict[str, Callable[..., Any]]]) -> Optional[Dict[str, Any]]:
+        """No packet, list or bill was recognised: one more look for a banner's goods or loose goods, before "I could not
+        tell" is said (owner's phone 2026-12-31). The list itself is what the person says yes / change / no to; a price
+        that is not written is asked. None = nothing seen, or this person may not add items."""
+        reader = (readers or {}).get("goods")
+        if reader is None or "menu_board" not in allowed:
+            return None
+        try:
+            read = reader(images)
+        except PosError as error:
+            if error.status != 403:
+                raise
+            return None
+        if not (read or {}).get("items"):
+            return None
+        out = self._card("menu_board", business, allowed)
+        sha = photo_hash(images)
+        out.update(sure=False, read=read, photo_sha256=sha, seen_before=self._seen_before(business_id, sha))
         return out
 
     def goods(self, business_id: str, user: str, images: Sequence[Tuple[bytes, str]], image_service: Any) -> Dict[str, Any]:

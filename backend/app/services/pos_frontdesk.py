@@ -607,7 +607,8 @@ class PosFrontDesk:
             if guess:
                 wanted[key]["suggested_price_paise"] = guess
 
-    def parse_menu_photo(self, business_id: str, user: str, images: List[Any], image_service: Any) -> Dict[str, Any]:
+    def parse_menu_photo(self, business_id: str, user: str, images: List[Any], image_service: Any,
+                         goods: bool = False) -> Dict[str, Any]:
         """Menu photo(s) -> a PREVIEW (nothing saved): every item with the price printed on the photo, marked when it
         already exists (old price shown) or when the photo had no clear price (the owner types it)."""
         from app.services import pos_menu_photo
@@ -618,7 +619,7 @@ class PosFrontDesk:
             existing = {pos_menu_voice.normalize(r["name"]): r["price_paise"] for r in conn.execute(
                 "SELECT name, price_paise FROM pos_products WHERE business_id = ? AND active = 1", (business_id,))}
             default_unit = self.store.default_unit(conn, business)
-        out = pos_menu_photo.read_menu(image_service, images, default_unit)
+        out = pos_menu_photo.read_menu(image_service, images, default_unit, goods=goods)
         self._own_units(business, out.get("items") or [], default_unit)
         return self._preview(business_id, business, existing, out)
 
