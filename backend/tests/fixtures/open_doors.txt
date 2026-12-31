@@ -86,6 +86,8 @@ GET /api/offers/listing/{product_id}
 POST /api/pos/shop-links/installed
 GET /api/pos/shop-links/{slug}/print-info
 GET /api/pos/shops/{business_id}/clip/{product_id}
+GET /api/turn-view/{view}
+GET /api/turn-view/{view}/{name}.webp
 GET /api/pos/shops/{business_id}/photo/{kind}/{photo_id}
 GET /s/{slug}
 POST /s/{slug}/c/{kind}
@@ -96,6 +98,8 @@ GET /s/{slug}/p/{product_id}
 GET /s/{slug}/print
 POST /s/{slug}/print
 GET /s/{slug}/v/{product_id}
+GET /s/{slug}/360/{product_id}
+GET /s/{slug}/360/{product_id}/{name}.webp
 
 ## costs money or work: `paid_guard` or an own counter stops a stranger by minute and by day
 POST /api/attachments/analyze

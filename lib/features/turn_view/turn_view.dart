@@ -112,7 +112,7 @@ class _WalkRoundState extends State<_WalkRound> with SingleTickerProviderStateMi
   void didChangeDependencies() {
     super.didChangeDependencies();
     // A phone (or a test) that wants no moving pictures gets the still one.
-    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context)) {
+    if (MediaQuery.disableAnimationsOf(context) || !TickerMode.valuesOf(context).enabled) {
       _way.stop();
     } else if (!_way.isAnimating) {
       _way.forward(from: 0); // once: it only teaches
