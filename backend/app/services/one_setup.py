@@ -60,7 +60,8 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
 # says WHICH page they mean (``where``); the way to it is written here, from the app's own list of pages (tool/page_places.py).
 
 # Owner 2026-12-31: "item page ki taruvu" (open the items page) got the taps to it. A phone with this opens every page by its id.
-OPEN_PAGES = "open_pages"
+# ("open_pages", patch 37, is not enough: that app drops an address with a dot in it, so it keeps the older addresses.)
+OPEN_PAGES = "open_by_id"
 ASSET = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page_places.json"
 TO_PAY = "s.topay"
 # What people call it, where the name alone was missed by the real model.

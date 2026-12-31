@@ -164,7 +164,7 @@ def test_open_means_the_page_opens_and_never_the_taps():
 
     from tests.test_decision_brain import _svc
 
-    caps = ["one_setup", "open_pages", "seller_mode", "app_actions", "auto_open", "phase1_only"]
+    caps = ["one_setup", "open_by_id", "seller_mode", "app_actions", "auto_open", "phase1_only"]
     base = {"reply": "తెరుస్తున్నాను.", "domain": "GENERAL", "transactional": False, "action": "open_page", "confidence": 0.9, "entities": {}}
 
     def said(words, using=caps, **more):
@@ -191,7 +191,7 @@ def test_open_means_the_page_opens_and_never_the_taps():
     got, _ = said("item page ki taruvu", reply=wrong, action="answer_app_question")
     assert got["app_action"]["route"] == "/my-shop/s.menu" and got["reply"] == one_setup.way("s.menu", "te", caps)
     # a phone from before: a page it can reach opens, for the others the way is told
-    old = [c for c in caps if c != "open_pages"]
+    old = [c for c in caps if c != "open_by_id"]
     assert said("item page ki taruvu", old, go_page="s.menu")[0]["app_action"]["route"] == "/my-shop/items"
     got, _ = said("yield page teruvu", old, go_page="s.yield")
     assert "app_action" not in got and got["reply"] == one_setup.way("s.yield", "te", old)
@@ -208,3 +208,20 @@ def test_open_means_the_page_opens_and_never_the_taps():
     assert one_setup.ask_which(lambda *_a, **_k: 1 / 0, "ఏదో పేజీ తెరువు", caps) == ""
     assert one_setup.which(None, "how do I change the language of this app?", "Go to ☰ > Settings > Language, then pick one.", "answer_app_question", ME) == "set.language"
     assert one_setup.which(None, "భాష ఎలా మార్చాలి?", "☰ > సెట్టింగ్స్ > భాష నొక్కండి.", "explain_steps", SHOP) == "set.language"
+
+
+def test_no_phone_is_given_an_address_it_drops():
+    """Phone test 2026-12-31, 21:50: "opening the items list" was said and nothing opened -- the app refused the dot in /my-shop/s.menu."""
+    import pathlib
+    import re
+
+    app = pathlib.Path(__file__).resolve().parents[2] / "lib" / "services" / "in_app_assistant_service.dart"
+    if not app.exists():
+        return
+    now = re.compile(re.search(r"bool askodoxIsInternalRoute.*?RegExp\(r'(.+?)'\)", app.read_text(encoding="utf-8"), re.S).group(1))
+    before = re.compile(r"^/[A-Za-z0-9_\-/]*(\?[A-Za-z0-9_\-=&:.%]*)?$")
+    for page in [*one_setup.places(), *one_setup.SETTINGS]:
+        for caps, takes in ((["one_setup", "open_by_id"], now), (["one_setup", "open_pages"], before), (["one_setup"], before)):
+            out = one_setup.button(page, "te", caps)
+            assert not out or takes.match(out["route"]), (page, caps, out)
+    assert one_setup.button("s.menu", "te", ["one_setup", "open_pages"])["route"] == "/my-shop/items"

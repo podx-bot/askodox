@@ -27,6 +27,7 @@ import 'package:podx/features/home/domain/conversation_language.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart';
 import 'package:podx/features/home/presentation/fare_card.dart';
 import 'package:podx/features/pos/data/pos_repository.dart';
+import 'package:podx/features/pos/presentation/pos_routes.dart' show askodoxPosRoutes;
 import 'package:podx/features/location/application/location_controller.dart';
 import 'package:podx/features/location/domain/geo_models.dart';
 import 'package:podx/features/home/data/askodox_video_service.dart';
@@ -650,6 +651,9 @@ class _Harness {
   /// the exact action" is exercised end to end.
   bool withRouter = false;
 
+  /// More pages beside the chat (with [withRouter]): what a page the chat opens really lands on.
+  List<GoRoute> pages = const [];
+
   /// When true Main Chat runs inside the real app shell (header + bottom
   /// navigation) -- used by the Home render.
   bool withShell = false;
@@ -711,6 +715,7 @@ class _Harness {
                 GoRoute(path: '/', builder: (_, __) => home),
                 GoRoute(path: '/onboarding', builder: (_, __) => _FakeSignInScreen(onSignIn: () => growth.signedIn = true)),
                 GoRoute(path: '/location', builder: (_, __) => const LocationSetupScreen()),
+                ...pages,
               ]),
             )
           : MaterialApp(home: home, theme: theme, debugShowCheckedModeBanner: theme == null),
@@ -6448,6 +6453,37 @@ void main() {
       expect(api.calls.where((c) => c.contains('/api/mobility/estimate')), hasLength(1));
       expect(find.byType(AskodoxFareCard), findsOneWidget);
       expect(find.textContaining('ఆటో సుమారు ₹180'), findsWidgets);
+    });
+
+    // Owner's phone 2026-12-31, 21:50: "opening the items list" was said and nothing opened. From the words to the page.
+    testWidgets('told to open a page: the page itself comes, not only the words', (tester) async {
+      askodoxAutoOpenAppActions = true;
+      addTearDown(() => askodoxAutoOpenAppActions = false);
+      final api = _PosApi({
+        '/api/pos/businesses': {
+          'businesses': [
+            {'id': 'A1', 'name': 'Test shop', 'my_role': 'owner'},
+          ],
+        },
+      });
+      final h = _Harness(
+        matches: _FakeMatchRepository([StateError('no search')]),
+        assistant: _Assistant((_) => {
+              ...ai('“ఐటమ్స్ లిస్ట్” తెరుస్తున్నాను.'),
+              'action': 'open_page',
+              'app_action': {'key': 'open_s_menu', 'route': '/my-shop/s.menu', 'label': 'ఐటమ్స్ లిస్ట్'},
+            }),
+      )
+        ..pos = AskodoxPosRepository(api, authToken: 't')
+        ..withRouter = true
+        ..pages = [
+          ...askodoxPosRoutes.where((r) => r.path == '/my-shop/:tool'),
+          GoRoute(path: '/biz/:id/menu', builder: (_, s) => Scaffold(body: Text('ITEMS OF ${s.pathParameters['id']}'))),
+        ];
+      await h.pump(tester);
+      await h.send(tester, 'item page teruvu');
+      await _Harness.settle(tester);
+      expect(find.text('ITEMS OF A1'), findsOneWidget);
     });
 
     testWidgets('a safety reply is shown as it is, nothing acts', (tester) async {

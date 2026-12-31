@@ -116,9 +116,10 @@ class AskodoxAppAction {
   }
 }
 
-/// An in-app path only: starts with one "/", no scheme, host, ".." or spaces.
+/// An in-app path only: starts with one "/", no scheme, host, ".." or spaces. One dot is fine: a page's own id has it
+/// (`/my-shop/s.menu`; phone test 2026-12-31: refused here, so "opening it" was said and nothing opened).
 bool askodoxIsInternalRoute(String route) =>
-    RegExp(r'^/[A-Za-z0-9_\-/]*(\?[A-Za-z0-9_\-=&:.%]*)?$').hasMatch(route) && !route.startsWith('//') && !route.contains('..');
+    RegExp(r'^/[A-Za-z0-9_\-/.]*(\?[A-Za-z0-9_\-=&:.%]*)?$').hasMatch(route) && !route.startsWith('//') && !route.contains('..');
 
 class InAppAssistantDecision {
   const InAppAssistantDecision({
@@ -491,7 +492,7 @@ class InAppAssistantService {
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
         // 'suggestions' = this build draws tap chips under the reply.
-        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxAutoSide) 'auto_side', if (AskodoxLook.fresh && askodoxOneSetupOn) 'side_on_button', 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (askodoxOneSetupOn) ...['one_setup', 'open_pages'], if (askodoxLanguageLocked) 'lang_lock'],
+        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxAutoSide) 'auto_side', if (AskodoxLook.fresh && askodoxOneSetupOn) 'side_on_button', 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (askodoxOneSetupOn) ...['one_setup', 'open_by_id'], if (askodoxLanguageLocked) 'lang_lock'],
       };
 
   /// The same decision as [decide], but a long answer (how-to guide / advice) is shown
