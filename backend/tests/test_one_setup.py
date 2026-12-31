@@ -202,3 +202,9 @@ def test_open_means_the_page_opens_and_never_the_taps():
     for words in ("item page ki taruvu", "open sales", "సేల్స్ తెరువు", "बिक्री खोलो", "வரவு பக்கம் திற", "tables ki vellu", "బిల్లుల పేజీకి తీసుకెళ్ళు"):
         assert one_setup.said_open(words), words
     assert not one_setup.said_open("show my dues") and not one_setup.said_open("ఈ రోజు అమ్మకాలు ఎంత?")
+    # "opening your payments page" with no id: asked once which one; no answer = the words stay, nothing opens
+    assert one_setup.ask_which(lambda *_a, **_k: "b.payments", "నా పేమెంట్ల పేజీ తెరువు", ["one_setup", "buyer_mode"]) == "b.payments"
+    assert one_setup.ask_which(lambda *_a, **_k: "none", "ఏదో పేజీ తెరువు", caps) == ""
+    assert one_setup.ask_which(lambda *_a, **_k: 1 / 0, "ఏదో పేజీ తెరువు", caps) == ""
+    assert one_setup.which(None, "how do I change the language of this app?", "Go to ☰ > Settings > Language, then pick one.", "answer_app_question", ME) == "set.language"
+    assert one_setup.which(None, "భాష ఎలా మార్చాలి?", "☰ > సెట్టింగ్స్ > భాష నొక్కండి.", "explain_steps", SHOP) == "set.language"

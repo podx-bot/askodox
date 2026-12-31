@@ -2615,6 +2615,8 @@ class UniversalAIAssistantService:
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
                 action = "shop_talk"
             opened, page_button = one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
+            if not opened and action == "open_page" and one_setup.said_open(self.own_words(clean)) and not data.get("app_action") and not data.get("chat_card"):
+                opened = one_setup.ask_which(self.write_text, self.own_words(clean), capabilities)  # "opening it", and which page was left out
             where = "" if opened else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
                                        or one_setup.told_unasked(data.get("where"), self.own_words(clean), reply, action, capabilities))
             if opened:

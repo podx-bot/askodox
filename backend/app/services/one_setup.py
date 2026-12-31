@@ -241,6 +241,19 @@ def to_open(data: dict[str, Any], words: str, action: str, reply: str, capabilit
     return _only_page(reply, capabilities)  # it says it opens a page and left the id out
 
 
+def ask_which(write: Any, words: str, capabilities: Any) -> str:
+    """The AI said it opens a page and left out which (real model 2026-12-31): ONE tiny question for the id."""
+    if not on(capabilities) or asks_place(words):
+        return ""
+    try:
+        said = write(f"Pages of an app (id = name). The person stands on the {'My Business' if _side(capabilities) == 'shop' else 'Me'} side, that side's pages come first:\n"
+                     + page_list(_side(capabilities)) + f"\nThey said: {str(words)[:300]}\nWhich page do they want opened? Answer with its id only, or none.", max_tokens=30)
+    except Exception as error:  # noqa: BLE001 - the answer stays as it was
+        print(f"ASKODOX OPEN PAGE: which {type(error).__name__}", flush=True)
+        return ""
+    return next((p for p in (place(w, capabilities) for w in re.findall(r"[a-z]+\.[a-z]+", str(said or "").lower())) if p), "")
+
+
 def opening(page: str, language: str, capabilities: Any) -> tuple[str, Optional[dict[str, str]]]:
     """What is said, and the button the app follows by itself. A phone that cannot open this page yet gets the way."""
     out = button(page, language, capabilities)
@@ -314,4 +327,8 @@ def which(raw: Any, words: str, reply: str, action: str, capabilities: Any) -> s
         t in told for t in ("నొక్క", "తెరవ", "ఎంచుక", "కనిపిస్త", "చూడ", "tap", "press", "दबा", "వైపు"))
     if name and action in ("answer_app_question", "explain_steps") and re.search(r"ఎక్కడ ఉ|పేజీ ఎక్కడ|వెళ్ళాల|వెళ్లాల|ekkada undi|\bwhere is\b|कहाँ है|कहां है", str(words or ""), re.IGNORECASE):
         return name  # the page's whole name and "where is it": whatever it wrote about it, the way is the answer
+    if not name and action in ("answer_app_question", "explain_steps") and ("\u2630" in told or "settings" in told or "సెట్టింగ్" in told):
+        said = str(words or "").casefold()  # "how do I change the language?" -> its own row of Settings, named by both
+        rows = [p for p, row in SETTINGS.items() if any(len(n) > 2 and n.casefold() in said and n.casefold() in told for n in row[:2])]
+        return rows[0] if len(rows) == 1 else ""
     return name if action == "answer_app_question" and name and way_of_its_own else ""
