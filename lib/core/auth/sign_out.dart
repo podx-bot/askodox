@@ -43,6 +43,7 @@ import '../../core/i18n/app_words.dart';
 /// (language, voice, companion, location in use, flags) stay.
 const askodoxAccountScopedKeys = <String>[
   'askodox.auth.token',
+  'askodox.liked.items.v1', // items liked on a shop's item pages (item_page/liked_items.dart)
   'askodox.earlyaccess.full.v1', // Early Access: staff view + pages the interview opened (owner 2026-12-09)
   'askodox.earlyaccess.unlocked.v1',
   'askodox.staff.mark.v1', // the staff doors and a running Test Mode, as the server said last (after_start.dart)

@@ -29,6 +29,7 @@ import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/buddy/buddy_store.dart';
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
+import 'package:podx/shared/widgets/net_picture.dart' show askodoxPictureStandIn;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'order_demo.dart';
@@ -42,7 +43,12 @@ class LookShopApi implements ApiClient {
   Object? _answer(String path) {
     asked.add(path);
     final order = orderDemoAnswer(path, now: _now);
-    if (order != null) return order;
+    if (order != null) {
+      for (final m in (order['menu'] as List?) ?? const []) {
+        if ((m as Map<String, Object?>)['id'] == 'm3') m.addAll({'has_photo': true, 'photos': const ['p2', 'p3']});
+      }
+      return order;
+    }
     if (path == '/api/pos/businesses') {
       return {
         'businesses': [
@@ -243,6 +249,9 @@ void main() {
             'askodox.buddy.v1': jsonEncode({'animal': 'puppy', 'hello_off': true}),
           });
           AskodoxStartupHint.onboardingComplete = true;
+          final plate = MemoryImage(File('test/look/pictures/biryani.jpg').readAsBytesSync());
+          askodoxPictureStandIn = (url) => url.contains('/photo/') ? plate : null;
+          addTearDown(() => askodoxPictureStandIn = null);
           await tester.pumpWidget(RepaintBoundary(
             key: _shot,
             child: ProviderScope(overrides: [
@@ -262,6 +271,7 @@ void main() {
           router.go('/');
           await _frames(tester);
           await tester.runAsync(() async {
+            await precacheImage(plate, tester.element(find.byType(PodxApp)));
             for (final pose in ['buddy-puppy-idle-v2.webp', 'buddy-puppy-idle-v1.webp']) {
               final bytes = File('$_files/$pose').readAsBytesSync();
               await precacheImage(MemoryImage(bytes), tester.element(find.byType(PodxApp)))
@@ -336,9 +346,17 @@ void main() {
               unawaited(router.push(page));
               await _frames(tester, 24);
               if (name == 'b-menu') {
-                await tap('askodoxOrderDeskStepsItem-m1');
-                await tap('askodoxOrderDeskStepsItem-m1');
+                final one = fresh ? 'Plus' : 'Item'; // the new look: a tap on the item opens its own page
+                await tap('askodoxOrderDeskSteps$one-m1');
+                await tap('askodoxOrderDeskSteps$one-m1');
                 await tap('askodoxOrderDeskStepsItem-m3');
+                if (fresh) {
+                  await _save(tester, '$tag-b2-item');
+                  await tap('askodoxItemPick-size.full');
+                  await tap('askodoxItemPick-extra.egg');
+                  await _save(tester, '$tag-b3-item-choices');
+                  await tap('askodoxItemAdd');
+                }
               }
               if (name == 'b-menu') {
                 await tester.dragFrom(Offset(w / 2, h * .62), const Offset(0, 2000)); // back to the top

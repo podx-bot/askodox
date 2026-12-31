@@ -274,7 +274,11 @@ class AskodoxPageSaysRow extends StatelessWidget {
     required this.foot,
     this.answers = const [],
     this.onAnswer,
+    this.onMic,
   });
+
+  /// The bar waits here (AskodoxSideMic): a small mic under the arrow brings it.
+  final VoidCallback? onMic;
   final List<AskodoxPageChip> chips;
   final ValueChanged<AskodoxPageChip> onTap;
   final bool te;
@@ -288,6 +292,7 @@ class AskodoxPageSaysRow extends StatelessWidget {
   Widget build(BuildContext context) => AskodoxSideChips(
         key: const Key('askodoxPageSays'),
         slim: true,
+        onMic: onMic,
         te: te,
         token: token,
         opens: answers.isNotEmpty,

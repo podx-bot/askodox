@@ -1659,6 +1659,126 @@ def set_product_photo(business_id: str, product_id: str, body: PhotoIn, request:
     return _call(_catalogue(request).set_photo, business_id, _user(request), product_id, image)
 
 
+def _desk_schema(request: Request) -> None:
+    """The tables of an item's page are made with the front desk's."""
+    from app.api.routes.pos_frontdesk import _desk
+
+    _desk(request)
+
+
+class NeatIn(BaseModel):
+    image_base64: str = Field(min_length=10, max_length=2_900_000)
+    wish: str = Field(default="", max_length=200)  # after "change": the owner's words about the light and the place
+
+
+@router.post("/businesses/{business_id}/products/{product_id}/photo/neat")
+def neat_product_photo(business_id: str, product_id: str, body: NeatIn, request: Request) -> dict:
+    """The photo just taken -> the same thing in good light (photo_neat.py). Nothing is kept: the owner sees both and says yes.
+    Counted like every picture of a person (image_studio.py); none left today or no picture AI = light by code, free."""
+    import base64
+
+    from app.api.routes import image_studio
+    from app.api.routes.ai_credits import ai_credits
+    from app.services import photo_neat, platform_settings, rate_limit
+    from app.services.ai_credits import CreditsError
+
+    user = _user(request)
+    rate_limit.check(request, "photo_neat", limit=10)
+    data = image_studio._decode([image_studio.ImageIn(data_base64=body.image_base64)])[0]
+    store = _store(request)
+    with store._connect() as conn:
+        _call(store._require, conn, business_id, user, "products")
+        row = conn.execute("SELECT p.name, b.template FROM pos_products p JOIN pos_businesses b ON b.id = p.business_id WHERE p.id = ?"
+                           " AND p.business_id = ?", (product_id, business_id)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail={"code": "product", "message": "Item not found."})
+    container = request.app.state.container
+    service = getattr(container, "openai_image_service", None)
+    why, made, use_id, left = "", None, "", None
+    cap = int(platform_settings.get("image_edit.daily_per_user"))
+    if service is None or not getattr(service, "configured", False) or cap <= 0:
+        why = "not_configured"
+    else:
+        credits = ai_credits(container)
+        pricing = credits.settings()
+        paid = bool(pricing["charging"]) and int(pricing["rates_paise"].get("image", 0)) > 0
+        use_id, used = image_studio._start(container, user, "neat", 1, None if paid else cap)
+        if not use_id:
+            why = "daily_limit"
+        else:
+            ref = f"image:{use_id}"
+            try:
+                credits.reserve(user, "image", ref)
+            except CreditsError as error:
+                image_studio._finish(container, use_id, "refused", reason=error.code)
+                why = "credits_low"
+            else:
+                try:
+                    made, why = photo_neat.make(service, data[0], data[1], row["name"], row["template"] or "", body.wish)
+                except Exception as error:  # noqa: BLE001 - the owner still gets the light put right
+                    why = type(error).__name__
+                if made is None:
+                    credits.release(user, ref)
+                image_studio._finish(container, use_id, "ok" if made else "failed", reason="" if made else why)
+                left = None if paid else max(0, cap - used - (1 if made else 0))
+    how = "ai" if made else "light"
+    if made is None:
+        made = photo_neat.light_only(data[0])
+    print(f"ASKODOX PHOTO NEAT: how={how} why={why[:60]}", flush=True)
+    if made is None:
+        raise HTTPException(status_code=400, detail={"code": "photo", "message": "The photo could not be read."})
+    from app.services import small_picture
+
+    image, mime = small_picture.small(made[0], side=1000, quality=84)
+    return {"image_base64": base64.b64encode(image).decode("ascii"), "mime": mime, "how": how, "why": why, "left": left}
+
+
+class ItemPageIn(BaseModel):
+    choices: Optional[List[Dict[str, Any]]] = Field(default=None, max_length=4)
+    about: Optional[str] = Field(default=None, max_length=300)
+
+
+@router.get("/businesses/{business_id}/products/{product_id}/page")
+def item_page_setup(business_id: str, product_id: str, request: Request) -> dict:
+    """What a buyer is asked on this item's page, and the ready questions of this kind of shop (item_page.py)."""
+    from app.services import item_page
+
+    _desk_schema(request)
+    return _call(item_page.setup, _store(request), business_id, _user(request), product_id)
+
+
+@router.put("/businesses/{business_id}/products/{product_id}/page")
+def item_page_save(business_id: str, product_id: str, body: ItemPageIn, request: Request) -> dict:
+    from app.services import item_page
+
+    _desk_schema(request)
+    return _call(item_page.save, _store(request), business_id, _user(request), product_id, body.choices, body.about)
+
+
+@router.post("/businesses/{business_id}/products/{product_id}/photos")
+def item_photo_add(business_id: str, product_id: str, body: PhotoIn, request: Request) -> dict:
+    """One more photo of the item (its first one is PUT .../photo)."""
+    import base64
+    import binascii
+
+    from app.services import item_page
+
+    try:
+        image = base64.b64decode(body.image_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail={"code": "photo", "message": "The photo could not be read."})
+    _desk_schema(request)
+    return _call(item_page.add_photo, _store(request), business_id, _user(request), product_id, image)
+
+
+@router.delete("/businesses/{business_id}/products/{product_id}/photos/{photo_id}")
+def item_photo_drop(business_id: str, product_id: str, photo_id: str, request: Request) -> dict:
+    from app.services import item_page
+
+    _desk_schema(request)
+    return _call(item_page.drop_photo, _store(request), business_id, _user(request), product_id, photo_id)
+
+
 @router.get("/businesses/{business_id}/products/{product_id}/photo")
 def get_product_photo(business_id: str, product_id: str, request: Request) -> dict:
     """JSON (the app's API client speaks JSON): base64 image + its type. Counted apart: a page of 200 tiles used up the "too many

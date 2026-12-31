@@ -465,7 +465,7 @@
 "The term must be 1 to {} months.": "కాలం 1 నుంచి {0} నెలలు ఉండాలి.",
 "The waiting list is full.": "వెయిటింగ్ లిస్ట్ నిండిపోయింది. ముందు కూర్చున్నవాళ్ళను / వెళ్ళినవాళ్ళను తీసేయండి.",
 "The {} agent does not do {}.": "{0} ఏజెంట్ {1} చేయదు.",
-"There is no offer of the shop to answer now.": "ఇప్పుడు జవాబు చెప్పడానికి షాపు ఆఫర్ ఏదీ లేదు.",
+"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు.",
 "There is no setup to approve yet.": "ఒప్పుకోవడానికి ఇంకా సెటప్ ఏదీ లేదు.",
 "There is no shop price to answer.": "జవాబు ఇవ్వడానికి షాపు ధర లేదు.",
 "This QR is not a shop order QR.": "ఈ QR షాప్ ఆర్డర్ QR కాదు.",
@@ -873,9 +873,17 @@
 "Only the owner can set this.": "ఇది ఓనర్ మాత్రమే పెట్టగలరు.",
 "This shop is not open yet: do the test order first, then say it is all right.": "ఈ షాపు ఇంకా తెరవలేదు. ముందు ఒక పరీక్ష ఆర్డర్ చేసి చూడండి, అంతా బాగుంటే చెప్పండి.",
 "This is a test order: nothing was sold, so no bill is made.": "ఇది పరీక్ష ఆర్డర్. ఏమీ అమ్మలేదు, అందుకే బిల్లు వేయలేదు.",
-"There is no offer of the shop to answer now.": "షాపు చెప్పిన మొత్తం ఇప్పుడు ఏమీ లేదు.",
 "This was not finished. Please check once and do it again.": "ఇది మధ్యలో ఆగిపోయింది. ఒకసారి చూసి మళ్ళీ చేయండి.",
 "The customer changed the review meanwhile. Please read it again.": "కస్టమర్ ఇప్పుడే ఈ రివ్యూని మార్చారు. మళ్ళీ చదివి చెప్పండి.",
 "This item is not in the shop any more.": "ఈ ఐటెమ్ ఇప్పుడు షాప్‌లో లేదు.",
-"This view is not here any more. Take the video again.": "ఈ వీడియో ఫోటోలు ఇప్పుడు లేవు. వీడియో మళ్ళీ తీయండి."
+"This view is not here any more. Take the video again.": "ఈ వీడియో ఫోటోలు ఇప్పుడు లేవు. వీడియో మళ్ళీ తీయండి.",
+"Up to {} questions for one item.": "ఒక ఐటమ్‌కి {0} ప్రశ్నల వరకే పెట్టొచ్చు.",
+"{}: the shop has changed its choices. Please choose again.": "{0}: షాపు ఎంపికలు మార్చింది. దయచేసి మళ్ళీ ఎంచుకోండి.",
+"A question could not be read.": "ఒక ప్రశ్న చదవలేకపోయాను. మళ్ళీ పెట్టండి.",
+"Up to {} answers for one question.": "ఒక ప్రశ్నకి {0} జవాబుల వరకే పెట్టొచ్చు.",
+"{}: choose one ({}).": "{0}: ఇందులో ఒకటే ఎంచుకోండి ({1}).",
+"Up to {} photos for one item. Take one away first.": "ఒక ఐటమ్‌కి {0} ఫోటోల వరకే. ముందు ఒకటి తీసేయండి.",
+"{}: the price must be between 0 and {}.": "{0}: ధర 0 నుంచి {1} లోపు ఉండాలి.",
+"{} is there twice.": "{0} రెండుసార్లు ఉంది.",
+"{}: the price must be a number.": "{0}: ధర అంకెల్లో చెప్పండి."
 }

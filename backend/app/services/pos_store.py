@@ -1261,6 +1261,7 @@ class PosStore:
             args: List[Any] = [business_id]
             if not include_inactive:
                 sql += " AND active = 1"
+            sql += " AND (sku IS NULL OR sku NOT LIKE 'ASKODOX-ADD-%')"  # "+ egg" of an item page is a line of a bill, no item (item_page.py)
             q = _clean(query, 60)
             if q:
                 number = q.lstrip("#").strip()

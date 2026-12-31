@@ -21,6 +21,9 @@ import '../../bargain/group_buy.dart';
 import 'marketplace_widgets.dart';
 import '../../change_money/change_money.dart';
 import '../../turn_view/turn_view.dart' show askodoxOpenTurn;
+import '../../item_page/item_math.dart';
+import '../../item_page/item_page.dart';
+import '../../item_page/liked_items.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/filled_address_ask.dart';
@@ -67,6 +70,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   bool _vegOnly = false;
   /// The menu group chosen on the chips ('' = all); search words look in every group.
   String _group = '';
+  static const _likedOnly = '♥';
   LatLng? _at;
   // The last delivery's place as this page filled it: other words, or a place far from it, take its parts away again.
   String _filledAddress = '';
@@ -213,10 +217,10 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     } catch (_) {}
   }
 
-  Future<void> _askPrice(String id, AskodoxJson item) async {
+  Future<void> _askPrice(String id, AskodoxJson item, {double? qty}) async {
     if (_shopId.isEmpty) return;
-    final deal = await askodoxAskPrice(context, ref,
-        businessId: _shopId, item: item, qty: (_qty[id] ?? 1) <= 0 ? 1 : (_qty[id] ?? 1), te: _te);
+    final have = qty ?? _qty[id] ?? 1;
+    final deal = await askodoxAskPrice(context, ref, businessId: _shopId, item: item, qty: have <= 0 ? 1 : have, te: _te);
     if (deal != null && mounted) {
       setState(() {
         _deal[id] = deal;
@@ -226,11 +230,147 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     }
   }
 
-  AskodoxJson? _item(String id) {
+  /// The menu's row of a line: a line is an item, or one way of it (`id~size.full,extra.egg`, item_math.dart).
+  AskodoxJson? _item(String key) {
+    final id = askodoxKeyItem(key);
     for (final m in _menu) {
       if ('${m['id']}' == id) return m;
     }
     return null;
+  }
+
+  AskodoxJson? _dealOf(String key) => _deal[askodoxKeyItem(key)];
+
+  /// The lines of one item, in the order they were chosen.
+  List<String> _waysOf(String id) => [for (final k in _qty.keys) if (askodoxKeyItem(k) == id) k];
+
+  int _linePaise(String key, double q) {
+    final item = _item(key);
+    return item == null ? 0 : askodoxLinePaise(item, askodoxKeyPicks(key), q, agreedPaise: askodoxDealPrice(_dealOf(key), q));
+  }
+
+  /// What was chosen for a line and its note, in words ("ఫుల్ ప్లేట్, ఎగ్ · తక్కువ కారం").
+  String _wayWords(String key) => [
+        askodoxPickedWords(_item(key), askodoxKeyPicks(key), Localizations.localeOf(context).languageCode),
+        _itemNote[key] ?? '',
+      ].where((t) => t.isNotEmpty).join(' · ');
+
+  /// THE ITEM'S OWN PAGE (owner 2026-12-31): big photo, choices, extras. [line] = the line to change; without it the one line
+  /// this item has, else a new one. A second way of the same item is a second line.
+  Future<void> _openItem(String id, {String? line, bool another = false}) async {
+    final item = _item(id);
+    if (item == null || item['available'] != true || item['ask_price'] == true) return;
+    final ways = _waysOf(id);
+    final key = line ?? (!another && ways.length == 1 ? ways.first : null);
+    final te = _te;
+    final liked = ref.read(askodoxLikedItemsProvider);
+    final mark = '$_shopId:$id';
+    final way = await AskodoxItemPage.open(
+        context,
+        AskodoxItemPage(
+          item: item,
+          photos: _photosOf(item),
+          pattern: '/order-desk',
+          shop: '${askodoxPosMap(_data?['business'])['name'] ?? ''}',
+          link: '${askodoxPosMap(_data?['business'])['link'] ?? ''}',
+          boxes: _boxes(te),
+          doors: _doors(id, item, te),
+          agreed: (q) => askodoxDealPrice(_deal[id], q),
+          liked: liked.contains(mark),
+          onLike: (on) => ref.read(askodoxLikedItemsProvider.notifier).set(mark, on),
+          start: key == null ? null : (picks: askodoxKeyPicks(key), qty: _qty[key] ?? 1, note: _itemNote[key] ?? ''),
+        ));
+    if (way == null || !mounted) return;
+    setState(() {
+      if (key != null) {
+        _qty.remove(key);
+        _itemNote.remove(key);
+      }
+      if (way.qty > 0) {
+        final to = askodoxItemKey(id, way.picks);
+        final sum = (_qty[to] ?? 0) + way.qty;
+        _qty[to] = sum > 50 ? 50 : sum;
+        if (way.note.isNotEmpty) _itemNote[to] = way.note;
+      }
+      _txn = askodoxNewTxnId();
+    });
+  }
+
+  List<String> _photosOf(AskodoxJson m) {
+    final first = _photoUrl(m);
+    final base = ref.read(appConfigProvider).apiBaseUrl;
+    return [
+      if (first.isNotEmpty) first,
+      if (_shopId.isNotEmpty)
+        for (final p in (m['photos'] as List?) ?? const [])
+          base == null ? '/api/pos/shops/$_shopId/photo/more/$p' : base.resolve('/api/pos/shops/$_shopId/photo/more/$p').toString(),
+    ];
+  }
+
+  /// When it comes, what the bringing costs, whose it is: each only when it is known.
+  List<AskodoxItemBox> _boxes(bool te) {
+    final brings = askodoxPosMap(_data?['brings']);
+    final way = _modes.contains('dine_in') ? '' : (_kind == 'delivery' || _modes.contains('delivery') ? 'delivery' : 'takeaway');
+    final comes = askodoxPosMap(brings[way]);
+    final minutes = askodoxPosInt(comes['minutes']);
+    final said = '${comes[te ? 'te' : 'en'] ?? ''}'.trim();
+    final fee = brings['fee_paise'];
+    return [
+      if (minutes > 0 || said.isNotEmpty)
+        (
+          icon: Icons.schedule_rounded,
+          label: way == 'delivery' ? askodoxWords(te, 'ఇంటికి', 'At your door') : askodoxWords(te, 'రెడీ', 'Ready'),
+          value: minutes > 0 ? (te ? '$minutes నిమిషాలు' : askodoxFill('{0} minutes', [minutes])) : said,
+        ),
+      if (way == 'delivery' && fee is num)
+        (
+          icon: Icons.delivery_dining_rounded,
+          label: askodoxWords(te, 'డెలివరీ', 'Delivery'),
+          value: fee > 0 ? askodoxStepPaise(fee.round()) : askodoxWords(te, 'ఉచితం', 'Free'),
+        ),
+      (
+        icon: Icons.storefront_rounded,
+        label: askodoxWords(te, 'షాపు', 'Shop'),
+        value: '${askodoxPosMap(_data?['business'])['name'] ?? ''}',
+      ),
+    ];
+  }
+
+  List<AskodoxItemDoor> _doors(String id, AskodoxJson m, bool te) {
+    final base = ref.read(appConfigProvider).apiBaseUrl;
+    final turn = '${m['turn'] ?? ''}', photo = _photoUrl(m);
+    return [
+      if (m['has_clip'] == true && base != null && _shopId.isNotEmpty)
+        AskodoxItemDoor('video', Icons.play_circle_outline_rounded, askodoxWords(te, 'వీడియో', 'Video'),
+            (c, _) async => askodoxOpenVideo(c, base.resolve('/api/pos/shops/$_shopId/clip/$id'), title: _itemName(m))),
+      if (turn.isNotEmpty)
+        AskodoxItemDoor('turn', Icons.view_in_ar_outlined, askodoxWords(te, 'తిప్పి చూడు', 'Turn and see'),
+            (c, _) async => askodoxOpenTurn(c, turn, _itemName(m))),
+      if (_tryOn.isNotEmpty && photo.startsWith('https://'))
+        AskodoxItemDoor(
+            'try',
+            Icons.checkroom_rounded,
+            _tryOn == 'in_home' ? askodoxWords(te, 'మా ఇంట్లో చూడు', 'See it at home') : askodoxWords(te, 'నాకు ఎలా ఉంటుంది', 'See it on me'),
+            (c, _) async => c.push(Uri(path: '/try-on', queryParameters: {'image': photo, 'name': _itemName(m), 'mode': _tryOn}).toString())),
+      AskodoxItemDoor('bargain', Icons.handshake_rounded, askodoxWords(te, 'ధర తగ్గిస్తారా?', 'A better price?'),
+          (_, qty) => _askPrice(id, m, qty: qty)),
+    ];
+  }
+
+  /// `+` on the row: one more of what is already chosen; an item that asks "which size?" opens its page the first time.
+  void _plus(String id) {
+    final ways = _waysOf(id);
+    if (AskodoxLook.fresh && ways.isEmpty && askodoxAsksOne(_item(id))) {
+      unawaited(_openItem(id));
+      return;
+    }
+    final item = _item(id);
+    _change(ways.isEmpty ? id : ways.last, item == null || ways.isEmpty ? 1 : askodoxQtyStep(item));
+  }
+
+  void _minus(String id) {
+    final ways = _waysOf(id), item = _item(id);
+    if (ways.isNotEmpty) _change(ways.last, item == null ? -1 : -askodoxQtyStep(item));
   }
 
   String _itemName(AskodoxJson item) =>
@@ -247,14 +387,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
 
   int get _total {
     var sum = 0;
-    _qty.forEach((id, q) {
-      final item = _item(id);
-      if (item != null) sum += ((askodoxDealPrice(_deal[id], q) ?? askodoxPosInt(item['price_paise'])) * q).round();
-    });
+    _qty.forEach((key, q) => sum += _linePaise(key, q));
     return sum;
   }
 
-  int get _count => _qty.values.fold<double>(0, (a, b) => a + b).round();
+  int get _count => _qty.entries.fold(0, (n, e) => n + askodoxLineCount(_item(e.key), e.value));
 
   void _change(String id, double by) {
     setState(() {
@@ -272,6 +409,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   bool _shows(AskodoxJson m) {
     if (_vegOnly && m['food_type'] != 'veg') return false;
     final q = _search.text.trim().toLowerCase();
+    if (q.isEmpty && _group == _likedOnly) return ref.read(askodoxLikedItemsProvider).contains('$_shopId:${m['id']}');
     if (q.isEmpty) return _group.isEmpty || '${m['menu_group'] ?? ''}'.trim() == _group;
     return '${m['name'] ?? ''}'.toLowerCase().contains(q) ||
         '${m['name_te'] ?? ''}'.contains(q) ||
@@ -281,7 +419,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
 
   List<AskodoxJson> _cartJson() => [
         for (final e in _qty.entries)
-          {'product_id': e.key, 'qty': e.value.round(), 'price_paise': askodoxPosInt(_item(e.key)?['price_paise'])}
+          {'product_id': askodoxKeyItem(e.key), 'qty': e.value < 1 ? 1 : e.value.round(), 'price_paise': askodoxPosInt(_item(e.key)?['price_paise'])}
       ];
 
   /// The receptionist: the same call as the old page. It fills the list; only "that's all" sends the order.
@@ -296,11 +434,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         _reply = '${out['reply'] ?? ''}';
         if (out['clear'] == true) _qty.clear();
         for (final id in (out['remove'] as List? ?? const [])) {
-          _qty.remove('$id');
+          _waysOf('$id').forEach(_qty.remove);
         }
         for (final line in askodoxPosList(out['add'])) {
           final id = '${line['product_id']}';
-          if (_item(id) != null) _qty[id] = (_qty[id] ?? 0) + askodoxPosInt(line['qty']).toDouble();
+          if (_item(id) == null) continue;
+          // "one more biryani": more of the way already chosen; a new one starts at its own price, its page tells the rest.
+          final ways = _waysOf(id);
+          final key = ways.isEmpty ? askodoxItemKey(id, AskodoxLook.fresh ? askodoxFirstPicks(_item(id)!) : const []) : ways.last;
+          _qty[key] = (_qty[key] ?? 0) + askodoxPosInt(line['qty']).toDouble();
         }
         final who = '${out['name'] ?? ''}';
         if (who.isNotEmpty && _name.text.trim().isEmpty) _name.text = who;
@@ -368,6 +510,12 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   Future<void> _toCart({String? only}) async {
     if (_shopId.isEmpty) return;
     final picks = {for (final e in _qty.entries) if (only == null || e.key == only) e.key: e.value};
+    // The cart of many shops knows an item's own price only: what was chosen for more money is ordered here.
+    if (picks.keys.any((k) => askodoxPickedAnswers(_item(k), askodoxKeyPicks(k)).any((a) => askodoxPosInt(a.$2['add_paise']) > 0))) {
+      askodoxPosSnack(context,
+          askodoxWords(_te, 'మీరు ఎంచుకున్న సైజు / ఎక్స్‌ట్రాలు ఇక్కడే ఆర్డర్ చేయాలి.', 'The size / extras you chose are ordered here.'));
+      return;
+    }
     if (only != null && (picks[only] ?? 0) <= 0) picks[only] = 1;
     if (picks.isEmpty) {
       askodoxPosSnack(context, askodoxBoth(_te, 'ముందు ఐటమ్స్ ఎంచుకోండి', 'Choose items first'));
@@ -375,7 +523,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     }
     try {
       for (final e in picks.entries) {
-        await _repo.cartSet(_shopId, e.key, e.value, note: _itemNote[e.key] ?? '');
+        await _repo.cartSet(_shopId, askodoxKeyItem(e.key), e.value, note: _wayWords(e.key));
       }
       if (mounted) unawaited(context.push('/cart'));
     } on AskodoxPosException catch (e) {
@@ -396,10 +544,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         'items': [
           for (final e in _qty.entries)
             {
-              'product_id': e.key,
+              'product_id': askodoxKeyItem(e.key),
               'qty': e.value,
+              if (askodoxKeyPicks(e.key).isNotEmpty) 'choices': askodoxKeyPicks(e.key),
               if ((_itemNote[e.key] ?? '').isNotEmpty) 'note': _itemNote[e.key],
-              if (askodoxDealPrice(_deal[e.key], e.value) != null) 'deal_id': _deal[e.key]!['id'],
+              if (askodoxDealPrice(_dealOf(e.key), e.value) != null) 'deal_id': _dealOf(e.key)!['id'],
             },
         ],
         'kind': _kind,
@@ -445,11 +594,9 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         if (!mounted) return;
         if (answer == 'yes') {
           setState(() {
-            if (short.left <= 0) {
-              _qty.remove(short.productId);
-            } else {
-              _qty[short.productId] = short.left;
-            }
+            final ways = _waysOf(short.productId);
+            ways.skip(short.left <= 0 ? 0 : 1).forEach(_qty.remove);
+            if (short.left > 0) _qty[ways.isEmpty ? short.productId : ways.first] = short.left;
             _txn = askodoxNewTxnId();
           });
           await _place();
@@ -462,7 +609,16 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         }
         return;
       }
-      if (e.code == 'address') {
+      if (e.code == 'choice') {
+        // The shop changed what one can choose: its page is read again, and a line that is no longer possible goes.
+        askodoxPosSnack(context, e.message(te));
+        await _load();
+        if (!mounted) return;
+        setState(() {
+          _qty.removeWhere((k, _) => askodoxPickedAnswers(_item(k), askodoxKeyPicks(k)).length != askodoxKeyPicks(k).length);
+          _step = 1;
+        });
+      } else if (e.code == 'address') {
         setState(() => _step = 2);
         askodoxPosSnack(context, askodoxWords(te, 'డెలివరీకి అడ్రస్ రాయండి (లేదా మ్యాప్‌లో పిన్ పెట్టండి).', 'Delivery needs an address (or a map pin).'));
       } else {
@@ -492,7 +648,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
           child: StatefulBuilder(
             builder: (ctx, setSheet) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_itemName(item), style: TextStyle(fontSize: 20, fontWeight: AskodoxLook.fresh ? FontWeight.w700 : FontWeight.w900)),
-              Text('${askodoxStepPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitWord('${item['unit'] ?? ''}', te)} · ×${(_qty[id] ?? 0).round()}',
+              Text('${askodoxStepPaise(askodoxPosInt(item['price_paise']))} / ${askodoxUnitWord('${item['unit'] ?? ''}', te)} · ×${askodoxHowMuch(_qty[id] ?? 0)}',
                   key: const Key('askodoxOrderDeskStepsSheetQty'), style: const TextStyle(fontSize: 15)),
               const SizedBox(height: 12),
               Row(children: [
@@ -525,15 +681,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 ),
               ]),
               const SizedBox(height: 8),
-              if (askodoxDealPrice(_deal[id], _qty[id] ?? 0) != null)
-                Text('🤝 ${askodoxWords(te, 'ఒప్పుకున్న ధర', 'Agreed price')} ${askodoxStepPaise(askodoxDealPrice(_deal[id], _qty[id] ?? 0)!)}',
+              if (askodoxDealPrice(_dealOf(id), _qty[id] ?? 0) != null)
+                Text('🤝 ${askodoxWords(te, 'ఒప్పుకున్న ధర', 'Agreed price')} ${askodoxStepPaise(askodoxDealPrice(_dealOf(id), _qty[id] ?? 0)!)}',
                     style: const TextStyle(fontWeight: FontWeight.w800))
               else
                 TextButton.icon(
                   key: Key('askodoxOrderDeskStepsBargain-$id'),
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _askPrice(id, item);
+                    _askPrice(askodoxKeyItem(id), item, qty: _qty[id]);
                   },
                   icon: const Icon(Icons.handshake_rounded),
                   label: Text(askodoxWords(te, 'ధర తగ్గించగలరా? అడుగు', 'Ask for a better price')),
@@ -639,7 +795,10 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     setState(() {
       for (final l in last) {
         final id = '${l['product_id']}';
-        if (_item(id) != null) _qty[id] = (l['qty'] as num).toDouble();
+        final item = _item(id);
+        if (item == null) continue;
+        _waysOf(id).forEach(_qty.remove);
+        _qty[askodoxItemKey(id, AskodoxLook.fresh ? askodoxFirstPicks(item) : const [])] = (l['qty'] as num).toDouble();
       }
       _txn = askodoxNewTxnId();
     });
@@ -677,13 +836,15 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
   /// has its own word (nobody finds "press and hold").
   Widget _calmRow(AskodoxJson m, bool te) {
     final id = '${m['id']}';
-    final q = (_qty[id] ?? 0).round();
+    final ways = _waysOf(id);
+    final q = ways.fold<double>(0, (sum, k) => sum + _qty[k]!);
     final available = m['available'] == true;
     final ask = m['ask_price'] == true;
+    final liked = ref.watch(askodoxLikedItemsProvider).contains('$_shopId:$id');
     final mark = '${m['food_type'] ?? ''}';
     final photo = _photoUrl(m);
     final icon = Text(askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}'), style: const TextStyle(fontSize: 26));
-    final said = _itemNote[id] ?? '';
+    final said = ways.map(_wayWords).where((w) => w.isNotEmpty).join(' | ');
     void askShop() => askodoxPosSnack(
         context, askodoxWords(te, 'ఈ ఐటమ్ ధర షాప్‌ని అడగండి (కాల్ / చాట్).', 'Ask the shop for this item\'s price (call / chat).'));
     final under = !available
@@ -695,29 +856,30 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 if (mark.isNotEmpty) mark == 'veg' ? askodoxWords(te, 'వెజ్', 'veg') : askodoxWords(te, 'నాన్-వెజ్', 'non-veg'),
                 if (m['today_only'] == true) askodoxWords(te, 'ఈ రోజు మాత్రమే', 'today only'),
               ].join(' · ') + _stars(m['rating']);
-    final extra = ask ? _clipButton(m, te) : _tryButton(m, te), turn = _turnButton(m, te);
+    // An item with its page keeps these there; only one without a price has them here.
+    final extra = ask ? _clipButton(m, te) : null, turn = ask ? _turnButton(m, te) : null;
     return AskodoxStepCard(
       key: Key('askodoxOrderDeskStepsItem-$id'),
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
       strong: q > 0,
-      onTap: !available ? null : (ask ? askShop : () => _change(id, 1)),
+      onTap: !available ? null : (ask ? askShop : () => unawaited(_openItem(id))),
       child: Opacity(
         opacity: available ? 1 : 0.55,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             SizedBox(
-              width: 52,
-              height: 52,
+              width: 72,
+              height: 72,
               child: photo.isEmpty
                   ? Center(child: icon)
                   : ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: AskodoxNetPicture(photo, width: 52, height: 52, fallback: Center(child: icon), waiting: Center(child: icon))),
+                      borderRadius: BorderRadius.circular(16),
+                      child: AskodoxNetPicture(photo, width: 72, height: 72, fallback: Center(child: icon), waiting: Center(child: icon))),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
+                Text('${liked ? '♥ ' : ''}${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 17, height: 1.45, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
@@ -727,29 +889,37 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             if (available && !ask) ...[
               const SizedBox(width: 6),
               AskodoxStepCount(
-                count: q > 0 ? '$q' : '',
+                count: q > 0 ? askodoxHowMuch(q) : '',
                 lessKey: Key('askodoxOrderDeskStepsMinus-$id'),
                 moreKey: Key('askodoxOrderDeskStepsPlus-$id'),
-                onLess: () => _change(id, -1),
-                onMore: () => _change(id, 1),
+                onLess: () => _minus(id),
+                onMore: () => _plus(id),
               ),
             ],
           ]),
           if (turn != null || extra != null || (q > 0 && !ask))
             Padding(
-                padding: const EdgeInsetsDirectional.only(start: 56),
+                padding: const EdgeInsetsDirectional.only(start: 76),
                 child: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
               if (turn != null) turn,
               if (extra != null) extra,
-              if (q > 0 && !ask)
+              if (q > 0 && !ask && ways.length == 1)
                 TextButton(
                   style: TextButton.styleFrom(
                       minimumSize: const Size(48, 44),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                   key: Key('askodoxOrderDeskStepsNote-$id'),
-                  onPressed: () => _itemSheet(id),
+                  onPressed: () => _itemSheet(ways.first),
                   child: Text(said.isEmpty ? askodoxWords(te, 'నోట్, బేరం, కార్ట్', 'Note, bargain, cart') : '✏️ $said'),
+                ),
+              if (ways.length > 1) Text(said, style: TextStyle(fontSize: 15, height: 1.35, color: AskodoxLook.muted)),
+              if (q > 0 && !ask && askodoxItemGroups(m).isNotEmpty)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
+                  key: Key('askodoxOrderDeskStepsAnother-$id'),
+                  onPressed: () => unawaited(_openItem(id, another: true)),
+                  child: Text(askodoxWords(te, 'ఇంకో రకంగా కూడా', 'One more, another way')),
                 ),
             ])),
         ]),
@@ -835,12 +1005,14 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
     final usualName = AskodoxLook.fresh && usualItem != null ? _itemName(usualItem) : usual; // the menu's own words
     final rating = biz['rating'] is Map ? biz['rating'] as Map : const {};
     final named = [for (final g in groups) if (g.isNotEmpty) g];
+    final liked = ref.watch(askodoxLikedItemsProvider);
+    final likes = AskodoxLook.fresh && _menu.any((m) => liked.contains('$_shopId:${m['id']}'));
     return [
       if (visits > 1 || usual.isNotEmpty)
         InkWell(
           key: const Key('askodoxOrderWelcome'),
           borderRadius: BorderRadius.circular(12),
-          onTap: usualItem == null ? null : () => _change('${usualItem['id']}', 1),
+          onTap: usualItem == null ? null : () => _plus('${usualItem['id']}'),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
             child: Text(
@@ -871,18 +1043,18 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             ]),
           ),
         ),
-      if (named.length > 1)
+      if (named.length > 1 || likes)
         SingleChildScrollView(
           key: const Key('askodoxOrderMenuTabs'),
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.only(top: 6),
           child: Row(children: [
-            for (final g in ['', ...named])
+            for (final g in ['', if (likes) _likedOnly, ...named])
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: ChoiceChip(
                   key: Key('askodoxOrderDeskStepsGroup-${g.isEmpty ? 'all' : g}'),
-                  label: Text(g.isEmpty ? (askodoxWords(te, 'అన్నీ', 'All')) : g),
+                  label: Text(g.isEmpty ? (askodoxWords(te, 'అన్నీ', 'All')) : (g == _likedOnly ? askodoxWords(te, '♥ నచ్చినవి', '♥ Liked') : g)),
                   selected: _group == g,
                   onSelected: (_) => setState(() => _group = g),
                 ),
@@ -1003,11 +1175,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
             key: Key('askodoxOrderDeskStepsLine-${e.key}'),
             photoUrl: _photoUrl(_item(e.key)!),
             action: _tryButton(_item(e.key)!, te),
-            name: '${_itemName(_item(e.key)!)} ×${e.value.round()}',
-            sub: (_itemNote[e.key] ?? '').isEmpty ? (askodoxWords(te, 'నొక్కితే: తగ్గించు / పెంచు / నోట్', 'Tap: less / more / note')) : '✏️ ${_itemNote[e.key]}',
-            amount: askodoxStepPaise((askodoxPosInt(_item(e.key)!['price_paise']) * e.value).round()),
+            name: '${_itemName(_item(e.key)!)} ×${askodoxHowMuch(e.value)}',
+            sub: _wayWords(e.key).isEmpty ? (askodoxWords(te, 'నొక్కితే: తగ్గించు / పెంచు / నోట్', 'Tap: less / more / note')) : '✏️ ${_wayWords(e.key)}',
+            amount: askodoxStepPaise(_linePaise(e.key, e.value)),
             amountColor: askodoxStepInk,
-            onTap: () => _itemSheet(e.key),
+            onTap: () => AskodoxLook.fresh ? unawaited(_openItem(askodoxKeyItem(e.key), line: e.key)) : _itemSheet(e.key),
           ),
       if (_kind == 'delivery') ...[
         AskodoxStepPersonRow(

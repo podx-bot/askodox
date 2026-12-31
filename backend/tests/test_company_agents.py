@@ -299,7 +299,7 @@ def test_pages_exist_and_a_deleted_account_takes_its_rows(box):
     source = open(cf.__file__, encoding="utf-8").read()
     used = set(re.findall(r'\),?\)?, "([a-z]+)"(?:\)|, (?:r\[|n\.))', source))
     assert len(used) > 6 and used <= views, used - views
-    assert [r["key"] for r in ca.ROLES] and set(cf.READS) == set(ca.BY_KEY) and ca.ROLES[-1]["key"] == "ceo"
+    assert [r["key"] for r in ca.ROLES] and {*cf.READS, *cf.TEAM} == set(ca.BY_KEY) and ca.ROLES[-1]["key"] == "ceo"
     sid = shop(db)
     ca.photo_yes(db, sid, "p1", "app-phone-9876500001")
     ca.run(container, now=TUESDAY, writer=Model())
@@ -344,7 +344,8 @@ def test_the_ceo_is_asked_again_when_the_others_did_not_come(box, monkeypatch):
     now = datetime(2026, 12, 28, 9, 0, tzinfo=cf.IST)
     db = container.settings.database_path
     assert ca.run(container, now=now, writer=lambda _p, _t: "", asked=True)["states"] == {
-        "cfo": "nothing", "sellers": "nothing", "marketing": "nothing", "audit": "nothing", "care": "no_answer", "ceo": "no_answer"}
+        "cfo": "nothing", "sellers": "nothing", "marketing": "nothing", "audit": "nothing", "care": "no_answer", "ceo": "no_answer",
+        "pm": "nothing", "designer": "nothing", "developer": "nothing", "tester": "nothing"}
     assert ca.missing(db, "2026-12-28") == ["care", "ceo"]
     again = ca.run(container, now=now, writer=lambda _p, _t: json.dumps({"lines": ["ఆగి ఉన్నవి 4"]}), asked=True)
     assert again["states"]["care"] == again["states"]["ceo"] == "ok"

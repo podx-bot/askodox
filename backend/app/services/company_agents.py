@@ -28,6 +28,8 @@ THE ANSWER OF ``latest(db)`` = GET /admin/cc/company-agents (the today page draw
   ``names=True`` puts the shop's name where it says "ఒక షాపు": only for staff who may see names (users:view).
 POST /admin/cc/company-agents/proposals/{id} {"answer": yes | change | no, "words"} -> {"proposal", "open": {"view", "text"}}
 PUT  /admin/cc/company-agents/settings {"on", "rupees_a_night"}
+GET  /admin/cc/company-agents/work -> what the owner said yes to and is to be made (``work_list``): Claude reads it at the start of a session;
+PUT  /admin/cc/company-agents/work/{id} {"note"} = done.
 """
 from __future__ import annotations
 
@@ -57,7 +59,8 @@ MAX_TOKENS = {"report": 1400, "week": 3000, "change": 900}
 LINK = "askodox.com"
 BASIS = "AI ఖర్చు అంచనా: provider చెప్పిన వాడకం x మన ధరల పట్టిక"
 
-KINDS = {"post": "పోస్ట్", "call_shop": "షాపుకి ఫోన్", "fix": "సరిచేయాలి", "price": "ధర / ఖర్చు", "offer": "ఆఫర్"}
+KINDS = {"post": "పోస్ట్", "call_shop": "షాపుకి ఫోన్", "fix": "సరిచేయాలి", "price": "ధర / ఖర్చు", "offer": "ఆఫర్", "build": "కొత్తది కట్టాలి"}
+WORK = ("fix", "build")  # what a developer does after the owner's yes
 # key, name, what it does (shown), what it is asked, which proposals it may make. The CEO is last: it reads the others.
 ROLES: Tuple[Dict[str, Any], ...] = (
     {"key": "cfo", "name": "CFO", "does": "డబ్బు, AI ఖర్చు, ఒక ఆర్డర్ ఖర్చు, ప్లాన్‌లు, బిల్లులు", "kinds": ("price", "fix", "offer"),
@@ -72,7 +75,18 @@ ROLES: Tuple[Dict[str, Any], ...] = (
      "ask": "You find what broke for people and what to repair first. The text = the repair written as a clear task."},
     {"key": "care", "name": "కస్టమర్ కేర్", "does": "ఆగి ఉన్న సమస్యలు, చూడని ఆర్డర్లు", "kinds": ("fix", "call_shop"),
      "ask": "You watch what waits longer than promised and who should be spoken to first."},
-    {"key": "ceo", "name": "CEO", "does": "ఈ రోజు మూడు పనులు, ఒక నిర్ణయం", "kinds": ("fix", "call_shop", "price", "offer"),
+    # The four who make the app (owner 2026-12-31: "build the ones we do not have"); company_team_facts.py.
+    {"key": "pm", "name": "ప్రొడక్ట్ మేనేజర్", "does": "జనం అడిగిన కొత్తవి, ఏది ఇప్పుడు, ఏది తర్వాత", "kinds": ("build",),
+     "ask": "You decide what is built next: of what people asked for, which ONE helps the most people soonest, and which can wait. The text = the"
+            " thing to build written as a clear task: who needs it, what they do today without it, what the page must do."},
+    {"key": "designer", "name": "డిజైనర్", "does": "పేజీలు ఎలా కనిపిస్తున్నాయి, బటన్‌లు, ఫోటోలు", "kinds": ("fix", "offer"),
+     "ask": "You look after how the pages look on a phone: buttons big enough for a thumb, letters easy to read, a photo on every item. Say what to"
+            " put right first. The text = the change written as a clear task."},
+    {"key": "developer", "name": "డెవలపర్", "does": "మీరు అవును అన్న పనులు, ఏది ముందు, ఏది పూర్తయింది", "kinds": ("fix",),
+     "ask": "You keep the list of agreed work: what is still open, what is oldest, which to finish first. The text = the order of the work."},
+    {"key": "tester", "name": "టెస్టర్", "does": "ప్రతి రాత్రి పరీక్షలు, పాడైన పేజీలు", "kinds": ("fix",),
+     "ask": "You check the app every night: which check did not pass, which page looks broken. The text = the fault written as a clear task."},
+    {"key": "ceo", "name": "CEO", "does": "ఈ రోజు మూడు పనులు, ఒక నిర్ణయం", "kinds": ("fix", "call_shop", "price", "offer", "build"),
      "ask": "You read the reports of the others. Say the three things that matter most today, the most important first, and at most ONE decision."},
 )
 BY_KEY = {r["key"]: r for r in ROLES}
@@ -470,8 +484,8 @@ def run_asked(container: Any, *, now: Optional[datetime] = None, writer: Optiona
         return {"done": True}
     if not claim_asked(db, now, me):
         return {"making": True}
-    threading.Thread(target=run, args=(container,), kwargs={"now": now, "writer": writer, "model": model, "asked": True, "me": me},
-                     name="company-agents-asked", daemon=True).start()
+    threading.Thread(target=run, args=(container,),
+                     kwargs={"now": now, "writer": writer, "model": model, "asked": True, "me": me}, name="company-agents-asked", daemon=True).start()
     return {"started": True}
 
 
@@ -625,7 +639,7 @@ def latest(db: str, *, names: bool = False, now: Optional[datetime] = None) -> D
             (monday.isoformat(), (monday + timedelta(days=6)).isoformat()))]
         proposals = [_proposal(r, fill, photos) for r in rows]
         agreed = [_proposal(r, fill, photos) for r in conn.execute(
-            "SELECT * FROM company_proposals WHERE day = '' AND state = 'yes' AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
+            "SELECT * FROM company_proposals WHERE day = '' AND state IN ('yes', 'done') AND answered_at >= ? ORDER BY answered_at DESC LIMIT 40",
             ((now.astimezone(timezone.utc) - timedelta(days=AGREED_DAYS)).isoformat(),))]
     return {"on": bool(platform_settings.get("company.on")), "rupees_a_night": platform_settings.get("company.rupees_a_night"),
             "night": night["night"] if night else "", "spent_paise": round(spent or 0, 1), "basis": BASIS,
@@ -633,6 +647,27 @@ def latest(db: str, *, names: bool = False, now: Optional[datetime] = None) -> D
             "roles": [{k: r[k] for k in ("key", "name", "does")} for r in ROLES], "reports": reports, "proposals": proposals, "agreed": agreed,
             "week": {"from": monday.isoformat(), "to": (monday + timedelta(days=6)).isoformat(), "posts": posts},
             "today": [p for p in posts if p["day"] == today.isoformat()]}
+
+
+def work_list(db: str) -> Dict[str, Any]:
+    """What is to be made, the oldest yes first: the agreed proposals of the kinds a developer does, and the chat answers that need a change
+    in the app. No shop's name is in it (the reader's key may not see names)."""
+    from app.services import answer_checker
+
+    with closing(_connect(db)) as conn:
+        fill, photos = _names(conn, False), _photo_ok(conn)
+        some = lambda state, order: [dict(_proposal(r, fill, photos), note=r["words"] if state == "done" else "") for r in conn.execute(  # noqa: E731
+            f"SELECT * FROM company_proposals WHERE day = '' AND state = ? AND kind IN {WORK} ORDER BY answered_at {order} LIMIT 60", (state,))]
+        return {"open": some("yes", "ASC"), "done": some("done", "DESC")[:20], "answers": answer_checker.latest(db)["to_fix"]}
+
+
+def finish(db: str, proposal_id: str, note: str = "", *, now: Optional[datetime] = None) -> Dict[str, Any]:
+    at = (now or _now()).astimezone(timezone.utc).isoformat()
+    with closing(_connect(db)) as conn:
+        if not conn.execute(f"UPDATE company_proposals SET state = 'done', words = ?, answered_at = ? WHERE id = ? AND state = 'yes' AND kind IN {WORK}",
+                            (mask_sensitive(" ".join(str(note or "").split()))[:200], at, proposal_id)).rowcount:
+            raise CompanyError(409, "ఇది మీరు అవును అన్న పనుల్లో లేదు.")
+    return {"id": proposal_id, "state": "done"}
 
 
 def _one(db: str, proposal_id: str, names: bool) -> Dict[str, Any]:

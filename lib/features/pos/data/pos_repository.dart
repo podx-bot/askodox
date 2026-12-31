@@ -1774,6 +1774,20 @@ class AskodoxPosRepository {
   Future<AskodoxJson> setPhoto(String id, String productId, String base64Image) =>
       _send('PUT', '${_b(id)}/products/$productId/photo', body: {'image_base64': base64Image});
 
+  // The item's own page (owner 2026-12-31): what a buyer chooses there, two lines about it, up to 5 photos.
+  Future<AskodoxJson> itemPage(String id, String productId) => _send('GET', '${_b(id)}/products/$productId/page');
+  Future<AskodoxJson> itemPageSave(String id, String productId, {required List<AskodoxJson> choices, required String about}) =>
+      _send('PUT', '${_b(id)}/products/$productId/page', body: {'choices': choices, 'about': about});
+  Future<AskodoxJson> itemPhotoAdd(String id, String productId, String base64Image) =>
+      _send('POST', '${_b(id)}/products/$productId/photos', body: {'image_base64': base64Image});
+  Future<AskodoxJson> itemPhotoDrop(String id, String productId, String photoId) =>
+      _send('DELETE', '${_b(id)}/products/$productId/photos/$photoId');
+
+  /// The same photo in good light: `{image_base64, how: ai | light}`. Nothing is kept until the owner says yes.
+  Future<AskodoxJson> photoNeat(String id, String productId, String base64Image, {String wish = ''}) =>
+      _send('POST', '${_b(id)}/products/$productId/photo/neat',
+          body: {'image_base64': base64Image, if (wish.isNotEmpty) 'wish': wish}, timeout: const Duration(seconds: 150));
+
   // Where items are offered: pos / online / both (shop default + per item; null = follow the shop).
   Future<AskodoxJson> onlineStatus(String id) => _send('GET', '${_b(id)}/online');
   Future<AskodoxJson> setOnlineDefault(String id, String channel) =>

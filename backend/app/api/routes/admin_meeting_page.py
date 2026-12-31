@@ -419,7 +419,7 @@ function mtDecide(){const el=mtq("#mt_decide"),d=MT.decision,x=MT.shown||{};if(!
    '<div class="mtcard"><h3 style="font-size:17px">మీరు అవును అన్నవి</h3>'+(MT.agreed?mtYeses(MT.agreed):'<div class="muted">ఒక నెల పాటు ఇక్కడ ఉంటాయి. మీరు చెప్పకుండా ఏదీ జరగదు.</div><button type="button" id="mt_yes" style="width:100%;margin-top:10px" onclick="mtAgreed()">అవి చూడండి</button>')+'</div>'}
 /* what he agreed to in the last thirty days, with the words that were made ready */
 function mtYeses(all){return all.err?'<div class="muted">'+esc(all.err)+'</div>':all.length?all.map((p,i)=>'<div class="mtw" style="background:none;color:inherit;padding:8px 0;border-top:1px solid #dfe7e7"><b>'+
-  esc(p.what)+'</b>'+(p.text&&p.text!==p.what?'<div class="mtready">'+esc(p.text)+'</div>':'')+(p.view?
+  esc(p.what)+'</b>'+(p.state==="done"?' <span class="muted">✓ పూర్తయింది</span>':'')+(p.text&&p.text!==p.what?'<div class="mtready">'+esc(p.text)+'</div>':'')+(p.view?
   '<button type="button" style="margin-top:6px" onclick="go(MT.agreed['+i+'].view)">దాని పేజీ తెరవండి</button>':'')+'</div>').join(""):
   '<div class="muted">ఇంకా ఏదానికీ అవును చెప్పలేదు.</div>'}
 async function mtAgreed(){const b=mtq("#mt_yes");if(b)b.disabled=true;try{MT.agreed=(await call("company-agents")).agreed||[]}catch(e){MT.agreed={err:mtWhy(e)}}

@@ -71,6 +71,8 @@ class LineIn(BaseModel):
     product_id: str = Field(max_length=60)
     qty: float = Field(default=1, gt=0, le=50)
     note: str = Field(default="", max_length=120)
+    choices: List[str] = Field(default_factory=list, max_length=32)  # answers of the item's page: "size.full" (item_page.py)
+    deal_id: str = Field(default="", max_length=40)  # a price agreed with the shop (pos_bargain.py)
 
 
 class OrderIn(BaseModel):
@@ -1714,6 +1716,13 @@ def shop_photo(business_id: str, kind: str, photo_id: str, request: Request, w: 
         image, mime = small_picture.tile(out["image"], w)
         return Response(image, media_type=mime if w else out["mime"], headers={"Cache-Control": "public, max-age=3600"})
     store = _store(request)
+    if kind == "more":  # the 2nd to 5th photo of an item (item_page.py)
+        from app.services import item_page
+
+        _desk(request)
+        kept, its_mime = _call(item_page.photo, store, business_id, photo_id)
+        image, mime = small_picture.tile(kept, w)
+        return Response(image, media_type=mime if w else its_mime, headers={"Cache-Control": "public, max-age=86400"})
     with store._connect() as conn:
         row = conn.execute("SELECT image, mime FROM pos_product_photos WHERE business_id = ? AND product_id = ?",
                            (business_id, photo_id)).fetchone()

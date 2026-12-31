@@ -30,6 +30,7 @@ class AskodoxSideChips extends StatefulWidget {
     this.dot = false,
     this.more = const [],
     this.slim = false,
+    this.onMic,
   });
 
   final List<AskodoxSideChip> chips;
@@ -56,7 +57,10 @@ class AskodoxSideChips extends StatefulWidget {
   /// Over a full page (owner 2026-12-30: "the same chips inside the big pages"): the tab stays in the page's margin.
   final bool slim;
 
-  static const double tabHeight = 72, _gap = 10;
+  /// A small mic in the same tab (owner 2026-12-31): on a page whose bottom belongs to its own button.
+  final VoidCallback? onMic;
+
+  static const double tabHeight = 72, micHeight = 56, _gap = 10;
 
   @override
   State<AskodoxSideChips> createState() => _AskodoxSideChipsState();
@@ -161,20 +165,21 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
                 ),
               ),
             Semantics(
-              button: true,
-              label: shown
+              button: widget.onMic == null,
+              excludeSemantics: widget.onMic == null,
+              label: widget.onMic != null ? null : shown
                   ? askodoxWords(te, 'చిప్స్ దాచు', 'Hide the choices')
                   : askodoxWords(te, 'ఏం అడగొచ్చో చూపించు', 'Show what I can ask'),
-              excludeSemantics: true,
               child: Material(
                 color: AskodoxLook.accent,
                 borderRadius: const BorderRadius.horizontal(left: Radius.circular(18)),
                 clipBehavior: Clip.antiAlias,
-                child: InkWell(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  if (widget.onMic == null || widget.chips.isNotEmpty) InkWell(
                   key: const Key('askodoxSideTab'),
                   onTap: _tab,
                   child: SizedBox(
-                    width: widget.slim ? 34 : 48,
+                    width: widget.onMic != null ? 48 : (widget.slim ? 34 : 48),
                     height: AskodoxSideChips.tabHeight,
                     child: Stack(alignment: Alignment.center, children: [
                       // One arrow, turned: a patch cannot bring a new icon.
@@ -193,7 +198,22 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
                         ),
                     ]),
                   ),
-                ),
+                  ),
+                  if (widget.onMic != null)
+                    Semantics(
+                      button: true,
+                      label: askodoxWords(te, 'మైక్: అడగండి లేదా చెప్పండి', 'Mic: ask or say it'),
+                      excludeSemantics: true,
+                      child: InkWell(
+                        key: const Key('askodoxSideMic'),
+                        onTap: widget.onMic,
+                        child: const SizedBox(
+                            width: 48,
+                            height: AskodoxSideChips.micHeight,
+                            child: Icon(Icons.mic_rounded, size: 26, color: AskodoxLook.onAccent)),
+                      ),
+                    ),
+                ]),
               ),
             ),
           ]),

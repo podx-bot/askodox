@@ -185,6 +185,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       AskodoxPageFeedback.instance.addListener(_jobDone);
       AskodoxPageFeedback.instance.explainAsked.addListener(_explainAsked);
       AskodoxEyeBarAway.now.addListener(_redraw);
+      AskodoxSideMic.now.addListener(_redraw);
     }
   }
 
@@ -212,6 +213,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       AskodoxPageFeedback.instance.removeListener(_jobDone);
       AskodoxPageFeedback.instance.explainAsked.removeListener(_explainAsked);
       AskodoxEyeBarAway.now.removeListener(_redraw);
+      AskodoxSideMic.now.removeListener(_redraw);
+      if (_sideOpen) AskodoxSideMic.done = null;
     }
     _feedbackTimer?.cancel();
     _typingStops();
@@ -1264,7 +1267,8 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final lang = _lang();
     final te = lang == 'te';
     _say(te ? 'ఆలోచిస్తున్నా…' : askodoxWordsFor('Thinking…'), always: true, speak: false);
-    final got = answering || chip ? null : await _fillBoxes(question);
+    // A page with the side mic has one box, a note to the shop: words said there are asked, never put into it by a guess.
+    final got = answering || chip || AskodoxSideMic.now.value.contains(pattern) ? null : await _fillBoxes(question);
     if (!mounted) return;
     if (got != null && got.done.isNotEmpty) {
       _barTalk.clear(); // a later yes is about these boxes, not about something asked before them
@@ -1287,7 +1291,12 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       }
     }
     final help = askodoxEyeHelpFor(pattern);
-    if (askodoxPageBrainOn && await _fromBrain(question, lang, help?.title(te) ?? '', help?.steps(te) ?? const [], shop, stay: chip)) return;
+    final front = AskodoxSideMic.now.value.contains(pattern) ? AskodoxSideMic.about : const <String>[];
+    if (askodoxPageBrainOn &&
+        await _fromBrain(question, lang, help?.title(te) ?? '', front.isNotEmpty ? front : (help?.steps(te) ?? const []), shop,
+            stay: chip || front.isNotEmpty)) {
+      return;
+    }
     if (!mounted) return;
     _barTalk.clear();
     if (askodoxPageBrainOn && asked.elapsed > const Duration(seconds: 15)) {
@@ -1724,12 +1733,34 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     }
   }
 
+  /// The bar that waits behind the side mic is out now (AskodoxSideMic).
+  bool _sideOpen = false;
+
+  void _openSide() {
+    askodoxHushGuide();
+    AskodoxSideMic.listen = true;
+    AskodoxSideMic.done = _closeSide;
+    setState(() => _sideOpen = true);
+  }
+
+  void _closeSide() {
+    AskodoxSideMic.done = null;
+    AskodoxSideMic.listen = false;
+    if (mounted && _sideOpen) setState(() => _sideOpen = false);
+  }
+
   Widget _barLayout(BuildContext context, String pattern, String path, bool guiding) {
     final mq = MediaQuery.of(context);
     final keyboard = mq.viewInsets.bottom;
     final typingHere = _barFocus.hasFocus;
-    final show = !AskodoxEyeBarAway.now.value.contains(pattern) &&
+    final here = !AskodoxEyeBarAway.now.value.contains(pattern) &&
         askodoxEyeBarShownOn(pattern, path, pageTyping: keyboard > 0 && !typingHere, guiding: guiding);
+    final side = AskodoxLook.fresh && AskodoxSideMic.now.value.contains(pattern);
+    if (!side && _sideOpen) {
+      _sideOpen = false; // the page is gone: the bar is the bar again
+      AskodoxSideMic.done = null;
+    }
+    final show = here && (!side || _sideOpen);
     if (pattern != _lastPattern) {
       _lastPattern = pattern;
       if (show || askodoxEyeBarHiddenOn.contains(pattern)) _pageOpened(pattern);
@@ -1737,11 +1768,15 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
     final lift = show && typingHere ? keyboard : 0.0;
     final te = _lang() == 'te';
     // The small jobs of the page, at the gold tab on its side.
-    final fits = show && askodoxPageSaysOn && AskodoxLook.fresh && askodoxPageSaysFits(pattern, path, mq.size.height);
-    final have = fits ? ref.watch(askodoxPageSaysHaveProvider(askodoxShopOfPath(path))).valueOrNull : null;
-    final says = fits && keyboard == 0
-        ? askodoxPageChips(pattern, path, te: te, have: have)
-        : const <AskodoxPageChip>[];
+    final fits = here && AskodoxLook.fresh && (side || (askodoxPageSaysOn && askodoxPageSaysFits(pattern, path, mq.size.height)));
+    final have = fits && !side ? ref.watch(askodoxPageSaysHaveProvider(askodoxShopOfPath(path))).valueOrNull : null;
+    final says = !fits || keyboard > 0
+        ? const <AskodoxPageChip>[]
+        : side
+            ? [for (final a in AskodoxSideMic.asks) AskodoxAskChip(a)]
+            : askodoxPageChips(pattern, path, te: te, have: have);
+    // Without the bar the page's own button stands at the foot: the line and the tab keep above it.
+    final foot = side && !show && keyboard == 0 ? mq.padding.bottom + askodoxSidePageFoot : 0.0;
     // The answer's own choices stand at the side too, never in its box (while typing they stay in the box).
     final atSide = fits && keyboard == 0 && _barAsks && _eyeLine != null && _eyeChips.isNotEmpty && _eyeChip != null;
     if (fits) WidgetsBinding.instance.addPostFrameCallback((_) => _measureLine());
@@ -1767,7 +1802,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
       onFirst: pageFirst,
       lift: lift,
       bottomSafe: mq.padding.bottom,
-      lineBottom: (show ? reserved : keyboard) + 8,
+      lineBottom: (show ? reserved : keyboard) + foot + 8,
       line: _eyeLine,
       lineBox: _lineBox,
       action: _eyeAction,
@@ -1819,20 +1854,21 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
           SizedBox(height: reserved),
         ]),
         Positioned.fill(child: Overlay(clipBehavior: Clip.none, initialEntries: _barEntries)),
-        if ((says.isNotEmpty || atSide) && !_open && _walk == null && _mistake == null)
+        if ((says.isNotEmpty || atSide || (side && fits && keyboard == 0)) && !_open && _walk == null && _mistake == null)
           Positioned(
             key: const ValueKey('askodoxPageSaysSlot'),
             left: 0,
             right: 0,
             top: mq.padding.top + 56,
             // Above the page's own button at its foot, or above the answer box.
-            bottom: reserved + (_eyeLine != null ? _lineTall + 8 : 76),
+            bottom: reserved + foot + (_eyeLine != null ? _lineTall + 8 : (side && !show ? 0 : 76)),
             child: AskodoxPageSaysRow(
               chips: says,
               te: te,
               away: _saysAway,
               foot: _saysFoot,
-              token: atSide ? 'answer-$_eyeLine' : path,
+              onMic: side && !_sideOpen ? _openSide : null,
+              token: atSide ? 'answer-$_eyeLine' : (side ? 'item-${AskodoxSideMic.about.firstOrNull}' : path),
               answers: atSide ? _eyeChips : const [],
               onAnswer: (word) {
                 askodoxHushGuide();
