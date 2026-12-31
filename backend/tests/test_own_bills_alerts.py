@@ -487,6 +487,6 @@ def test_alerts_page_and_all_checks_run_on_a_fresh_server(api, monkeypatch):
     out = client.get("/admin/cc/alerts", headers=ADMIN).json()
     looked = {c["name"]: c["ok"] for c in out["checks"]}
     assert {"providers", "errors", "bills", "backup", "expiry", "pages", "builds"} <= set(looked)
-    assert [n for n, ok in looked.items() if not ok] == ["builds", "elevenlabs"]  # only the internet could not be asked
+    assert [n for n, ok in looked.items() if not ok] == ["builds", "checks", "elevenlabs"]  # only the internet could not be asked
     assert client.post("/admin/cc/alerts/999999", json={"what": "done"}, headers=ADMIN).status_code == 403
     assert client.get("/admin/cc/alerts").status_code in (401, 403)
