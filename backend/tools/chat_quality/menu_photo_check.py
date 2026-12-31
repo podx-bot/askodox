@@ -67,11 +67,11 @@ def main() -> None:
     banner = [("టెస్ట్ మీట్ మార్కెట్", 80), ("బ్రాయిలర్ చికెన్", 64), ("నాటు కోడి", 64), ("మటన్", 64), ("బోన్‌లెస్ చికెన్", 64),
               ("హోల్‌సేల్ మరియు రిటైల్", 44), ("ఫోన్ 93000 00011", 44)]
     jobs = [("board", "rate board", drawn(board, (20, 60, 40), "white")), ("banner", "banner, no prices", drawn(banner, (200, 30, 30), "yellow"))]
-    jobs += [("goods", *p) for p in commons("raw chicken meat butcher shop")]
-    jobs += [("goods", *p) for p in commons("vegetable market stall India")]
+    for words in ("raw chicken", "chicken meat market", "mutton shop", "butcher India", "vegetable market India"):
+        jobs += [("goods", *p) for p in commons(words)]
     jobs += [("goods", *p) for p in commons("Indian sweets shop display")]
     jobs += [("nothing", *p) for p in commons("empty office desk")]
-    jobs += [("nothing", *p) for p in commons("mountain landscape")]
+    jobs += [("nothing", *p) for p in commons("mountain lake")]
     good = 0
     for want, name, photo in jobs:
         out = camera.read(biz, owner, [(photo, "image/jpeg")], model, readers=readers)

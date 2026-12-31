@@ -36,7 +36,7 @@ GOODS_PROMPT = PROMPT + (
     "themselves. A banner or board that names goods without prices: list those goods, price null (not the shop's name, "
     "slogans or services such as 'home delivery'). When the photo has NO written list: one entry per different kind of "
     "goods FOR SALE that is plain to see (loose goods such as chicken, mutton, fish, vegetables, fruits, sweets, flowers, "
-    "clothes, utensils), named as a shop would, price null. People, furniture, scales, knives, boxes, walls and anything "
+    "clothes, utensils), named in two or three words as a shop would (no brackets, no description of how it looks), price null. People, furniture, scales, knives, boxes, walls and anything "
     "you are not certain of are left out; nothing certain = an empty list."
 )
 
