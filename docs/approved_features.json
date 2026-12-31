@@ -10532,6 +10532,70 @@
       ]
     },
     {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/page"
+        },
+        {
+          "method": "PUT",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/page"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/photos"
+        },
+        {
+          "method": "DELETE",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/photos/{photo_id}"
+        },
+        {
+          "method": "GET",
+          "path": "/api/pos/shops/{business_id}/photo/more/{photo_id}"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-31 owner, on a reel's two burger pages: ours must look like that; the chat box and the side button must not go: on such pages a small mic in the side button."
+      ],
+      "id": "item_own_page",
+      "name": "An item's own page for the buyer",
+      "purpose": "The page a buyer sees when an item is tapped in a shop's menu: big photos, size / cut, extras, how much, one gold button with the money; every kind of shop.",
+      "expected_behavior": "New look: a tap on the picture or name opens AskodoxItemPage, + still adds one. Up to 5 photos, choices of the shop (item_page.py, ready ones per kind in assets/kit_choices.txt without prices), a priced answer = its own hidden line of the bill, only the server says the price, an unknown answer = 409 choice. Two ways of one item = two lines. Boxes (time, delivery charge, shop) only with a true value. The chat bar waits behind a small mic in the gold side tab (AskodoxSideMic); its words go to the same AI, which is told what stands on the page.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_item_page.py"
+        ],
+        "flutter": [
+          "test/look/fresh_item_page_test.dart",
+          "test/features/item_page/item_math_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxItemPage",
+          "askodoxItemAdd",
+          "askodoxSideMic",
+          "askodoxItemPageRow",
+          "askodoxItemEditSave"
+        ],
+        "symbols": [
+          "AskodoxItemPage",
+          "AskodoxSideMic"
+        ]
+      }
+    },
+    {
       "id": "tile_drag_layout",
       "name": "Hub tiles: press-and-hold, drag to a new place (phone style), saved per person",
       "roles": [
@@ -10754,6 +10818,46 @@
           "change": "new; not phone verified"
         }
       ]
+    },
+    {
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/photo/neat"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "seller"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-31 owner: an ordinary photo that is put up must be cleaned, lit well and changed by itself."
+      ],
+      "id": "item_photo_made_neat",
+      "name": "An ordinary photo made neat",
+      "purpose": "After a shop takes a photo of an item, the same photo comes back in good light and a tidy place; the owner sees both and says yes / change / no.",
+      "expected_behavior": "The photo is saved first. POST .../photo/neat: the thing for sale is never changed (photo_neat.NEAT); no picture AI or today's free ones used up = only light and colour by code, and it says so. Nothing is replaced without a yes.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_item_page.py"
+        ],
+        "flutter": [
+          "test/look/fresh_item_page_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxNeatSheet"
+        ],
+        "symbols": [
+          "askodoxNeatPhoto"
+        ]
+      }
     },
     {
       "id": "baaki_followup",
@@ -10988,6 +11092,44 @@
           "change": "new; not phone verified"
         }
       ]
+    },
+    {
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/company-agents/work"
+        },
+        {
+          "method": "PUT",
+          "path": "/admin/cc/company-agents/work/{proposal_id}"
+        }
+      ],
+      "dependencies": [],
+      "domains": [
+        "admin"
+      ],
+      "flags": {},
+      "history": [
+        "2026-12-31 owner, on a reel '7 AI ki company': get these four or five ready too."
+      ],
+      "id": "company_team_four_agents",
+      "name": "Four agents who make the app",
+      "purpose": "Product manager, designer, developer and tester beside the older company agents: each night a short report and proposals for yes / change / no; a yes goes to a work list.",
+      "expected_behavior": "company_team_facts.py counts (nightly GitHub checks kept by app_checks.py, page robot, feature requests, page wishes, items without a photo, agreed work). GET /admin/cc/company-agents/work = the agreed work (read at the start of a session), PUT .../work/{id} {note} = done. Nothing is built, posted or sent by itself.",
+      "roles": [
+        "admin"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_company_team.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
     },
     {
       "id": "combo_offers",
