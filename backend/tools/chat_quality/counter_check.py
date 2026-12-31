@@ -53,8 +53,9 @@ TALKS = [
     ("drew-saree", CLOTH, "phone", "te", ["మా అమ్మకి ఆకుపచ్చ కాటన్ చీర చూపించండి", "వెనక వైపు కూడా చూడాలి", "ఇది మా అమ్మ మీద ఎలా ఉంటుందో చూడాలి", "సరే ఇది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "బిల్లు మా ఇంటికి వాట్సాప్ చేయాలి"], 850),
     ("drew-chicken", MEAT, "phone", "te", ["కిలో స్కిన్‌తో చికెన్", "అవును", "బిల్లు ఒకసారి చూపించు"], 240),
     ("drew-hindi", CLOTH, "phone", "hi", ["बच्ची के लिए फ्रॉक दिखाइए", "मेरी बेटी पर कैसी लगेगी?", "यही दे दीजिए, मैं आकर ले लूँगा", "हाँ", "बिल दिखाइए"], 450),
+    ("drew-hindi-self", CLOTH, "phone", "hi", ["सफ़ेद शर्ट दिखाइए", "मुझ पर कैसी लगेगी?"], None),
 ]
-DREW = {"drew-saree": {"see", "turn", "paper:whatsapp"}, "drew-chicken": {"paper:show"}, "drew-hindi": {"see", "paper:show"}}
+DREW = {"drew-saree": {"see", "turn", "paper:whatsapp"}, "drew-chicken": {"paper:show"}, "drew-hindi": {"paper:show"}, "drew-hindi-self": {"see"}}
 AFTER = {  # what the order must hold at the end
     "after-good": lambda v, a, o: stars_of(a.desk.store, o) == 5 or "five stars not written",
     "after-bad": lambda v, a, o: bool(a.fair.view(o, a.user)["cases"]) or "the trouble was not written",
@@ -135,7 +136,7 @@ def main() -> int:
             if words and ct.wrong(out["reply"], shop, state, out["checkout"], language):
                 bad.append(f"{name}: said what it may not: {out['reply']}")
         print(f"  = drew: {', '.join(sorted(drew)) or 'nothing'}", flush=True)
-        if not DREW.get(name, set()) <= drew or (goods is MEAT and "see" in drew):
+        if not DREW.get(name, set()) <= drew or ((goods is MEAT or name == "drew-hindi") and "see" in drew):
             bad.append(f"{name}: drew {sorted(drew)}, wanted {sorted(DREW.get(name, set()))}")
         with store._connect() as conn:
             row = conn.execute("SELECT items_json FROM pos_desk_orders WHERE client_txn_id LIKE ?", (f"talk-{name[:24]}-%",)).fetchall()

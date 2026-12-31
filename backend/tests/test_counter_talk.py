@@ -528,3 +528,15 @@ def test_the_bill_is_theirs_after_the_yes_with_the_shops_own_money(env):
     assert stranger("చూపించు", [use("give_paper", {"how": "show", "no": kept["no"]})], [say("లేదు.")], can=ALL, papers=[])["paper"] is None
 
 
+
+
+def test_a_photo_is_never_asked_for_without_a_place_to_put_it(env, monkeypatch):
+    shelf = ct.shelf_of
+    monkeypatch.setattr(ct, "shelf_of", lambda menu, photo: [{**g, "image": "https://x/p"} for g in shelf(menu, photo)])
+    talk = Talk(env)
+    out = talk("నా మీద ఎలా ఉంటుంది", [say("మీ ఫోటో పంపితే చూపిస్తాను.")], [use("see_on", {"id": EGG, "where": "on_me"})], [say("మీ ఫోటో పెట్టండి.")], can=ALL)
+    assert out["see"] and out["reply"] == "మీ ఫోటో పెట్టండి." and "no place to put one" in talk.brain.systems[1]
+    for asks in ("आप अपनी फोटो भेज दीजिए", "Please send me your photo", "మీ అమ్మ ఫోటో ఇస్తే చూపిస్తా"):
+        assert ct._WANTS_PHOTO.search(asks)
+    for fine in ("ఫోటో మీద ట్యాప్ చేసి తిప్పి చూడండి", "नीचे तस्वीर में दिख रहा है", "It is in the photo below"):
+        assert not ct._WANTS_PHOTO.search(fine)

@@ -119,7 +119,9 @@ PAPER = {"name": "give_paper", "description": "Give the customer the bill of an 
                      "print = ONLY when they themselves speak of printing"},
              "no": {"type": "string", "description": "its number from PAPERS; leave out for the order of this talk"}}}}
 CAN = {
-    "see": "- \"How will it look on me / in my house?\" about a thing that is worn or stands in a home: call `see_on`, they add their photo. Never for food or things used up, never offered twice.\n",
+    "see": "- \"How will it look on me / in my house?\" about a thing that is worn or stands in a home: call `see_on` in the same turn, BEFORE you speak of a photo: only it opens the place for one. "
+           "Also for their mother, wife, brother: any grown-up who agrees. NEVER with a child's photo (a baby, son, daughter, school child): say kindly that it is only for grown-ups, and help with size and age. "
+           "Never for food or things used up, never offered twice.\n",
     "turn": "- \"360\" in THE SHELF = they can turn that thing round with a finger and look close. They want to see it well, or from the back: lay it with `show_goods` and tell them to tap it.\n",
     "paper": "- They want the bill, to look at it or to send it to somebody: `give_paper`. It is the bill of their order; the shop itself gives the tax invoice.\n"}
 
@@ -238,6 +240,13 @@ def wrong(reply: str, shop: dict[str, Any], state: dict[str, Any], bill: Optiona
     if st._TAKE_A_SEAT.search(reply):
         return "never ask them to sit. Go on with what they need."
     return ""
+
+
+# "Send me a photo" without a place to put one (real model 2026-12-31).
+_WANTS_PHOTO = re.compile(r"ఫోటో[^.?!।]{0,25}(?:పంప|పెట్ట|పెడితే|ఇవ్వ|ఇస్తే|జోడించ|అప్)|(?:फ़ोटो|फोटो|तस्वीर)[^.?!।]{0,25}(?:भेज|डाल|लगा|दीजिए|दे दें)|"
+                          r"\b(?:send|add|share|upload|give)\b[^.?!]{0,25}\bphoto", re.IGNORECASE)
+_NO_PLACE = ("you ask for a photo, but there is no place to put one on their screen. If a grown-up wants to see a thing on themselves or in their home, call `see_on` for it now. "
+             "For a child: do not ask for a photo; say it is only for grown-ups.")
 
 
 def only_true(reply: str, shop: dict[str, Any], state: dict[str, Any], bill: Optional[dict[str, Any]], language: str) -> str:
@@ -723,7 +732,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
         texts = [t for t in (st.without_thoughts(st.plain(str(b.get("text") or "")), language) for b in blocks if b.get("type") == "text") if t]
         calls = [b for b in blocks if b.get("type") == "tool_use"]
         if not calls:
-            why = "speak to the customer now, in their language." if not texts else wrong(" ".join(texts), shop, state, bill, language)
+            why = "speak to the customer now, in their language." if not texts else wrong(" ".join(texts), shop, state, bill, language) or (
+                _NO_PLACE if "see" in can and not see and not order and _WANTS_PHOTO.search(" ".join(texts)) else "")
             if why and checked < 2:
                 checked, usage["checked"] = checked + 1, usage.get("checked", 0) + 1
                 note = f"\n\nBEFORE YOU ANSWER THIS TIME: {why}"
