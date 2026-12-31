@@ -24,6 +24,7 @@ import 'talk_print.dart';
 import 'hear_all.dart';
 import '../../shared/widgets/net_picture.dart';
 import '../../core/net/while_in_front.dart';
+import '../turn_view/turn_view.dart' show askodoxOpenTurn;
 
 /// `/shopkeeper-talk` (owner 2026-12-24): Claude is the seller, the tester is the buyer. A free talk like standing in
 /// front of a shopkeeper: words, and pictures laid into the talk. No cards, no steps; only the bill at the end is
@@ -323,6 +324,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
             'text': text,
             'language': lang,
             if (_real) 'spoken': _byVoice,
+            if (_real) 'can': const ['see', 'turn', 'paper'], // what this app draws besides the bill (an older one drew only that)
             // What stands in the bill's own boxes goes along, however the yes is given.
             if (open?['needs_place'] == true) 'place': {'address': _address.text.trim(), 'pin': _pin.text.trim(), if (_spotStands) 'lat': _spot!.lat, if (_spotStands) 'lng': _spot!.lng},
             if (open?['needs_person'] == true) 'buyer': {'name': _name.text.trim(), 'phone': _phone.text.trim()},
@@ -477,14 +479,17 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
     }
   }
 
+  /// The bill as it stands now: the shop may have written the money since the yes.
+  Map<String, Object?> _paperNow(Map<String, Object?> b) => askodoxTalkPaperNow(b, _orders['${b['order']}']);
+
   void _show(Map<String, Object?> b) => unawaited(
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AskodoxKeptPaperScreen(bill: b, place: _placeOf(b)))));
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AskodoxKeptPaperScreen(bill: _paperNow(b), place: _placeOf(b)))));
 
   Future<void> _whatsapp(Map<String, Object?> b) async {
     final te = _te;
     var sent = false;
     try {
-      sent = await ref.read(askodoxPaperSendProvider)(askodoxTalkBillPaper(b, te: te, place: _placeOf(b)), 'bill_${b['no'] ?? ''}');
+      sent = await ref.read(askodoxPaperSendProvider)(askodoxTalkBillPaper(_paperNow(b), te: te, place: _placeOf(b)), 'bill_${b['no'] ?? ''}');
     } catch (_) {
       // The line below says it.
     }
@@ -496,7 +501,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
       _paperNote = '';
       _paperAgain = null;
     });
-    final note = await askodoxPrintTalkPaper(context, ref, b, label: label, place: _placeOf(b), other: other);
+    final note = await askodoxPrintTalkPaper(context, ref, _paperNow(b), label: label, place: _placeOf(b), other: other);
     if (!mounted || note == null) return;
     setState(() {
       _paperNote = note;
@@ -518,6 +523,10 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
 
   void _turn(Map<String, Object?> g) {
     _hush();
+    if ('${g['turn'] ?? ''}'.isNotEmpty) {
+      unawaited(askodoxOpenTurn(context, '${g['turn']}', '${g['name'] ?? ''}')); // a real shop's thing: turned and zoomed, from its own video
+      return;
+    }
     unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => AskodoxClothViewScreen(view: '${g['view']}', name: '${g['name'] ?? ''}', picture: '${g['image'] ?? ''}'))));
   }
@@ -750,7 +759,7 @@ class _AskodoxShopkeeperTalkScreenState extends ConsumerState<AskodoxShopkeeperT
         color: AskodoxLook.raised,
         alignment: Alignment.center,
         child: Icon(Icons.storefront_rounded, color: AskodoxLook.accentInk));
-    final turns = '${g['view'] ?? ''}'.isNotEmpty; // a real one: tapped, it turns all round
+    final turns = '${g['view'] ?? ''}'.isNotEmpty || '${g['turn'] ?? ''}'.isNotEmpty; // a real one: tapped, it turns all round
     final picture = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: url.isEmpty

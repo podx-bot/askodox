@@ -28026,7 +28026,8 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-26: owner: join self ordering, the desk phone and the offline shops, and the CEO / CFO agents; everything on the phone"
+        "2026-12-26: owner: join self ordering, the desk phone and the offline shops, and the CEO / CFO agents; everything on the phone",
+        "2026-12-31: owner: what came out of the practice shop comes into the real one: turn a thing round, see it on me / in my home, the full bill to show and to send on WhatsApp, kept in My bills"
       ],
       "id": "one_counter_real_shop_seller",
       "name": "One AI seller for a real shop: customer's phone and desk phone; CEO + CFO in the meeting",
@@ -28054,7 +28055,10 @@
           "askodoxDeskSeller",
           "askodoxTalkTrack"
         ],
-        "symbols": []
+        "symbols": [
+          "askodoxTalkPaperMoney",
+          "askodoxTalkPaperNow"
+        ]
       }
     },
     {

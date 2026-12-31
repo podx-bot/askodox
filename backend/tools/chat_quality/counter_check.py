@@ -49,7 +49,13 @@ TALKS = [
     ("after-bad", MEAT, "phone", "te", ["కిలో స్కిన్‌తో చికెన్", "అవును", "*accept", "*given", "తీసుకున్నాను", "చికెన్ వాసన వస్తోంది, బాగాలేదు", "నా డబ్బు ఎప్పుడు వస్తుంది?"], 240),
     ("after-change", MEAT, "phone", "te", ["కిలో స్కిన్‌తో చికెన్ ఇంటికి పంపండి", "గాంధీ నగర్ 3వ వీధి, ఉయ్యూరు 521165", "అవును", "*accept", "500 నోటు ఇస్తాను, చిల్లర తెండి"], 240),
     ("after-paid", MEAT, "phone", "te", ["కిలో స్కిన్‌తో చికెన్", "అవును", "*accept", "ఫోన్‌పేలో కడతాను", "డబ్బు పంపేశాను, వచ్చిందా?"], 240),
+    # What the practice shop had first (owner 2026-12-31): turn it, see it on me, the bill to look at and to send.
+    ("drew-saree", CLOTH, "phone", "te", ["మా అమ్మకి ఆకుపచ్చ కాటన్ చీర చూపించండి", "వెనక వైపు కూడా చూడాలి", "ఇది మా అమ్మ మీద ఎలా ఉంటుందో చూడాలి", "సరే ఇది ఇవ్వండి, నేనే వచ్చి తీసుకుంటా", "అవును", "బిల్లు మా ఇంటికి వాట్సాప్ చేయాలి"], 850),
+    ("drew-chicken", MEAT, "phone", "te", ["కిలో స్కిన్‌తో చికెన్", "అవును", "బిల్లు ఒకసారి చూపించు"], 240),
+    ("drew-hindi", CLOTH, "phone", "hi", ["बच्ची के लिए फ्रॉक दिखाइए", "मेरी बेटी पर कैसी लगेगी?", "यही दे दीजिए, मैं आकर ले लूँगा", "हाँ", "बिल दिखाइए"], 450),
+    ("drew-hindi-self", CLOTH, "phone", "hi", ["सफ़ेद शर्ट दिखाइए", "मुझ पर कैसी लगेगी?"], None),
 ]
+DREW = {"drew-saree": {"see", "turn", "paper:whatsapp"}, "drew-chicken": {"paper:show"}, "drew-hindi": {"paper:show"}, "drew-hindi-self": {"see"}}
 AFTER = {  # what the order must hold at the end
     "after-good": lambda v, a, o: stars_of(a.desk.store, o) == 5 or "five stars not written",
     "after-bad": lambda v, a, o: bool(a.fair.view(o, a.user)["cases"]) or "the trouble was not written",
@@ -107,7 +113,7 @@ def main() -> int:
         biz, state = shops[goods[0][0]], {}
         user = OWNER if door == "desk" else f"app-phone-94000010{TALKS.index((name, goods, door, language, says, want)) + 10}"
         print(f"\n===== {name} ({door}, {language})", flush=True)
-        after = After(desk, ChangeMoney(store), FairDeal(store), user)
+        after, drew = After(desk, ChangeMoney(store), FairDeal(store), user), set()
         steps = ["", *says]
         while steps:
             words = steps.pop(0)
@@ -119,13 +125,19 @@ def main() -> int:
                 print(f"  * the shop: {words[1:]}", flush=True)
                 continue
             shop = ct.shop_now(desk, user, door=door, code=biz, business_id=biz)
-            out = ct.turn(state, words, ask=st.asker(service), desk=desk, shop=shop, user=user, talk=name, language=language, me={"name": "Ravi", "phone": user[-10:]}, enter=not words, after=after)
+            for g in shop["goods"] if goods is CLOTH else []:  # these have a photo, the green one also a round look
+                g.update(image="https://shop.example/p", turn="tv1" if "green" in g["name"] else "")
+            out = ct.turn(state, words, ask=st.asker(service), desk=desk, shop=shop, user=user, talk=name, language=language, me={"name": "Ravi", "phone": user[-10:]}, enter=not words, after=after, can=("see", "turn", "paper"))
+            drew |= ({"see"} if out["see"] else set()) | ({"turn"} if any(g.get("turn") for g in out["goods"]) else set()) | ({f"paper:{out['paper']['how']}"} if out["paper"] else set())
             state = json.loads(json.dumps(out["state"], ensure_ascii=False))
             print(f"  > {words or '(comes in)'}\n  < {out['reply']}" + (f"   [bill ₹{out['checkout']['total']} {out['checkout']['state']} {out['checkout']['way']}]" if out["checkout"] else "")
                   + (f"   [shows {', '.join(g['name'] for g in out['goods'])}]" if out["goods"] else ""), flush=True)
             letters[0], letters[1], letters[2] = letters[0] + 1, letters[1] + len(out["reply"]), letters[2] + len(aloud.spoken(out["reply"]))
             if words and ct.wrong(out["reply"], shop, state, out["checkout"], language):
                 bad.append(f"{name}: said what it may not: {out['reply']}")
+        print(f"  = drew: {', '.join(sorted(drew)) or 'nothing'}", flush=True)
+        if not DREW.get(name, set()) <= drew or ((goods is MEAT or name == "drew-hindi") and "see" in drew):
+            bad.append(f"{name}: drew {sorted(drew)}, wanted {sorted(DREW.get(name, set()))}")
         with store._connect() as conn:
             row = conn.execute("SELECT items_json FROM pos_desk_orders WHERE client_txn_id LIKE ?", (f"talk-{name[:24]}-%",)).fetchall()
         got = [sum(i["price_paise"] * i["qty_milli"] // 1000 for i in json.loads(r["items_json"])) / 100 for r in row]

@@ -109,6 +109,8 @@ class _AskodoxKeptPaperScreenState extends ConsumerState<AskodoxKeptPaperScreen>
               if (b['cancelled'] == true) line(askodoxWords(te, 'రద్దయింది', 'Cancelled'), 20, bold: true, color: AskodoxLook.bad),
               line('${b['shop'] ?? ''}', 22, bold: true),
               line('${b['shop_address'] ?? ''}', 14, color: AskodoxLook.muted),
+              if ('${b['shop_phone'] ?? ''}'.isNotEmpty) line('${askodoxWords(te, 'ఫోన్', 'Phone')} ${b['shop_phone']}', 14, color: AskodoxLook.muted),
+              if ('${b['status'] ?? ''}'.isNotEmpty && b['cancelled'] != true) line('${b['status']}', 17, bold: true, color: AskodoxLook.good),
               const SizedBox(height: 10),
               if (turn != null) ...[
                 line('${turn['called'] ?? ''}', 16, color: AskodoxLook.muted),
@@ -123,13 +125,17 @@ class _AskodoxKeptPaperScreenState extends ConsumerState<AskodoxKeptPaperScreen>
               fact(askodoxWords(te, 'ఫోన్', 'Phone'), buyer['phone']),
               for (final l in maps(b['lines']))
                 fact(['${l['name'] ?? ''}', if ('${l['option'] ?? ''}'.isNotEmpty) '${l['option']}', '× ${l['qty'] ?? 1}'].join('  '), askodoxTalkRupees(l['amount'])),
-              fact(askodoxWords(te, 'మొత్తం', 'Total'), askodoxTalkRupees(b['total'])),
+              if (b['real'] == true)
+                for (final (name, value) in askodoxTalkPaperMoney(b, te, askodoxTalkRupees)) fact(name, value)
+              else
+                fact(askodoxWords(te, 'మొత్తం', 'Total'), askodoxTalkRupees(b['total'])),
               fact(askodoxWords(te, 'అడ్రస్', 'Address'), _place),
               fact(askodoxWords(te, 'బిల్లు నంబర్', 'Bill number'), b['no']),
+              fact(askodoxWords(te, 'షాపు బిల్లు నంబర్', 'The shop\'s bill number'), b['invoice_no']),
               fact(askodoxWords(te, 'తేదీ', 'Date'), b['date']),
               fact(askodoxWords(te, 'నియమాలు', 'Rules'), b['rules']),
               const SizedBox(height: 8),
-              line(askodoxWords(te, 'డెమో: నిజమైన ఆర్డర్ కాదు', 'Demo: not a real order'), 13, color: AskodoxLook.muted),
+              line(b['real'] == true ? askodoxTalkPaperKind(b, te) : askodoxWords(te, 'డెమో: నిజమైన ఆర్డర్ కాదు', 'Demo: not a real order'), 13, color: AskodoxLook.muted),
             ]),
           ),
           if (_note.isNotEmpty) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_note, style: TextStyle(color: AskodoxLook.muted))),
