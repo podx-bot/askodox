@@ -66,7 +66,8 @@ ASSET = pathlib.Path(__file__).resolve().parent.parent / "assets" / "page_places
 TO_PAY = "s.topay"
 # What people call it, where the name alone was missed by the real model.
 _ALSO = {"s.salary": "; staff's pay: jeetham, jeethalu, salary, tankhwah", "s.pharmacy": "; a medical shop", "s.brief": "; morning brief"}
-_TWIN = {"s.topay": "b.duephoto", "s.qr": "b.qr", "s.reels": "b.reels", "s.meeting": "b.meeting", "s.mentor": "b.mentor", "s.returns": "b.returns"}
+_TWIN = {"s.topay": "b.duephoto", "s.qr": "b.qr", "s.reels": "b.reels", "s.meeting": "b.meeting", "s.mentor": "b.mentor", "s.returns": "b.returns",
+         "s.bookings": "b.bookings", "s.followups": "b.followups", "s.notice": "b.notice"}
 
 # Set-once things: (te, en, address, the row of Settings it is inside). ``one_settings_screen.dart`` has the same words.
 SETTINGS: dict[str, tuple[str, str, str, str]] = {
