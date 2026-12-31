@@ -219,8 +219,14 @@ def where_block(capabilities: Any) -> str:
 
 
 _OPENS = {"te": "“{b}” తెరుస్తున్నాను.", "hi": "“{b}” खोल रहा हूँ।", "en": "Opening “{b}”."}
-# Opening said in so many words: it only decides between two choices of the AI (a page AND a card of the shop on one turn).
-_OPEN = re.compile(r"తెర|ఓపెన్|పేజీ|\bopen|\bpage|\bt[eha]+r[aeu]*v|खोल|पेज|\bkhol", re.IGNORECASE)
+# Opening said in so many words, in any language of the app. It only STOPS a page: "show my dues" (real model 2026-12-31) wants the
+# books in words, not a jump to their page.
+_OPEN = re.compile(r"తెర|తెరు|ఓపెన్|పేజీ|వెళ్|తీసుకె|\bopen|\bpage|\bscreen|\bgo to|take me|\bt[eha]+r[aeu]*[vs]|\bvell|tisuke|खोल|पेज|ले चल|उघड|\bkhol|\bughad|திற|பக்க|ஓபன்|\bthira|ತೆರೆ|ಪುಟ|ಓಪನ್"
+                   r"|\btere|തുറ|പേജ്|\bthura|খোল|পেজ|ખોલ|પેજ|ਖੋਲ|ਪੇਜ|ଖୋଲ|ପେଜ|کھول|پیج", re.IGNORECASE)
+
+
+def said_open(words: Any) -> bool:
+    return bool(_OPEN.search(str(words or "")))
 
 
 def to_open(data: dict[str, Any], words: str, action: str, reply: str, capabilities: Any) -> str:

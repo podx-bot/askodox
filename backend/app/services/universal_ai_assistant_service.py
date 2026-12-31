@@ -2610,6 +2610,10 @@ class UniversalAIAssistantService:
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}
+            if (one_setup.place(data.get("go_page"), capabilities) and not one_setup.said_open(self.own_words(clean)) and "shop_talk" in tuple(chat_cards or ())
+                    and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
+                data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
+                action = "shop_talk"
             opened, page_button = one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
             where = "" if opened else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
                                        or one_setup.told_unasked(data.get("where"), self.own_words(clean), reply, action, capabilities))

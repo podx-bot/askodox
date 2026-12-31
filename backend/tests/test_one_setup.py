@@ -195,3 +195,10 @@ def test_open_means_the_page_opens_and_never_the_taps():
     assert said("item page ki taruvu", old, go_page="s.menu")[0]["app_action"]["route"] == "/my-shop/items"
     got, _ = said("yield page teruvu", old, go_page="s.yield")
     assert "app_action" not in got and got["reply"] == one_setup.way("s.yield", "te", old)
+    # "show my dues": the shop's books in words, not a jump to their page (real model 2026-12-31)
+    svc, _ = _svc(json.dumps({**base, "reply": "Opening your dues.", "go_page": "s.dues"}))
+    books = svc.decide("show my dues", locale="en", capabilities=caps, chat_cards=("shop_talk",))
+    assert books["chat_card"] == "shop_talk" and "app_action" not in books
+    for words in ("item page ki taruvu", "open sales", "సేల్స్ తెరువు", "बिक्री खोलो", "வரவு பக்கம் திற", "tables ki vellu", "బిల్లుల పేజీకి తీసుకెళ్ళు"):
+        assert one_setup.said_open(words), words
+    assert not one_setup.said_open("show my dues") and not one_setup.said_open("ఈ రోజు అమ్మకాలు ఎంత?")
