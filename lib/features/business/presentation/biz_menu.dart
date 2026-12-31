@@ -220,6 +220,15 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                 absorbing: _busy,
                 child: AskodoxBizGrid(children: [
                   AskodoxBizTile(
+                    key: const Key('askodoxItemPhoto'),
+                    icon: Icons.photo_camera_outlined,
+                    title: askodoxWords(te, 'ఫోటో, సైజు, ఎక్స్‌ట్రాలు', 'Photo, size, extras'),
+                    sub: askodoxWords(te, 'కొనేవాళ్ళకి కనిపించే పేజీ', 'The page buyers see'),
+                    tone: askodoxBizTones['orange']!,
+                    minHeight: 78,
+                    onTap: () => context.push('/pos/$id/item/${widget.productId}?photo=1'),
+                  ),
+                  AskodoxBizTile(
                     key: const Key('askodoxItemPrice'),
                     icon: Icons.sell_outlined,
                     title: askodoxWords(te, 'ధర', 'Price'),
@@ -266,8 +275,8 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                   AskodoxBizTile(
                     key: const Key('askodoxItemDetails'),
                     icon: Icons.description_outlined,
-                    title: askodoxWords(te, 'GST, ఫోటో & వివరాలు', 'GST, photo & details'),
-                    sub: askodoxWords(te, 'HSN, స్టాక్, ఫోటో', 'HSN, stock, photo'),
+                    title: askodoxWords(te, 'GST & వివరాలు', 'GST & details'),
+                    sub: askodoxWords(te, 'HSN, స్టాక్', 'HSN, stock'),
                     tone: askodoxBizTones['gray']!,
                     minHeight: 78,
                     onTap: () => context.push('/pos/$id/item/${widget.productId}'),

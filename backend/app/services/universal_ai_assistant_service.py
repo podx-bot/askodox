@@ -2558,7 +2558,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2610,7 +2610,15 @@ class UniversalAIAssistantService:
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}
-            where = one_setup.which(data.get("where"), self.own_words(clean), reply, action, capabilities)
+            opened, page_button = one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
+            where = "" if opened else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
+                                       or one_setup.told_unasked(data.get("where"), self.own_words(clean), reply, action, capabilities))
+            if opened:
+                line, page_button = one_setup.opening(opened, locale, capabilities)
+                reply, domain, transactional, action = line or reply, "GENERAL", False, "open_page"
+                data = {**data, "chat_card": "", "make": "", "app_action": None, "sums": False, "where": ""}
+                entities.pop("skill", None)
+                print(f"ASKODOX OPEN PAGE: {opened} opens={bool(page_button)}", flush=True)
             if not where and data.get("where") and len(reply.strip(" .…")) < 4:
                 # It took a question for "where is it" and left the answer out: the shop's books answer, else it answers once more.
                 if "shop_talk" in tuple(chat_cards or ()) and "seller_mode" in (capabilities or ()):
@@ -2911,10 +2919,10 @@ class UniversalAIAssistantService:
                     and action not in {"offer_videos", "offer_local"}):  # an offer states no fact
                 # Deterministic honesty: never let an unverified current fact look checked.
                 reply = f"{reply}\n\n{self._unverified_note(clean, locale)}"
-            app_action = one_setup.button(where, locale, capabilities) if where else (chat_actions.resolve(data.get("app_action"), telugu,
+            app_action = page_button if opened else one_setup.button(where, locale, capabilities) if where else (chat_actions.resolve(data.get("app_action"), telugu,
                                                chat_actions.keys_for(capabilities) or False)
                           if chat_actions.CAPABILITY in (capabilities or ()) else None)
-            if not app_action and not chose.get("chat_card") and not transactional:
+            if not app_action and not opened and not chose.get("chat_card") and not transactional:
                 app_action = chat_actions.promised(reply, capabilities, telugu)
             # Owner 2026-11-19: no [S1] markers and no repeated links list under the reply --
             # the same pages are already on the result cards.

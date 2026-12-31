@@ -15,7 +15,16 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "where-check-not-a-real-secret-000
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shop_talk_check import CAPS  # noqa: E402
 
-PER_SECTION = 2
+PER_SECTION = 1
+# Owner's phone 2026-12-31: "item page ki taruvu" got the taps. Said to open = the page opens; everything else stays what it was.
+OPEN = {
+    "shop": [("item page ki taruvu", "s.menu"), ("ఐటమ్స్ లిస్ట్ తెరువు", "s.menu"), ("items list open cheyi", "s.menu"), ("yield page teruvu", "s.yield"), ("cash book page ki vellu", "s.cashbook"),
+             ("సేల్స్ పేజీ ఓపెన్ చెయ్యి", "s.sales"), ("open my shop link page", "s.link"), ("purchase orders page kholo", "s.purchaseorders"), ("QR codes page open chey", "s.qrcodes"),
+             ("आज की हाज़िरी का पेज खोलो", "s.attendance"), ("బ్రాంచ్‌ల పేజీకి తీసుకెళ్ళు", "s.branches"), ("printer page taruvu", "set.printer"), ("tasks page open", "s.tasks")],
+    "me": [("naa bills page taruvu", "b.bills"), ("వంటగది సరుకుల పేజీ తెరువు", "b.kitchen"), ("open my cart", "b.cart"), ("my bookings page kholo", "b.bookings"), ("settings lo bhasha page teruvu", "set.language")],
+}
+NOT_OPEN = {"shop": ["show my dues", "today's sales entha", "కృష్ణ బాకీ ఎంత?", "2 tea 1 coffee bill", "ఈ రోజు ఎవరెవరు వచ్చారు?", "GST అంటే ఏంటి?", "నా షాప్ లింక్ ఇవ్వు"],
+            "me": ["నాకు చికెన్ కావాలి", "తలుపు తెరుచుకోవట్లేదు, ఏం చెయ్యాలి?", "ఈ రోజు షాపులు తెరిచి ఉంటాయా?"]}
 
 
 def main() -> int:
@@ -50,6 +59,18 @@ def main() -> int:
                     right = one_setup.way(page, "te", caps) in reply and "మెనూ" not in reply.replace(names[0], "")
                     bad += not right
                     print(f"{'OK  ' if right else 'FAIL'} [{side}] {words}\n       {page} -> [{got.get('action')}] {reply[:300]}", flush=True)
+        for words, page in OPEN[side]:
+            got = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": [*caps, one_setup.OPEN_PAGES], "history": []}).json()
+            act, asked = got.get("app_action") or {}, asked + 1
+            right = act.get("key") == "open_" + page.replace(".", "_") and "stay" not in act
+            bad += not right
+            print(f"{'OK  ' if right else 'FAIL'} [open {side}] {words}\n       {page} -> [{got.get('action')}] {act} {str(got.get('reply') or '')[:200]}", flush=True)
+        for words in NOT_OPEN[side]:
+            got = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "capabilities": [*caps, one_setup.OPEN_PAGES], "history": []}).json()
+            act, asked = got.get("app_action") or {}, asked + 1
+            right = not str(act.get("key") or "").startswith("open_")
+            bad += not right
+            print(f"{'OK  ' if right else 'FAIL'} [not open {side}] {words}\n       -> [{got.get('action')}] {act} {str(got.get('reply') or '')[:200]}", flush=True)
     print(f"\nWHERE CHECK: {bad} wrong of {asked}", flush=True)
     return int(bad > 0)
 

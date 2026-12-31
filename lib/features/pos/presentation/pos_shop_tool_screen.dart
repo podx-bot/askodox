@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../money_home/money_home_pages.dart' show askodoxSellerPageAddress;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider;
 import '../data/pos_repository.dart';
 import '../domain/shop_page_names.dart';
@@ -21,7 +22,7 @@ final askodoxShopTools = <String, (String, String, String)>{
 };
 
 String askodoxShopToolRoute(String tool, String businessId, [String query = '']) =>
-    (askodoxShopTools[tool]?.$1 ?? '/pos/<id>').replaceFirst('<id>', businessId) + (query.isEmpty ? '' : '?$query');
+    (tool.startsWith('s.') ? askodoxSellerPageAddress(businessId, tool) : askodoxShopTools[tool]?.$1 ?? '/pos/<id>').replaceFirst('<id>', businessId) + (query.isEmpty ? '' : '?$query');
 
 /// `/my-shop/<tool>`: one shop -> straight to the tool; several -> choose the shop; none -> add a shop first.
 class AskodoxShopToolScreen extends ConsumerStatefulWidget {

@@ -26,6 +26,7 @@ const askodoxScreenHelpExempt = <String, String>{
   '/staff-calls': 'opens the staff page (its own words are on it); only ASKODOX staff',
   '/me/payments/voice-start': 'the page IS a spoken guide: it says and shows each tap for this phone, one step at a time',
   '/soon': 'Early Access: the page says what is being built and asks how you want it',
+  '/my-shop/:tool': 'finds the shop and opens that tool page (which has its own help)',
   '/my-shop/sale': 'finds the shop and opens that tool page (which has its own help)',
   '/catalog-video': 'finds the shop (or makes one in one yes) and opens its menu page, which has its own help',
   '/catalog-site': 'finds the shop and opens its menu page with the website link, which has its own help',
@@ -507,10 +508,10 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/biz/:id/menu/item/:pid': _H('One item', 'ఒక ఐటమ్', [
     'Tap a button to change the price, today\'s switch, the veg mark or the section.',
-    'GST, HSN, stock and the photo are under "GST, photo & details".',
+    'The photo, sizes and extras are under "Photo, size, extras". GST, HSN and stock are under "GST & details".',
   ], [
     'ధర, ఈ రోజు స్విచ్, వెజ్ గుర్తు, విభాగం మార్చడానికి బటన్ నొక్కండి.',
-    'GST, HSN, స్టాక్, ఫోటో "GST, ఫోటో & వివరాలు" లో.',
+    'ఫోటో, సైజులు, ఎక్స్‌ట్రాలు "ఫోటో, సైజు, ఎక్స్‌ట్రాలు" లో. GST, HSN, స్టాక్ "GST & వివరాలు" లో.',
   ]),
   '/me/business/:id/profile': _H('Business details', 'బిజినెస్ వివరాలు', [
     'Fill the four ★ boxes: what you sell, about, address, open hours.',
