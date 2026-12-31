@@ -35,6 +35,18 @@ def telugu(text: Any) -> bool:
     return any(ord(c) in TELUGU for c in str(text or ""))
 
 
+def _photo() -> str:
+    import base64
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.linear_gradient("L").resize((640, 480)).convert("RGB").save(out, "JPEG")
+    return base64.b64encode(out.getvalue()).decode()
+
+
+PHOTO = _photo()
 SHOPS: Dict[str, Dict[str, str]] = {}  # kind -> its demo shop, for the phone pages (test/look/kit_pages_test.dart)
 
 
@@ -276,6 +288,61 @@ def run(w: World, n: int, cat: Dict[str, Any], sub: Dict[str, Any]) -> None:
             sold = (pack["factor_milli"] if pack else 0) + (steps[-1] if steps else 0) + 4 * 2000 + 2000 - 1000
             say(left == 5_000_000 - sold, f"stock says {left}, 5000000 - {sold} sold = {5_000_000 - sold}")
         w.step("stock: agrees with everything sold and returned", stock_right)
+
+    # -------------------------------------------------------------------------- the item's own page (owner 2026-12-31) --
+    P = f"{B}/products/{pid}"
+
+    def page_set() -> List[Dict[str, Any]]:
+        """The ready questions of this kind; the second answer of each costs 15 more. A kind with none gets the owner's own question."""
+        ready = ok(w.call("GET", f"{P}/page", owner))["ready"]
+        for g in ready:
+            say(telugu(g["name_te"]) and all((telugu(o["name_te"]) or o["name_te"].replace(" ", "").isascii()) and o["add_paise"] == 0 for o in g["options"]), f"{g['name']}: no Telugu, or a price in it")
+        asks = ready or [{"name": "Which one?", "name_te": "ఏది కావాలి?", "options": [{"name": "First", "name_te": "మొదటిది"}, {"name": "Second", "name_te": "రెండోది"}]}]
+        for g in asks:
+            g["options"][-1]["add_paise"] = 1500
+        got = ok(w.call("PUT", f"{P}/page", owner, json={"choices": asks, "about": "రోజూ తాజాగా తెస్తాం."}))
+        say(len(got["choices"]) == len(asks) and not got["ready"], f"saved {len(got['choices'])} of {len(asks)}")
+        return got["choices"]
+    asks = w.step("item page: this kind's questions, answers and what costs more", page_set) or []
+
+    def page_photos() -> None:
+        ok(w.call("PUT", f"{P}/photo", owner, json={"image_base64": PHOTO}))
+        made = ok(w.call("POST", f"{P}/photo/neat", owner, json={"image_base64": PHOTO}))
+        say(made["image_base64"] and made["how"] in ("ai", "light"), f"no neat photo: {str(made)[:120]}")
+        more = ok(w.call("POST", f"{P}/photos", owner, json={"image_base64": made["image_base64"]}))["id"]
+        say(w.call("GET", f"/api/pos/shops/{biz}/photo/more/{more}?w=240", buyer).status_code == 200, "the second photo does not open")
+    w.step("item page: photo, made neat, one more photo", page_photos)
+
+    def page_seen() -> Dict[str, Any]:
+        row = next(m for m in ok(w.call("GET", f"/api/pos/order-desk/resolve?code={code}", buyer))["menu"] if m["id"] == pid)
+        say(row.get("choices") and row.get("about") and len(row.get("photos") or []) == 1 and row.get("has_photo"), f"the buyer does not see it: {str(row)[:200]}")
+        say(not any(str(m["name"]).startswith("+") for m in ok(w.call("GET", f"{B}/products", owner))["products"]), "an extra stands among the items")
+        return row
+    row = w.step("item page: the buyer sees questions, words and photos", page_seen) or {}
+
+    for kind, how in (("takeaway", "cash"), ("delivery", "upi")):
+        def chosen(kind: str = kind, how: str = how) -> None:
+            picks = [f"{g['id']}.{g['options'][-1]['id']}" for g in asks]
+            extra = sum(1500 * (1 if g["many"] and row.get("unit") in ("kg", "l", "m", "g", "ml") else 2) for g in asks)
+            oid = first_id(ok(w.call("POST", "/api/pos/order-desk/orders", buyer, json={
+                "code": code, "items": [{"product_id": pid, "qty": 2, "choices": picks, "note": "జాగ్రత్తగా"}, {"product_id": pid, "qty": 1}],
+                "client_txn_id": _id(), "kind": kind, "name": "Demo buyer", "phone": buyer,
+                **({"address": "House 4, Gandhi road, Vuyyuru"} if kind == "delivery" else {})})))
+            accept(oid)
+            to(oid, "preparing", "ready")
+            seen = mine(oid)
+            say(any("జాగ్రత్తగా" in str(i.get("note")) and telugu(i.get("note")) for i in seen["items"]), "the shop is not told what was chosen")
+            ok(w.call("POST", f"{B}/desk/orders/{oid}/bill", owner, json={"pay_full": how, "client_txn_id": _id()}))
+            inv = ok(w.call("GET", f"{B}/desk/orders/{oid}", owner))["invoice"]
+            want = 3 * 2_000 + extra
+            say(inv["total_paise"] == want and inv["balance_paise"] == 0, f"bill {inv['total_paise']}, the page said {want}")
+            if kind == "delivery":
+                to(oid, "packed")
+                to(oid, "out_for_delivery", courier="DTDC", awb="D12345678")
+                to(oid, "delivered")
+            to(oid, *(("packed", "handed", "done") if kind == "takeaway" else ("done",)))
+            say(mine(oid)["stage"] == "done", f"ended at {mine(oid)['stage']}")
+        w.step(f"item page: chosen, ordered ({kind}), billed as shown, paid by {how}, closed", chosen)
 
 
 def main() -> None:
