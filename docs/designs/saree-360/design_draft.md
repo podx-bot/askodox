@@ -12,12 +12,19 @@ Owner: "show one photo in a full 360 view; tell the seller I can put a voice beh
 - Buyer: a thing marked 360 is tapped -> turns; hear the seller; "show it on me" = the existing try-on with the front picture.
 
 ## Honest limits
-- The drape is the same for all; borders and a separate pallu design are not placed where they really are yet (the piece repeats). A dark photo gives dull
+- The drape is the same for all. A dark photo gives dull
   colours: said on the screen, another photo asked.
 - The photo itself is never kept; the cloth piece 30 days. The owner's two ready sarees hold only the print, no person, no shop name.
 - Staff + testers only.
 
 ## Next
-Border and pallu taken from a second photo; the same way for other goods (shirt, kurta, curtain on their own shapes; hard goods need another method).
+The same way for other cloth (shirt, kurta, on their own shapes). Hard goods (table, shoes, belt, glasses): a short video walked round the thing
+-> about 24 stills turned by a finger; true pictures, no 3D making (told to the owner 2026-12-30).
+
+## Border and pallu in their true place (owner "Yes" 2026-12-30)
+- The same ONE look also gives the border's band and the spread pallu when they are seen; not seen = not drawn, never a guessed one. The AI points at a
+  narrow band only roughly: `snapped` takes a little more and finds the band's two real lines by the change of colour.
+- The page lays the border along both long edges (hem, both sides of the pallu) and the pallu once on the hanging end, not mirrored.
+- No pallu in the photo = one button for its own photo (`POST .../{id}/pallu`). Look: `tool/saree_360/look.py`; real model: `cloth-view-check.yml`.
 
 Decided without fresh reviewers: a tester-only page in the demo shop, no money, nothing public but the view page itself.

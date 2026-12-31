@@ -1,0 +1,32 @@
+name: Cloth view check (real model)
+
+# Four drawn sarees with the real model: are the border and the pallu found where they are (tool/saree_360/look.py draws them).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths:
+      - "backend/tools/chat_quality/cloth_view_check.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloth-view-check
+  cancel-in-progress: false
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r backend/requirements.txt playwright
+      - working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -u tools/chat_quality/cloth_view_check.py

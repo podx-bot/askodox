@@ -208,6 +208,9 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
   bool _clear = true;
   bool _voice = true;
   bool _saving = false;
+  bool _pallu = true; // the decorated end is in its place, or was not asked for yet
+  bool _palluBusy = false;
+  int _drawn = 0;
 
   bool get _te => Localizations.localeOf(context).languageCode == 'te';
 
@@ -250,8 +253,41 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
       _name = '${data['name'] ?? ''}';
       _words.text = '${data['voice'] ?? ''}';
       _clear = data['clear'] != false;
+      _pallu = data['pallu'] != false;
       _front = '';
       _at = _Make.voice;
+    });
+  }
+
+  /// The decorated end from its own photo; the saree is drawn again with it.
+  Future<void> _addPallu() async {
+    final te = _te;
+    final view = _view;
+    final picked = (await ref.read(askodoxMediaPickerProvider).pick('photos')).where((a) => a.isImage).toList();
+    if (picked.isEmpty || !mounted || view != _view) return;
+    setState(() {
+      _palluBusy = true;
+      _note = '';
+    });
+    ApiResult<Map<String, Object?>>? r;
+    try {
+      r = await ref.read(askodoxSignedApiProvider).post<Map<String, Object?>>('/api/me/cloth-views/$view/pallu',
+          body: {'photo': base64Encode(picked.first.bytes)}, options: const ApiRequestOptions(timeout: Duration(seconds: 120)));
+    } catch (_) {
+      r = null;
+    }
+    if (!mounted || view != _view) return;
+    setState(() {
+      _palluBusy = false;
+      final data = r is ApiSuccess<Map<String, Object?>> ? r.data : null;
+      if (data?['ok'] == true) {
+        _pallu = true;
+        _drawn++;
+      } else {
+        _note = data != null
+            ? askodoxWords(te, 'ఈ ఫోటోలో పల్లు స్పష్టంగా దొరకలేదు. పల్లుని పరిచి ఇంకో ఫోటో పెట్టండి.', 'I could not find the pallu clearly in this photo. Spread it flat and give another one.')
+            : askodoxWords(te, 'పల్లు చేరలేదు. ఇంకోసారి ప్రయత్నించండి.', 'The pallu was not added. Try once more.');
+      }
     });
   }
 
@@ -337,7 +373,7 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
         child: Column(children: [
           Expanded(
             child: shown
-                ? ref.watch(askodoxClothCanvasProvider)(_view, shot: true, onEvent: _event)
+                ? KeyedSubtree(key: ValueKey('$_view-$_drawn'), child: ref.watch(askodoxClothCanvasProvider)(_view, shot: true, onEvent: _event))
                 : Center(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.all(24),
@@ -351,8 +387,8 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                               id: 'cloth-view',
                               te: te,
                               child: Text(
-                                  askodoxWords(te, 'చీరని విప్పి పట్టుకుని ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి, వెనక నుంచి కాదు. నేను దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
-                                      'Hold the saree open and take one photo. The light should fall on the saree, not come from behind it. I turn it into a view all round.'),
+                                  askodoxWords(te, 'చీరని విప్పి, అంచు, పల్లు కనిపించేలా ఒక్క ఫోటో తీయండి. వెలుతురు చీర మీద పడాలి. దాన్ని చుట్టూ తిప్పి చూసేలా చేస్తాను.',
+                                      'Hold the saree open so that its border and pallu are seen, and take one photo. The light should fall on the saree, not come from behind it. I turn it into a view all round.'),
                                   textAlign: TextAlign.center,
                                   style: big())),
                     ),
@@ -379,6 +415,16 @@ class _AskodoxClothMakeScreenState extends ConsumerState<AskodoxClothMakeScreen>
                   _Make.ask => [_photoButtons(te)],
                   _Make.busy => const <Widget>[],
                   _Make.voice => [
+                      if (!_pallu)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton(
+                              key: const Key('askodoxClothPallu'),
+                              onPressed: _palluBusy ? null : () => unawaited(_addPallu()),
+                              child: Text(_palluBusy
+                                  ? askodoxWords(te, 'పల్లు చేరుస్తున్నాను…', 'Adding the pallu…')
+                                  : askodoxWords(te, 'పల్లు కనిపించలేదు. పల్లు ఫోటో పెట్టండి', 'The pallu was not seen. Add its photo'))),
+                        ),
                       Text(askodoxWords(te, 'ఇదిగో మీ చీర, వేలితో తిప్పండి. వెనకాల నా వాయిస్ కూడా పెట్టనా?', 'Here is your saree, turn it with a finger. Shall I put my voice behind it too?'), style: big()),
                       const SizedBox(height: 4),
                       Align(

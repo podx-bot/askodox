@@ -92,6 +92,24 @@ void main() {
     expect(find.byKey(const Key('askodoxClothDone')), findsOneWidget);
   });
 
+  testWidgets('a photo without the pallu: its own photo is asked for, then the saree is drawn again', (tester) async {
+    final api = await pump(tester, const AskodoxClothMakeScreen());
+    api.answers.addAll([
+      {'id': 'v1', 'problem': '', 'name': 'Wine saree', 'voice': 'See.', 'clear': true, 'border': true, 'pallu': false},
+      {'ok': false, 'problem': 'no_pallu'},
+      {'ok': true, 'problem': ''},
+    ]);
+    await tap(tester, 'askodoxClothCamera');
+    await tap(tester, 'askodoxClothPallu');
+    expect(find.byKey(const Key('askodoxClothNote')), findsOneWidget);
+    expect(find.byKey(const ValueKey('v1-0')), findsOneWidget);
+    await tap(tester, 'askodoxClothPallu');
+    expect(api.sent.last.$1, '/api/me/cloth-views/v1/pallu');
+    expect(find.byKey(const Key('askodoxClothPallu')), findsNothing);
+    expect(find.byKey(const Key('askodoxClothNote')), findsNothing);
+    expect(find.byKey(const ValueKey('v1-1')), findsOneWidget);
+  });
+
   testWidgets('the buyer turns it, hears the seller, and sees it on herself; a phone without 3D gets the photo', (tester) async {
     await pump(tester, const AskodoxClothViewScreen(view: 'wine', name: 'Wine saree', picture: ''));
     expect(find.text('turning wine'), findsOneWidget);

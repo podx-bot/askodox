@@ -29611,7 +29611,7 @@
       "id": "saree_photo_360",
       "name": "One saree photo becomes a 360 view",
       "purpose": "Show a real saree all round from one photo, with the seller's voice, and on the buyer herself.",
-      "expected_behavior": "Demo shop (staff + testers): 'Turn my saree photo into a 360 view' = one photo, cloth_view.py takes only the cloth (no person), cloth-view.html draws it on one 3D saree shape on the phone; the seller hears / changes / refuses the voice, writes the price and it stands in the demo saree shop. A good marked 360 turns when tapped, with the seller's voice and the try-on. The photo itself is not kept.",
+      "expected_behavior": "Demo shop (staff + testers): 'Turn my saree photo into a 360 view' = one photo, cloth_view.py takes only the cloth (no person), cloth-view.html draws it on one 3D saree shape on the phone; the seller hears / changes / refuses the voice, writes the price and it stands in the demo saree shop. A good marked 360 turns when tapped, with the seller's voice and the try-on. The border (both long edges) and the pallu (the hanging end) come from the same photo when they are seen, the pallu else from its own photo ('askodoxClothPallu'); not seen = not drawn. The photo itself is not kept.",
       "roles": [
         "staff"
       ],

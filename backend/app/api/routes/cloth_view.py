@@ -1,15 +1,17 @@
 """One photo of a saree -> a 360 view (services/cloth_view.py, owner 2026-12-25). Staff + testers make them; the view itself is a public page.
 
   POST   /api/me/cloth-views              {photo (base64), language} -> {id, name, about, voice, mrp, clear} or {problem}
+  POST   /api/me/cloth-views/{id}/pallu   {photo}: the decorated end from its own photo -> {ok} or {problem}
   POST   /api/me/cloth-views/{id}/keep    {price, voice, name?, front? (base64)}: it stands in the demo saree shop
   DELETE /api/me/cloth-views/{id}
-  GET    /api/cloth-view/{id}             the page that draws it (id = wine | blue | a made one); /cloth.webp, /front.webp"""
+  GET    /api/cloth-view/{id}             the page that draws it (id = wine | blue | a made one); /cloth, /border, /pallu, /front .webp"""
 from __future__ import annotations
 
 import base64
 import io
 import logging
 import re
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -19,6 +21,7 @@ from pydantic import BaseModel, Field
 
 from app.services import cloth_view as cv
 from app.services import rate_limit
+from app.services.ai_usage_meter import carry
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["cloth-view"])
@@ -93,8 +96,16 @@ def make(body: PhotoBody, request: Request) -> dict:
     photo = _jpeg(_bytes(body.photo), 2600)
     language = body.language[:2].lower()
     try:
-        read = cv.reader(service, language)(_jpeg(photo, 1500), "image/jpeg")
-        made = cv.cloth_from(photo, read)
+        small = _jpeg(photo, 1500)
+        with ThreadPoolExecutor(max_workers=1) as beside:  # two small looks at once: the person waits for one
+            more = beside.submit(carry(cv.parts_reader(service)), small, "image/jpeg")
+            read = cv.reader(service, language)(small, "image/jpeg")
+            try:
+                parts = more.result(timeout=60)
+            except Exception:
+                logger.exception("cloth_view: border and pallu were not read")
+                parts = None  # the saree still turns, without them
+        made = cv.cloth_from(photo, read, parts)
     except cv.Refused as refused:
         print(f"ASKODOX CLOTH VIEW: problem={refused}", flush=True)
         return {"id": "", "problem": str(refused)}
@@ -102,8 +113,31 @@ def make(body: PhotoBody, request: Request) -> dict:
         logger.exception("cloth_view: failed")
         raise HTTPException(status_code=503, detail="The view could not be made. Try once more") from None
     view = views(request).add(user, made)
-    print(f"ASKODOX CLOTH VIEW: made clear={made['clear']} scale={made['scale']}", flush=True)
-    return {"id": view, "problem": "", **{k: made[k] for k in ("name", "about", "voice", "mrp", "clear")}}
+    print(f"ASKODOX CLOTH VIEW: made clear={made['clear']} scale={made['scale']} edge={made.get('edge')} end={made.get('end')}", flush=True)
+    return {"id": view, "problem": "", **{k: made[k] for k in ("name", "about", "voice", "mrp", "clear")}, "border": "border" in made, "pallu": "pallu" in made}
+
+
+@router.post("/api/me/cloth-views/{view}/pallu")
+def pallu(view: str, body: PhotoBody, request: Request) -> dict:
+    user = _tester(request)
+    rate_limit.check(request, "cloth_view", limit=6)
+    got = views(request).get(view)
+    if not got or got["user"] != user:
+        raise HTTPException(status_code=404, detail="That view is no longer here")
+    service = getattr(request.app.state.container, "universal_image_service", None)
+    if not getattr(service, "anthropic_api_key", ""):
+        raise HTTPException(status_code=503, detail="Photos cannot be read now. Try again in a while")
+    photo = _jpeg(_bytes(body.photo), 2600)
+    try:
+        read = cv.parts_reader(service)(_jpeg(photo, 1500), "image/jpeg")
+        made = cv.pallu_from(Image.open(io.BytesIO(photo)).convert("RGB"), read.get("pallu"))
+    except Exception:
+        logger.exception("cloth_view: pallu failed")
+        raise HTTPException(status_code=503, detail="The view could not be made. Try once more") from None
+    print(f"ASKODOX CLOTH VIEW: pallu={bool(made)}", flush=True)
+    if not made or not views(request).add_pallu(user, view, made):
+        return {"ok": False, "problem": "no_pallu"}
+    return {"ok": True, "problem": ""}
 
 
 @router.post("/api/me/cloth-views/{view}/keep")
@@ -142,8 +176,8 @@ def about(view: str, request: Request) -> dict:
 
 @router.get("/api/cloth-view/{view}/{part}.webp")
 def part(view: str, part: str, request: Request) -> Response:
-    got = views(request).get(view) if part in ("cloth", "front") else None
+    got = views(request).get(view) if part in cv.PARTS else None
     data = (got or {}).get(part)
     if not data:
         raise HTTPException(status_code=404, detail="Not found")
-    return Response(data, media_type="image/webp" if part == "cloth" else "image/jpeg", headers={"Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
+    return Response(data, media_type="image/jpeg" if part == "front" else "image/webp", headers={"Cache-Control": "no-cache" if part == "pallu" else "public, max-age=86400", "X-Content-Type-Options": "nosniff"})
