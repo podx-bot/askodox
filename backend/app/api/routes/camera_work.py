@@ -89,6 +89,8 @@ def camera_read(business_id: str, body: ReadIn, request: Request) -> dict:
         "product": lambda imgs: pos_bill_photo.read_product(service, imgs[:2]),
         "shelf": lambda imgs: _desk(request).parse_shelf_photo(business_id, user, imgs, service),
         "menu_board": lambda imgs: _desk(request).parse_menu_photo(business_id, user, imgs, service),
+        # Nothing known was seen: a banner without prices, or goods without a packet (names only).
+        "goods": lambda imgs: _desk(request).parse_menu_photo(business_id, user, imgs, service, goods=True),
         "supplier_bill": lambda imgs: _bill_photo(request).preview(business_id, user, imgs, service),
     }
     from app.api.routes.shop_plans import plan_use
