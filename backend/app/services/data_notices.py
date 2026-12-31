@@ -210,6 +210,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "మీరు యాప్ లో పెట్టిన వీడియోలు: మీరు తీసేసే వరకు లేదా అకౌంట్ తొలగించే వరకు; తర్వాత ఆ ఫైల్స్ కూడా పోతాయి."},
     {"id": "item_reels", "days": 30, "en": "The short video of an item, cut from your shop's video: as long as you sell the item; 30 days after you take the item off, or when you delete your account, the file goes too.",
      "te": "షాప్ వీడియో నుండి తీసిన ఒక్కో ఐటెమ్ చిన్న వీడియో: ఆ ఐటెమ్ అమ్ముతున్నంత వరకు; ఐటెమ్ తీసేసిన 30 రోజులకు, లేదా అకౌంట్ తొలగించినప్పుడు, ఆ ఫైల్ కూడా పోతుంది."},
+    {"id": "item_turns", "days": 30, "en": "The pictures of an item from all sides, made from the video you filmed round it (the video itself is not kept): as long as you sell the item; 30 days after you take the item off, or when you delete your account, they go too.",
+     "te": "ఐటెమ్ చుట్టూ మీరు తీసిన వీడియో నుండి వచ్చిన అన్ని వైపుల ఫోటోలు (ఆ వీడియో ఉంచం): ఆ ఐటెమ్ అమ్ముతున్నంత వరకు; ఐటెమ్ తీసేసిన 30 రోజులకు, లేదా అకౌంట్ తొలగించినప్పుడు, అవి కూడా పోతాయి."},
     {"id": "answer_library", "days": 30, "en": "General answers kept for reuse (no personal details): 30 days.",
      "te": "మళ్ళీ వాడటానికి ఉంచే సాధారణ జవాబులు (వ్యక్తిగత వివరాలు లేవు): 30 రోజులు."},
     {"id": "backups", "days": 30, "en": "Encrypted backup copies: the one of each night 30 days, the ones in between 2 days, then removed.",

@@ -17,6 +17,7 @@ import 'pos_common.dart';
 import '../../../shared/widgets/icon_tips.dart';
 import '../../../shared/widgets/net_picture.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../turn_view/turn_view.dart' show AskodoxTurnRow;
 
 /// An item's own photo: the public address of the shop page, the same as on the customer's menu, so it is kept on the phone and
 /// comes small (net_picture.dart). It was a JSON answer with the picture as text, asked again after every start of the app and
@@ -411,6 +412,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
               ]),
             ),
           ]),
+          AskodoxTurnRow(businessId: widget.businessId, product: p),
           const Divider(height: 22),
           Text(askodoxWords(te, 'పరిమాణం బట్టి ధర', 'Rate by quantity'), style: const TextStyle(fontWeight: FontWeight.w800)),
           RadioGroup<bool>(

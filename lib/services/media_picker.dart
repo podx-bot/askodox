@@ -14,7 +14,7 @@ import '../core/share/too_big.dart';
 /// Camera / Photos / Video / Files -> real attachments (bytes + MIME).
 /// Injectable so tests drive the same chat flow with real bytes.
 abstract interface class AskodoxMediaPicker {
-  /// [source]: camera | scan | photos | video | livecam | cashvideo | files. `scan` = the document scanner (papers: edges found, straightened,
+  /// [source]: camera | scan | photos | video | livecam | cashvideo | turnvideo | files. `scan` = the document scanner (papers: edges found, straightened,
   /// cleaned like a real scan); when it cannot open it falls back to the plain camera. Empty when cancelled.
   Future<List<ChatAttachment>> pick(String source);
 }
@@ -139,10 +139,11 @@ class DeviceMediaPicker implements AskodoxMediaPicker {
       'video' => await capture.chooseVideo(),
       'livecam' => await capture.recordLive(),
       'cashvideo' => await capture.recordCashVideo(),
+      'turnvideo' => await capture.recordTurn(),
       _ => await capture.chooseGallery(),
     };
     if (file == null) return const [];
-    if (const {'video', 'livecam', 'cashvideo'}.contains(way)) {
+    if (const {'video', 'livecam', 'cashvideo', 'turnvideo'}.contains(way)) {
       final bytes = await askodoxReadWithin(file.path, file.length, file.readAsBytes, videoMost, say);
       return [if (bytes != null) ChatAttachment(name: file.name, bytes: bytes, mimeType: file.mimeType)];
     }

@@ -20,6 +20,7 @@ import '../../bargain/bargain.dart';
 import '../../bargain/group_buy.dart';
 import 'marketplace_widgets.dart';
 import '../../change_money/change_money.dart';
+import '../../turn_view/turn_view.dart' show askodoxOpenTurn;
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../../shared/maps/filled_address_ask.dart';
@@ -118,6 +119,30 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       tooltip: askodoxWords(te, 'వీడియో చూడు', 'Watch'),
       icon: const Icon(Icons.play_circle_outline_rounded, size: 24),
       onPressed: () => askodoxOpenVideo(context, uri, title: _itemName(m)),
+    );
+  }
+
+  /// The item turned by the finger and zoomed (owner 2026-12-31).
+  Widget? _turnButton(AskodoxJson m, bool te) {
+    final turn = '${m['turn'] ?? ''}';
+    if (turn.isEmpty) return null;
+    return TextButton.icon(
+      key: Key('askodoxOrderDeskStepsTurn-${m['id']}'),
+      style: TextButton.styleFrom(minimumSize: const Size(48, 44), padding: const EdgeInsets.symmetric(horizontal: 8)),
+      icon: const Icon(Icons.view_in_ar_outlined, size: 20),
+      label: Text(askodoxWords(te, 'తిప్పి చూడు', 'Turn and see')),
+      onPressed: () => askodoxOpenTurn(context, turn, _itemName(m)),
+    );
+  }
+
+  /// In the old look a row has one place for a button: turning says the most about a thing.
+  Widget? _rowButton(AskodoxJson m, bool te, {bool ask = false}) {
+    if ('${m['turn'] ?? ''}'.isEmpty) return ask ? _clipButton(m, te) : _tryButton(m, te);
+    return IconButton(
+      key: Key('askodoxOrderDeskStepsTurn-${m['id']}'),
+      tooltip: askodoxWords(te, 'తిప్పి చూడు', 'Turn and see'),
+      icon: const Icon(Icons.view_in_ar_outlined, size: 24),
+      onPressed: () => askodoxOpenTurn(context, '${m['turn']}', _itemName(m)),
     );
   }
 
@@ -670,7 +695,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
                 if (mark.isNotEmpty) mark == 'veg' ? askodoxWords(te, 'వెజ్', 'veg') : askodoxWords(te, 'నాన్-వెజ్', 'non-veg'),
                 if (m['today_only'] == true) askodoxWords(te, 'ఈ రోజు మాత్రమే', 'today only'),
               ].join(' · ') + _stars(m['rating']);
-    final extra = ask ? _clipButton(m, te) : _tryButton(m, te);
+    final extra = ask ? _clipButton(m, te) : _tryButton(m, te), turn = _turnButton(m, te);
     return AskodoxStepCard(
       key: Key('askodoxOrderDeskStepsItem-$id'),
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
@@ -710,10 +735,11 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
               ),
             ],
           ]),
-          if (extra != null || (q > 0 && !ask))
+          if (turn != null || extra != null || (q > 0 && !ask))
             Padding(
                 padding: const EdgeInsetsDirectional.only(start: 56),
                 child: Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (turn != null) turn,
               if (extra != null) extra,
               if (q > 0 && !ask)
                 TextButton(
@@ -743,7 +769,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
       return AskodoxStepPersonRow(
         key: Key('askodoxOrderDeskStepsItem-$id'),
         photoUrl: _photoUrl(m),
-        action: _clipButton(m, te),
+        action: _rowButton(m, te, ask: true),
         name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
             '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
         sub: askodoxWords(te, 'ధర షాప్‌ని అడగండి', 'Ask the shop for the price'),
@@ -759,7 +785,7 @@ class _OrderDeskStepsState extends ConsumerState<AskodoxOrderDeskStepsScreen> {
         child: AskodoxStepPersonRow(
           key: Key('askodoxOrderDeskStepsItem-$id'),
           photoUrl: _photoUrl(m),
-          action: _tryButton(m, te),
+          action: _rowButton(m, te),
           name: '${askodoxItemIcon('${m['name'] ?? ''}', nameTe: '${m['name_te'] ?? ''}')} '
               '${m['item_no'] != null ? '#${m['item_no']} ' : ''}${_itemName(m)}',
           sub: available

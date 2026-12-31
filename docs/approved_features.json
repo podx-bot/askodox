@@ -29653,6 +29653,57 @@
       ]
     },
     {
+      "id": "item_turned_from_a_video",
+      "name": "An item turned by the finger, from a short video round it",
+      "purpose": "Any shop, any item: the buyer sees the true thing from all sides and zooms in; no 3D making and no AI cost.",
+      "expected_behavior": "Item page -> photo sheet: the seller films once round the item (20 s) or takes a video from the gallery; turn_view.py picks 24 places at equal movement, finds whether the circle closes, and keeps one light sheet + sharp pictures four to a file (the video is not kept). He turns it himself, then yes / film again / no; only a yes shows it. Buyers: button in the shop's order page and link on /s/<slug>; one finger turns, two fingers / double tap / + zoom, a video that did not go all the way round stops at its ends. Files move to the bucket and go with the item, the shop or the account.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "shops"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/pos/businesses/{business_id}/products/{product_id}/turn"
+        },
+        {
+          "method": "GET",
+          "path": "/api/turn-view/{view}"
+        },
+        {
+          "method": "GET",
+          "path": "/s/{slug}/360/{product_id}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTurnFilm",
+          "askodoxTurnGallery",
+          "askodoxTurnSee"
+        ],
+        "symbols": [
+          "AskodoxTurnRow",
+          "AskodoxTurnScreen"
+        ]
+      },
+      "tests": {
+        "backend": [
+          "tests/test_turn_view.py"
+        ],
+        "flutter": [
+          "test/features/turn_view/turn_view_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-30 owner: a 10-15 second video for everything, whatever the customer wants to see",
+        "2026-12-31 owner: yes; and he can zoom in too"
+      ]
+    },
+    {
       "id": "shopkeeper_talk_demo",
       "name": "Demo shop: Claude sells, the tester buys",
       "purpose": "Test the free shopkeeper talk (no fixed cards; only the bill is fixed) with any kind of shop before it reaches real shops.",

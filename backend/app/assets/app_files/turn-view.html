@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>360</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#fff6e8;touch-action:none;-webkit-user-select:none;user-select:none}canvas{position:fixed;inset:0;width:100%;height:100%}
+#p{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:44px sans-serif;color:#0f5e63}
+#b{position:fixed;left:0;right:0;bottom:14px;display:none;justify-content:center;gap:14px}
+#b button{width:52px;height:52px;border-radius:26px;border:0;background:#0f5e63;color:#fff;font:700 26px/52px sans-serif;padding:0;box-shadow:0 2px 8px #0003}#b button:disabled{opacity:.35}
+#w{position:fixed;left:50%;bottom:78px;width:150px;margin-left:-75px;height:5px;border-radius:3px;background:#0f5e6333}#w i{position:absolute;top:-4px;width:13px;height:13px;margin-left:-6px;border-radius:7px;background:#f0bc3f;border:1px solid #a9761a;box-sizing:border-box}</style></head>
+<body><canvas id="c"></canvas><div id="p">&#8635;</div><div id="w" hidden><i></i></div>
+<div id="b"><button id="l" aria-label="turn left">&#8249;</button><button id="o" aria-label="smaller">&#8722;</button><button id="i" aria-label="bigger">+</button><button id="r" aria-label="turn right">&#8250;</button></div>
+<script id="cfg" type="application/json">/*CONFIG*/</script>
+<script>
+"use strict";
+// True pictures of a thing from all sides (owner 2026-12-31): one finger turns, two fingers or + zoom, one finger moves about when zoomed.
+const tell=(e,m)=>{try{AskodoxCloth.postMessage(JSON.stringify({event:e,message:m||''}))}catch(_){}};
+const $=i=>document.getElementById(i),cfg=JSON.parse($('cfg').textContent),cv=$('c'),x=cv.getContext('2d'),N=cfg.n,most=4;
+let sheet=null,at=0,zoom=1,ox=0,oy=0,spin=0,last=0,rest=0,asked=-1,sharp={g:-1,im:null},dirty=true;
+const wrap=v=>cfg.closed?((v%N)+N)%N:Math.max(0,Math.min(N-1,v));
+const now=()=>cfg.closed?Math.round(wrap(at))%N:Math.round(wrap(at));
+function hold(){const W=cv.clientWidth,H=cv.clientHeight,k=Math.min(W/cfg.w,H/cfg.h)*zoom,mx=Math.max(0,(cfg.w*k-W)/2),my=Math.max(0,(cfg.h*k-H)/2);ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));return k}
+function draw(){const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight,pw=Math.round(W*d),ph=Math.round(H*d);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}
+ const k=hold(),n=now(),w=cfg.w*k,h=cfg.h*k,X=(W-w)/2+ox,Y=(H-h)/2+oy;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);x.imageSmoothingQuality='high';
+ const g=Math.floor(n/cfg.together),q=n%cfg.together;
+ if(sharp.im&&sharp.g===g){const w2=sharp.im.width/2,h2=sharp.im.height/2;x.drawImage(sharp.im,q%2*w2,(q>>1)*h2,w2,h2,X,Y,w,h)}
+ else x.drawImage(sheet,n%cfg.columns*cfg.w,Math.floor(n/cfg.columns)*cfg.h,cfg.w,cfg.h,X,Y,w,h);
+ $('w').firstChild.style.left=(cfg.closed?n/N:n/(N-1))*100+'%';$('o').disabled=zoom<=1;$('i').disabled=zoom>=most;$('l').disabled=!cfg.closed&&n===0;$('r').disabled=!cfg.closed&&n===N-1}
+// The sharp pictures come only when the finger rests: turning costs the buyer no data. One file is kept, small phones have little room.
+function closer(){const g=Math.floor(now()/cfg.together);if(asked===g)return;asked=g;const im=new Image();im.onload=()=>{if(asked===g){sharp={g,im};dirty=true}};im.onerror=()=>{if(asked===g)asked=-2};im.src=cfg.base+'/'+g+'.webp'}
+function tick(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(spin){at+=spin*dt;if(cfg.closed?at>=N:at>=N-1){if(cfg.closed){at=0;spin=0}else{at=N-1;spin=-spin}}else if(at<=0&&spin<0){at=0;spin=0}rest=t;dirty=true}
+ if(dirty){dirty=false;draw()}
+ if(!ptr.size&&!spin&&t-rest>300&&asked!==-2)closer();requestAnimationFrame(tick)}
+const touched=()=>{spin=0;rest=performance.now();dirty=true};
+function turn(by){touched();if(asked===-2)asked=-1;at=wrap(at+by)}
+function near(z,cx,cy){touched();z=Math.max(1,Math.min(most,z));const px=cx-cv.clientWidth/2,py=cy-cv.clientHeight/2;ox=px-(px-ox)*z/zoom;oy=py-(py-oy)*z/zoom;zoom=z}
+const ptr=new Map();let gap=0,tap=0,moved=0,tx=0,ty=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;touched()});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+ if(ptr.size===2){const[a,b]=[...ptr.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)near(zoom*g/gap,(a[0]+b[0])/2,(a[1]+b[1])/2);gap=g;ox+=dx/2;oy+=dy/2;moved=99}
+ else if(zoom>1.02){ox+=dx;oy+=dy;touched()}else turn(dx/cv.clientWidth*N*1.1)});
+const up=e=>{if(!ptr.delete(e.pointerId))return;gap=0;touched();if(e.type==='pointerup'&&moved<12&&!ptr.size){const t=performance.now();if(t-tap<320&&Math.hypot(e.clientX-tx,e.clientY-ty)<40){near(zoom>1.02?1:2.5,e.clientX,e.clientY);tap=0}else{tap=t;tx=e.clientX;ty=e.clientY}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();near(zoom*Math.exp(-e.deltaY/400),e.clientX,e.clientY)},{passive:false});
+const step=(b,f)=>{let t=0;const end=()=>{clearInterval(t);t=0};$(b).addEventListener('pointerdown',e=>{e.preventDefault();f();end();t=setInterval(f,160)});for(const k of['pointerup','pointerleave','pointercancel'])$(b).addEventListener(k,end)};
+step('l',()=>turn(-1));step('r',()=>turn(1));step('i',()=>near(zoom*1.35,cv.clientWidth/2,cv.clientHeight/2));step('o',()=>near(zoom/1.35,cv.clientWidth/2,cv.clientHeight/2));
+addEventListener('resize',()=>{dirty=true});
+let tries=0;(function load(){const im=new Image();im.onload=()=>{sheet=im;$('p').hidden=true;$('p').style.display='none';$('w').hidden=false;$('b').style.display='flex';spin=N/5;tell('ready');requestAnimationFrame(tick)};
+ im.onerror=()=>{if(++tries<3)setTimeout(load,1500);else{$('p').textContent='✕';tell('failed')}};im.src=cfg.base+'/all.webp'+(tries?'?'+tries:'')})();
+</script></body></html>

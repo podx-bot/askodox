@@ -681,6 +681,22 @@ class AskodoxPosRepository {
   /// Frames + the sound are read on the server (up to 3 minutes), so this waits up to 4 minutes.
   Future<AskodoxJson> deskMenuVideo(String biz, AskodoxUpload video) => _sendVideo(
       '${_b(biz)}/desk/menu/video/file', '${_b(biz)}/desk/menu/video', video, const Duration(seconds: 240));
+  /// An item turned by the finger (owner 2026-12-31, turn_view.py): the view that stands on it, '' = none.
+  Future<String> itemTurn(String biz, String id) async => '${(await _send('GET', '${_b(biz)}/products/$id/turn'))['turn'] ?? ''}';
+  /// A video round the item -> `{turn, closed, problem}`: only a draft until [itemTurnKeep].
+  Future<AskodoxJson> itemTurnMake(String biz, String id, AskodoxUpload video) async {
+    final path = '${_b(biz)}/products/$id/turn';
+    if (authToken == null) throw const AskodoxPosException('sign_in');
+    final result = await askodoxSendFileOr<Object?>(_client, path,
+        file: video,
+        fields: {'mime': video.mime},
+        options: _opts(const {}, const Duration(seconds: 240)),
+        old: () async => const ApiError<Object?>(ApiFailure(ApiFailureType.notFound, message: 'Not Found', statusCode: 404)));
+    if (result is ApiError<Object?>) _fail(result);
+    return askodoxPosMap((result as ApiSuccess<Object?>).data);
+  }
+  Future<AskodoxJson> itemTurnKeep(String biz, String id, String turn) => _send('POST', '${_b(biz)}/products/$id/turn/$turn/keep');
+  Future<AskodoxJson> itemTurnDrop(String biz, String id, String turn) => _send('DELETE', '${_b(biz)}/products/$id/turn/$turn');
   /// What the seller SAID in the shop video, as buyer question + his answer, saved after his one yes.
   Future<AskodoxJson> deskMenuVideoQa(String biz, List<AskodoxJson> qa) =>
       _send('POST', '${_b(biz)}/desk/menu/video/qa', body: {'qa': qa});

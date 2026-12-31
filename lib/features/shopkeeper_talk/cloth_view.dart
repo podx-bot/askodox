@@ -31,20 +31,21 @@ typedef AskodoxClothCanvas = Widget Function(String view, {required bool shot, r
 /// The page the server gives (`/api/cloth-view/{id}`), in the phone's own web view: WebGL, no picture maker, no new plugin.
 final askodoxClothCanvasProvider = Provider<AskodoxClothCanvas>((ref) {
   final base = ref.watch(appConfigProvider).apiBaseUrl;
-  return (view, {required shot, required onEvent}) => _ClothWeb(
+  return (view, {required shot, required onEvent}) => AskodoxPageWeb(
       key: ValueKey('cloth-$view'), url: (base ?? Uri.parse('https://admin.askodox.com')).resolve('/api/cloth-view/$view${shot ? '?shot=1' : ''}'), onEvent: onEvent);
 });
 
-class _ClothWeb extends StatefulWidget {
-  const _ClothWeb({super.key, required this.url, required this.onEvent});
+/// One page of our own server in the phone's web view, which tells what happened on it (also turn_view.dart).
+class AskodoxPageWeb extends StatefulWidget {
+  const AskodoxPageWeb({super.key, required this.url, required this.onEvent});
   final Uri url;
   final void Function(String event, String message) onEvent;
 
   @override
-  State<_ClothWeb> createState() => _ClothWebState();
+  State<AskodoxPageWeb> createState() => _AskodoxPageWebState();
 }
 
-class _ClothWebState extends State<_ClothWeb> {
+class _AskodoxPageWebState extends State<AskodoxPageWeb> {
   late final WebViewController _web;
 
   @override

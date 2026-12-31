@@ -129,6 +129,16 @@ void main() {
     expect(find.text('×2'), findsOneWidget);
   });
 
+  testWidgets('menu & order (owner 2026-12-31): an item filmed all round has its own button, the others none', (tester) async {
+    final shop = _shop();
+    (shop['menu']! as List<Object?>)[1] = {'id': 'dosa', 'name': 'Table', 'price_paise': 5000, 'unit': 'pcs', 'available': true, 'turn': 'ab12'};
+    final api = _Api((m, path, b) => path.endsWith('/resolve') ? shop : <String, Object?>{});
+    await _pump(tester, api, const AskodoxOrderDeskStepsScreen(code: 'ASKODOX-ORDER:b1'));
+    expect(find.byKey(const Key('askodoxOrderDeskStepsTurn-dosa')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOrderDeskStepsTurn-idli')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('menu & order: a closed shop shows its message and no button', (tester) async {
     final api = _Api((m, path, b) => {'open': false, 'message': 'Closed now. Opens at 7 AM.', 'business': {'name': 'Test Hotel'}});
     await _pump(tester, api, const AskodoxOrderDeskStepsScreen(code: 'ASKODOX-ORDER:b1'));

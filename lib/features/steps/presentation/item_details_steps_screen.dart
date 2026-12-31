@@ -891,7 +891,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
       if (can('products') || can('price_override'))
         AskodoxStepPersonRow(
           key: const Key('askodoxItemDetailsStepsRates'),
-          name: askodoxWords(te, 'ఫోటో, పరిమాణం బట్టి ధర', 'Photo, rates by quantity'),
+          name: askodoxWords(te, 'ఫోటో, తిప్పి చూసే వీడియో, పరిమాణం బట్టి ధర', 'Photo, turning video, rates by quantity'),
           sub: [
             tiers.isEmpty ? (askodoxWords(te, 'ఒకే ధర', 'One rate')) : (te ? '${tiers.length} రేట్లు' : askodoxFill('{0} rates', [tiers.length])),
             if (p['min_qty_milli'] != null && askodoxPosInt(p['min_qty_milli']) > 0)
