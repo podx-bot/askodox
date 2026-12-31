@@ -225,3 +225,9 @@ def test_no_phone_is_given_an_address_it_drops():
             out = one_setup.button(page, "te", caps)
             assert not out or takes.match(out["route"]), (page, caps, out)
     assert one_setup.button("s.menu", "te", ["one_setup", "open_pages"])["route"] == "/my-shop/items"
+
+
+def test_my_bookings_on_the_me_side_are_the_persons_own():
+    """Real model 2026-12-31: "my bookings page kholo" on the Me side chose the shop's bookings."""
+    assert one_setup.place("s.bookings", ME) == "b.bookings" and one_setup.place("b.bookings", SHOP) == "s.bookings"
+    assert one_setup.place("s.bookings", SHOP) == "s.bookings"
