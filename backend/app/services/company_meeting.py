@@ -47,6 +47,9 @@ PEOPLE: Tuple[Dict[str, str], ...] = (
 SEATS = {p["key"]: p for p in PEOPLE}
 SEAT_OF = {p["role"]: p["key"] for p in PEOPLE}  # the page's own map is held against this (test_admin_meeting_page.py)
 
+# The four who make the app (owner 2026-12-31) write reports; at the table these speak for them.
+NO_CHAIR = {"quality": ("tester", "designer"), "ceo": ("pm", "developer")}
+
 LASTS_S = 2 * 3600
 MAX_LINES, MAX_SPOKEN, MAX_QUESTION = 2, 1500, 500  # lines a person; letters said aloud in one meeting; letters of a question
 MAX_HEAR_BYTES, HEAR_S = 2 * 1024 * 1024, 60
@@ -790,6 +793,8 @@ def _asking_facts(night: Night) -> Dict[str, Any]:
     """Made once a meeting, at the first question: every seat's sheet, every chart's seven days, and yesterday's cost by service."""
     sheets = {p["key"]: [f["text"] for f in sheet(night, p["role"]).facts][:30] for p in PEOPLE}
     sheets["shops"] += _best_lines(night)
+    for seat, roles in NO_CHAIR.items():  # they have no chair yet: the one nearest to their work answers for them
+        sheets[seat] += [f["text"] for role in roles for f in sheet(night, role).facts][:16]
     charts = {key: _chart(night, key) for key in CHARTS}
     out = [x for c in charts.values() if c for x in _chart_lines(c)] + _cost_lines(night)
     if night.unread:  # so that a source that failed is not told as "nothing"

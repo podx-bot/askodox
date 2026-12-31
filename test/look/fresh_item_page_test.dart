@@ -98,7 +98,7 @@ Future<void> _tap(WidgetTester tester, String key) async {
   final at = find.byKey(Key(key));
   if (at.evaluate().isEmpty) {
     final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
-    await tester.scrollUntilVisible(at, 140, scrollable: list.last);
+    await tester.scrollUntilVisible(at, 140, scrollable: list.first);
   }
   await tester.ensureVisible(at);
   await tester.pump();

@@ -547,8 +547,23 @@ READS: Dict[str, tuple] = {
 }
 
 
+# The four who make the app: their readers live in company_team_facts.py (it reads this file).
+TEAM: Dict[str, tuple] = {
+    "pm": (("కొత్తవి అడిగినవి", "wishes"), ("తయారవుతున్న పేజీలు", "pages_wanted")),
+    "designer": (("పేజీల రూపం", "pages_look"), ("ఐటమ్ ఫోటోలు", "items_without_photo")),
+    "developer": (("చేయాల్సిన పనులు", "work"),),
+    "tester": (("పరీక్షలు", "tests"), ("పేజీల పరీక్ష", "pages_broken")),
+}
+
+
 def sheet(night: Night, role: str) -> Sheet:
     out = Sheet(night)
+    if role in TEAM:
+        from app.services import company_team_facts
+
+        for name, reader in TEAM[role]:
+            out.read(name, getattr(company_team_facts, reader))
+        return out
     for name, reader in READS[role]:
         out.read(name, reader)
     return out

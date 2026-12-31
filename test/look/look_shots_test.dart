@@ -45,7 +45,7 @@ class LookShopApi implements ApiClient {
     final order = orderDemoAnswer(path, now: _now);
     if (order != null) {
       for (final m in (order['menu'] as List?) ?? const []) {
-        if ((m as Map)['id'] == 'm3') m.addAll({'has_photo': true, 'photos': ['p2', 'p3']});
+        if ((m as Map<String, Object?>)['id'] == 'm3') m.addAll({'has_photo': true, 'photos': const ['p2', 'p3']});
       }
       return order;
     }

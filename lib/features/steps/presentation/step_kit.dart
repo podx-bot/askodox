@@ -250,7 +250,7 @@ class AskodoxStepMoreRow extends StatelessWidget {
       return SingleChildScrollView(
         key: const Key('askodoxStepMore'),
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         child: Row(children: [
           for (final (i, c) in chips.indexed) ...[if (i > 0) const SizedBox(width: 8), c],
         ]),
@@ -258,8 +258,8 @@ class AskodoxStepMoreRow extends StatelessWidget {
     }
     return Padding(
       key: const Key('askodoxStepMore'),
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-      child: Wrap(spacing: 8, runSpacing: 6, children: chips),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Wrap(spacing: 8, children: chips),
     );
   }
 
@@ -276,7 +276,8 @@ class AskodoxStepMoreRow extends StatelessWidget {
               side: BorderSide(color: _fresh ? AskodoxLook.line : askodoxStepLine),
               shape: const StadiumBorder(),
               visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              // 48 for a thumb (the page robot of 2026-12-31: 33 on 50 pages); it looks as small as before.
+              materialTapTargetSize: MaterialTapTargetSize.padded,
               onPressed: m.onTap,
             ),
       ];

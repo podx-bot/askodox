@@ -75,6 +75,28 @@ def company_agents(request: Request) -> Dict[str, Any]:
     return {**out, "can_answer": governance.is_super(principal)}
 
 
+@router.get("/work")
+def work(request: Request) -> Dict[str, Any]:
+    """The agreed work, for whoever makes it (Claude's own read-only key is enough)."""
+    _staff(request)
+    return agents.work_list(request.app.state.container.settings.database_path)
+
+
+class DoneIn(BaseModel):
+    note: str = Field(default="", max_length=300)
+
+
+@router.put("/work/{proposal_id}")
+def work_done(proposal_id: str, body: DoneIn, request: Request) -> Dict[str, Any]:
+    principal = _staff(request)
+    try:
+        out = agents.finish(request.app.state.container.settings.database_path, proposal_id, body.note)
+    except agents.CompanyError as error:
+        raise HTTPException(status_code=error.status, detail=error.message)
+    _audit(request, principal, "company_agents.done", proposal_id)
+    return out
+
+
 @router.post("/proposals/{proposal_id}")
 def answer(proposal_id: str, body: AnswerIn, request: Request) -> Dict[str, Any]:
     principal = _staff(request, owner=True)
