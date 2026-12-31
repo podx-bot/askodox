@@ -32,7 +32,7 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from app.database.columns import add_column, add_columns
 from app.services import courier_track, item_reels, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
-from app.services import change_money
+from app.services import change_money, turn_view
 from app.services import fair_deal, food_gst, link_orders, online_plans, order_care
 from app.services.account_identity import phone_key
 from app.services.pos_bills import PosBills
@@ -480,6 +480,7 @@ class PosFrontDesk:
                                                 (business_id,))}
         except Exception:
             clips = set()
+        turns = turn_view.live_in(conn, business_id)  # items one can turn with a finger (owner 2026-12-31)
         if everything:  # the owner's menu pages show how many sold today (owner 2026-11-18)
             try:
                 for r in conn.execute(
@@ -512,7 +513,7 @@ class PosFrontDesk:
                     "has_photo": r["id"] in photos,
                     # In the photo's address: a new photo is asked for at once, an old one stays kept on the phone.
                     "photo_at": (r["photo_at"] if "photo_at" in r.keys() and r["id"] in photos else None) or "",
-                    "has_clip": r["id"] in clips,
+                    "has_clip": r["id"] in clips, "turn": turns.get(r["id"], ""),
                     "ask_price": bool(r["ask_price"]) if "ask_price" in r.keys() else False}
             try:  # the shop's own offer on this item (shown to the customer; applied when the order is billed)
                 item["offer"] = json.loads(r["offer"]) if "offer" in r.keys() and r["offer"] else None

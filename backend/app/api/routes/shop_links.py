@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.pos_store import PosError
-from app.services import item_reels, rate_limit, small_picture
+from app.services import item_reels, rate_limit, small_picture, turn_view
 from app.services import shop_link_pages as pages
 from app.services.shop_links import ShopLinks
 
@@ -292,6 +292,29 @@ def shop_item_clip(slug: str, product_id: str, request: Request) -> Response:
     clip = shop_links.clip(slug, product_id[:80])
     answer = item_reels.shown(shop_links.store.db_path, clip, request, {
         "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"}) if clip is not None else None
+    return answer or Response(status_code=404)
+
+
+def _turn(request: Request, slug: str, product_id: str) -> Any:
+    from app.api.routes.turn_view import views
+
+    rate_limit.check(request, "shoplink-turn", limit=600)
+    return views(request).row(links(request).turn(slug, product_id[:80]))
+
+
+@page_router.get("/s/{slug}/360/{product_id}")
+def shop_item_turn(slug: str, product_id: str, request: Request) -> Response:
+    """One menu item seen from all sides (owner 2026-12-31): the one page of a link that has a script of its own."""
+    row = _turn(request, slug, product_id)
+    if row is None:
+        return Response(status_code=404)
+    return HTMLResponse(turn_view.page(row, f"/s/{quote(slug)}/360/{quote(product_id)}"), headers={**HEADERS, "Content-Security-Policy": turn_view.CSP})
+
+
+@page_router.get("/s/{slug}/360/{product_id}/{name}.webp")
+def shop_item_turn_picture(slug: str, product_id: str, name: str, request: Request) -> Response:
+    row = _turn(request, slug, product_id)
+    answer = turn_view.picture(links(request).store.db_path, row, name) if row is not None else None
     return answer or Response(status_code=404)
 
 

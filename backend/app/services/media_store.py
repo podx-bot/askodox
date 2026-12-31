@@ -42,8 +42,9 @@ from app.services import auto_backup
 
 log = logging.getLogger("askodox.media_store")
 
-FOLDERS = ("video_uploads", "own_pet_videos", "item_reels")  # folders next to the database whose videos move to the bucket
+FOLDERS = ("video_uploads", "own_pet_videos", "item_reels", "item_turns")  # folders next to the database whose videos move to the bucket
 VIDEO_EXTS = (".mp4", ".webm", ".mov", ".m4v", ".3gp")
+PICTURE_FOLDERS = ("item_turns",)      # the pictures of a thing seen from all sides (turn_view.py): they move like a video
 COPY_FOLDERS = ("staff_uploads",)      # stay on the disk, a copy lies in the bucket
 _PHOTO = re.compile(r"[0-9a-f]{32}\.(jpg|png|webp)")
 OTHER_VIDEO_FOLDERS = ("photo_videos", "answer_pictures/kept")  # only counted in the status
@@ -132,6 +133,12 @@ def content_type(name: str) -> str:
             ".webp": "image/webp"}.get(ext, "video/mp4")
 
 
+def _moves(folder: str, name: str) -> bool:
+    """Does this file go to the bucket and leave the disk?"""
+    low = name.lower()
+    return low.endswith(VIDEO_EXTS) or (folder in PICTURE_FOLDERS and low.endswith(".webp"))
+
+
 def _where(database_path: str, path: str) -> Optional[tuple]:
     """(folder, name) when ``path`` is a video in one of FOLDERS next to the database, else None."""
     full = os.path.abspath(str(path))
@@ -140,7 +147,7 @@ def _where(database_path: str, path: str) -> Optional[tuple]:
         return None
     if folder in COPY_FOLDERS:
         return (folder, name) if _PHOTO.fullmatch(name) else None
-    if not name.lower().endswith(VIDEO_EXTS) or ".part" in name or name.startswith("."):
+    if not _moves(folder, name) or ".part" in name or name.startswith("."):
         return None
     return folder, name
 
@@ -250,7 +257,7 @@ def forget_marked(database_path: str, *, bucket: Any = None) -> Dict[str, int]:
             conn.commit()
             if not still:
                 continue
-            video = row["name"].lower().endswith(VIDEO_EXTS)  # pictures never went to the bucket
+            video = _moves(row["folder"], row["name"])  # other pictures never went to the bucket
             if bucket is not None and video:
                 try:
                     bucket.delete(row["object_key"])
@@ -444,7 +451,7 @@ def _folder_bytes(path: str, video_only: bool) -> Dict[str, int]:
     files = size = 0
     for root, _dirs, names in os.walk(path):
         for name in names:
-            if video_only and not name.lower().endswith(VIDEO_EXTS):
+            if video_only and not _moves(os.path.basename(path), name):
                 continue
             try:
                 size += os.path.getsize(os.path.join(root, name))

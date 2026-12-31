@@ -129,6 +129,9 @@ def _menu_rows(page: Dict[str, Any], values: Dict[str, Any] | None = None) -> st
             if item.get("clip"):  # the item's own reel from the shop video: a plain link, no script
                 sub += (f'<small><a href="/s/{esc(page["slug"])}/v/{esc(str(item.get("id")), quote=True)}">'
                         f'▶ వీడియో</a></small>')
+            if item.get("turn"):  # the thing from all sides, turned and zoomed by the finger (owner 2026-12-31)
+                sub += (f'<small><a href="/s/{esc(page["slug"])}/360/{esc(str(item.get("id")), quote=True)}">'
+                        f'↻ తిప్పి చూడండి · 360°</a></small>')
             out.append(f'<div class="it">{photo}<div class="n">{_food_dot(str(item.get("food_type") or ""))}'
                        f'{esc(str(item.get("name")))}{tag}{sub}</div>{price}{right}</div>')
     return "".join(out)

@@ -283,6 +283,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.item_reels import erase_in as erase_item_reels
 
         erase_item_reels(conn, user_id)  # the short reels of the items of their shops
+        from app.services.turn_view import erase_in as erase_item_turns
+
+        erase_item_turns(conn, user_id)  # their items seen from all sides
         from app.services.reel_machine import erase_in as erase_reels
 
         erase_reels(conn, user_id)  # auto reels: the plan (it went on by itself), its photos and videos

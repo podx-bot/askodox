@@ -25,7 +25,7 @@ from difflib import SequenceMatcher
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
-from app.services import link_orders
+from app.services import link_orders, turn_view
 from app.services.name_sound import latin, sound
 from app.services.pos_store import PosError, PosStore
 
@@ -465,6 +465,16 @@ class ShopLinks:
             except sqlite3.Error:
                 return None
 
+    def turn(self, slug: str, product_id: str) -> str:
+        """One menu item's view from all sides (turn_view.py) on a live link whose menu is shown; '' otherwise."""
+        found = self.resolve(slug)
+        if not found.get("business_id"):
+            return ""
+        with closing(self.store._connect()) as conn:
+            if not self._settings(self._link_row(conn, found["business_id"])["settings"])["show_menu"]:
+                return ""
+            return turn_view.live_in(conn, found["business_id"]).get(product_id, "")
+
     def installed(self, slug: str) -> Dict[str, Any]:
         """The app was installed from this shop's link: counted (a number only), and the shop to open is returned."""
         found = self.resolve(slug)
@@ -512,6 +522,7 @@ class ShopLinks:
                     "SELECT product_id FROM pos_product_clips WHERE business_id = ?", (business_id,))}
             except sqlite3.Error:
                 with_clip = set()
+            turns = turn_view.live_in(conn, business_id)
             try:  # owner 2026-12-22: kinds this shop wants paid first -- said on the page before the order goes
                 pay_first = [k for k in ("delivery", "takeaway") if self.desk is not None
                              and self.desk().pays_first(conn, business_id, k)]
@@ -520,6 +531,7 @@ class ShopLinks:
             for item in items:
                 item["photo"] = str(item.get("id")) in with_photo
                 item["clip"] = str(item.get("id")) in with_clip
+                item["turn"] = bool(turns.get(str(item.get("id"))))
             rating: Dict[str, Any] = {"average": None, "count": 0}
             try:
                 from app.services.pos_ratings import PosRatings

@@ -147,7 +147,7 @@ KEPT: Dict[str, str] = {
                      "support_escalation_history", "mobility_reports", "pos_desk_events", "talk_reports"), _WHO),
     **dict.fromkeys(("order_messages", "in_app_deal_messages", "video_messages", "video_reports", "profile_memory_history",
                      "cl_messages", "cl_photos", "cl_reports", "reel_drafts", "reel_plan_photos", "catalog_item_photos",
-                     "pos_product_photos", "pos_product_clips", "pos_review_photos", "pos_service_photos", "growth_catalog_drafts",
+                     "pos_product_photos", "pos_product_clips", "pos_product_turns", "pos_review_photos", "pos_service_photos", "growth_catalog_drafts",
                      "greeting_log", "read_letters", "reel_plans", "reel_switch"), _THEIRS),
     **dict.fromkeys(("fu_nudges", "pos_rating_asks", "pos_warranty_sent", "pos_alert_share_asks", "reengagement_alerts",
                      "seller_interest_deliveries", "page_feedback_seen", "mentor_weekly_pushes", "staff_call_scrubbed",
@@ -398,7 +398,7 @@ def give_back(db_path: str, *, now: datetime | None = None) -> Dict[str, Any]:
 
 def _own_purges(container: Any) -> List[Tuple[str, Callable[[], Any]]]:
     """Modules that clean up only while somebody uses them: asked here too."""
-    from app.services import auto_dub, db_backup, demand_real, explainer, item_reels, push_to_talk, small_picture
+    from app.services import auto_dub, db_backup, demand_real, explainer, item_reels, push_to_talk, small_picture, turn_view
     from app.services.pos_payment_alerts import PosPaymentAlerts
     from app.services.pos_store import PosStore
 
@@ -409,6 +409,7 @@ def _own_purges(container: Any) -> List[Tuple[str, Callable[[], Any]]]:
             ("downloads", db_backup.purge_expired),
             ("stories", lambda: explainer.trim_kept(db)),
             ("item_reels", lambda: item_reels.tidy(db)),
+            ("item_turns", lambda: turn_view.tidy(db)),
             ("old_pictures", lambda: small_picture.shrink_kept(db)),
             ("staff_photos", lambda: shrink_staff_photos(db))]
 

@@ -111,6 +111,14 @@
 		import askodox_reverse_proxy
 	}
 
+	# An item of a shop link seen from all sides (owner 2026-12-31): the one page there with a script of its own (it stands in the page). Its
+	# pictures may lie in the bucket. Before the shop's own block: two policies together would leave the script out.
+	@askodox_turn path_regexp ^/s/[^/]+/360/[^/]+$
+	handle @askodox_turn {
+		header Content-Security-Policy "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https:; frame-ancestors 'none'; base-uri 'none'"
+		import askodox_reverse_proxy
+	}
+
 	# Shop links (owner 2026-11-22): askodox.com/s/<slug> = one free page per shop (menu, WhatsApp order, call, map,
 	# the shop's own UPI). No script; the menu is a plain form; call / UPI taps are counted with `ping`. Same backend.
 	@askodox_shop_links path /s/*

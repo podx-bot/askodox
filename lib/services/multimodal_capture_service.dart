@@ -22,6 +22,9 @@ class MultimodalCaptureService {
   /// Cash count video (owner 2026-12-02): notes counted by hand on camera, up to TWO minutes.
   Future<XFile?> recordCashVideo() => _pickVideo(ImageSource.camera, max: const Duration(minutes: 2));
 
+  /// Once round a thing (owner 2026-12-31), or the thing turned before the phone: twenty seconds are more than enough.
+  Future<XFile?> recordTurn() => _pickVideo(ImageSource.camera, max: const Duration(seconds: 20));
+
   /// Several photos at once (the chat accepts up to [limit]).
   Future<List<XFile>> chooseGalleryMulti({int limit = 4}) async {
     try {

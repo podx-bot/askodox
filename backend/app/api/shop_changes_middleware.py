@@ -17,6 +17,7 @@ from app.services.shop_changes import shop_changes
 _SHOP_PATH = re.compile(r"^/api/pos/(?:businesses/([^/]+)/(.+)|payment-webhooks/[^/]+/([^/]+)/?)$")
 _READ_ONLY = re.compile(
     r"^(?:desk/assist|desk/menu/(?:parse|photo|video|video/file|video/qa)|agents/[^/]+/ask|ask|purchases/photo|products/photo"
+    r"|products/[^/]+/turn"  # a view the seller only looks at yet
     # the live camera looks every few seconds: it changes nothing in the shop (owner 2026-12-28)
     r"|camera-eyes/live-(?:look|order|watch|read)|changes)/?$")
 _WRITES = {"POST", "PUT", "PATCH", "DELETE"}
