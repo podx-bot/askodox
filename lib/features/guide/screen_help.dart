@@ -967,6 +967,15 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పైన నంబర్ మీ సరుకుల సంఖ్య. లిస్ట్‌లో వెతికి, సరుకు నొక్కితే తెరుచుకుంటుంది: దాని స్టాక్, యూనిట్లు, ధరలు, ఆఫర్, ఫోటో అక్కడే. పెద్ద బటన్ సరుకు చేరుస్తుంది.',
     'రెడీ లిస్ట్, కాంబో ఆఫర్లు, షాప్ మొత్తం ఎక్కడ అమ్మాలి (POS / ఆన్‌లైన్ / రెండూ), ఎక్స్‌పైరీ & స్టాక్ విలువ ⋮ మెనూలో.',
   ]),
+  '/pos/:id/ready': _H('Fill my shop', 'షాప్ అంతా నింపు', [
+    'ASKODOX has filled the items of your kind of shop: name, unit, rate and details. You type nothing.',
+    'The rates are an estimate. Tap an item to change its rate, or "I do not sell this" to leave it out.',
+    'The big button puts all of it into your shop at once. Your own items and rates stay as they are; only what is empty is filled.',
+  ], [
+    'మీ రకం షాపుకి కావలసిన ఐటమ్స్ ASKODOX నింపింది: పేరు, కొలత, రేటు, వివరాలు. మీరు ఏమీ టైప్ చేయక్కర్లేదు.',
+    'రేట్లు అంచనా మాత్రమే. రేటు మార్చాలంటే ఆ ఐటమ్ నొక్కండి. అమ్మనిది అయితే "నేను ఇది అమ్మను" నొక్కండి.',
+    'పెద్ద బటన్ నొక్కితే అన్నీ ఒకేసారి షాపులోకి వెళ్తాయి. మీరు పెట్టిన ఐటమ్స్, రేట్లు అలాగే ఉంటాయి; ఖాళీగా ఉన్నవే నింపుతుంది.',
+  ]),
   '/pos/:id/catalogue': _H('Ready list', 'రెడీ లిస్ట్', [
     '1 Pick a group of items. 2 Tap the items you sell (a tick stays when you go back for another group).',
     '3 Type YOUR price for each (size, and GST % if registered) and tap Add — items already in your shop are skipped.',

@@ -599,8 +599,8 @@ class _AutoSetupState extends ConsumerState<AskodoxAutoSetupScreen> {
             key: const Key('askodoxAutoSetupOpen'),
             style: FilledButton.styleFrom(backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
             // A new shop has nothing to meet about yet: its items come first (audit 2026-12-26).
-            onPressed: _shopId.isEmpty ? null : () => context.go('/desk/$_shopId/menu'),
-            child: Text(askodoxWords(te, 'ఐటమ్స్ చేర్చండి', 'Add your items'),
+            onPressed: _shopId.isEmpty ? null : () => context.go('/pos/$_shopId/ready'),
+            child: Text(askodoxWords(te, 'ఐటమ్స్, రేట్లు చూడండి', 'See your items and rates'),
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ),

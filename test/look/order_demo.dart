@@ -4,6 +4,24 @@ library;
 Map<String, Object?>? orderDemoAnswer(String path, {DateTime? now}) {
   final t = now ?? DateTime(2026, 12, 28, 19);
   String at(int minutes) => t.subtract(Duration(minutes: minutes)).toIso8601String();
+  if (path.contains('/auto-setup/ready/')) {
+    Map<String, Object?> row(String key, String te, int paise, String unit, List<(String, String)> facts) => {
+          'key': key, 'product_id': '', 'name': key, 'name_te': te, 'unit': unit, 'price_paise': paise, 'price_now': 0, 'ask_price': false,
+          'facts': [for (final f in facts) {'key': f.$1, 'label': {'en': f.$1, 'te': f.$1}, 'value': {'en': f.$2, 'te': f.$2}}],
+          'questions': const <Map<String, Object?>>[],
+        };
+    return {
+      'state': 'ready', 'registered': false, 'new': 6, 'fills': 0,
+      'items': [
+        row('broiler', 'బ్రాయిలర్ చికెన్', 24000, 'kg', [('తోలు', 'తోలుతో'), ('తాజా', 'తాజా')]),
+        row('skinless', 'స్కిన్‌లెస్ చికెన్', 27000, 'kg', [('తోలు', 'తోలు లేకుండా'), ('తాజా', 'తాజా')]),
+        row('boneless', 'బోన్‌లెస్ చికెన్', 38000, 'kg', [('ఎముక', 'ఎముక లేకుండా')]),
+        row('country', 'నాటు కోడి', 60000, 'kg', [('తాజా', 'తాజా')]),
+        row('liver', 'చికెన్ లివర్', 16000, 'kg', const []),
+        row('eggs', 'గుడ్లు', 700, 'pcs', const []),
+      ],
+    };
+  }
   if (path.endsWith('/order-desk/resolve')) {
     return {
       'open': true,

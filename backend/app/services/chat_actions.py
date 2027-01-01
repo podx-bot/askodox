@@ -23,6 +23,7 @@ from app.services.paymail import bank_mail_on
 CAPABILITY = "app_actions"
 
 WRONG_PAYMENT = "wrong_payment"  # the key, and the capability of the apps that have the page
+SHOP_READY = "shop_ready"  # the same: the page that fills a whole shop (owner 2027-01-01)
 
 # key, app route, English label, Telugu-English label, what it is for (for the brain)
 CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
@@ -36,6 +37,10 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     # Agents instead of pages (design agents-chat-first section 13.5): these two open as chat cards on new apps.
     ("shop_prices", "/my-shop/prices", "Change prices at once", "ధరలు ఒకేసారి మార్చు",
      "change the selling price of my own items (some items to a new rate, or all / a group up or down by a percent or rupees)"),
+    (SHOP_READY, "/my-shop/ready", "Fill my shop", "షాప్ అంతా నింపు",
+     "ASKODOX fills the person's whole shop by itself: every item of their kind of shop with its unit, a rate estimate and details, also the "
+     "empty rates / details of items already there; they only say yes or change a rate. For: I have a chicken shop, put all the items and "
+     "rates; I cannot type each item; fill my shop. Never make them list their items one by one when they ask for this"),
     ("shop_stock_in", "/my-shop/stock-in", "Stock & barcodes", "స్టాక్ & బార్‌కోడ్",
      "stock that came into my shop now (enter received quantities), or what is running low and needs ordering"),
     # Owner 2026-12-04: one shop video in the chat -> every product in it with photo + price, ready to confirm.
@@ -375,6 +380,7 @@ AGENT_GROUPS: tuple[str, ...] = ('shop', 'money', 'people', 'orders', 'camera', 
 AGENT_OF: dict[str, str] = {
     # shop
     'shop_prices': 'shop',
+    'shop_ready': 'shop',
     'shop_stock_in': 'shop',
     'shop_purchase_bill': 'shop',
     'shop_new_bill': 'shop',
@@ -501,7 +507,7 @@ _KEY = re.compile(r"^[a-z_]{2,40}$")
 # roles, KYC, money tools, own video uploads), so the brain is offered -- and may
 # return -- only these destinations. Old APKs and Phase 2 builds get the whole catalog.
 PHASE1_CAPABILITY = "phase1_only"
-SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-shop/"))
+SHOP_TOOL_KEYS = frozenset(row[0] for row in CATALOG if row[1].startswith("/my-shop/") and row[0] != SHOP_READY)
 PHASE1_KEYS = SHOP_TOOL_KEYS | frozenset({
     "pos_bill", "pos_payment_alerts", "crm", "my_bills", "my_money", "my_payments",
     "ai_credits", "payment_methods", "profile_memory", "notification_settings",
@@ -530,7 +536,7 @@ def keys_for(capabilities) -> Optional[frozenset]:
         return None
     keys = SHOPPING_KEYS if SHOPPING_CAPABILITY in caps else PHASE1_KEYS
     # A page of this release only: the app says it has it, and that it is open for this person (staff / testers first).
-    return keys | {WRONG_PAYMENT} if WRONG_PAYMENT in caps else keys
+    return keys | {k for k in (WRONG_PAYMENT, SHOP_READY) if k in caps}
 
 
 def _rows(phase1_only=False):

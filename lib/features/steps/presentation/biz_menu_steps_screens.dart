@@ -48,6 +48,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
     // Size charts and old-item exchange only where the shop's kit has such goods (owner 2026-12-29).
     final forms = AskodoxShopForms.of(ref.watch(askodoxPosBusinessProvider(id)).valueOrNull);
     final more = [
+      AskodoxStepMore('askodoxBizMenuStepsReady', askodoxWords(te, 'ఖాళీలు అన్నీ నింపు', 'Fill everything empty'), Icons.auto_awesome, () => context.push('/pos/$id/ready')),
       AskodoxStepMore('askodoxBizMenuStepsSort', askodoxWords(te, 'AI తో సర్దు', 'Sort with AI'), Icons.auto_awesome, () => context.push('/biz/$id/menu/sort')),
       AskodoxStepMore('askodoxBizMenuStepsPhoto', askodoxWords(te, 'మెనూ ఫోటో', 'Menu photo'), Icons.photo_camera_outlined, () => context.push('/desk/$id/menu?photo=1')),
       if (askodoxRouteShownNow('/pos/$id/items'))
@@ -93,7 +94,14 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
           ),
         Expanded(
           child: items.isEmpty
-              ? Center(child: Text(askodoxWords(te, 'ఇంకా ఐటమ్స్ లేవు. కింద బటన్ నొక్కండి.', 'No items yet. Tap the button below.')))
+              ? SingleChildScrollView(
+                  child: AskodoxStepEmpty(
+                  title: askodoxWords(te, 'ఇంకా ఐటమ్స్ లేవు', 'No items yet'),
+                  why: askodoxWords(te, 'మీ షాపుకి కావలసిన ఐటమ్స్, రేట్లు, వివరాలు నేనే నింపుతాను.', 'I will fill the items, rates and details your shop needs.'),
+                  actionLabel: askodoxWords(te, 'అన్నీ నింపు', 'Fill everything'),
+                  actionKey: const Key('askodoxBizMenuStepsFill'),
+                  onAction: () => context.push('/pos/$id/ready'),
+                ))
               : ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 16), children: [
                   if (q.isNotEmpty) ...[
                     if (found.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(askodoxWords(te, 'ఏమీ దొరకలేదు.', 'Nothing found.'))),

@@ -38,6 +38,7 @@ READY = (
 SHOP_TOOLS = {
     "sale": "/pos/<id>/sale", "payment-alerts": "/pos/<id>/payment-alerts", "collect": "/pos/<id>/collect",
     "orders": "/desk/<id>", "tables": "/pos/<id>/tables", "kitchen": "/pos/<id>/kitchen", "items": "/pos/<id>/items",
+    "ready": "/pos/<id>/ready",
     "suppliers": "/pos/<id>/suppliers", "expiry": "/pos/<id>/stock-report", "customers": "/pos/<id>/customers",
     "dues": "/pos/<id>/dues", "agents": "/pos/<id>/agents", "bills": "/pos/<id>/invoices", "day": "/pos/<id>/day",
     "gst": "/pos/<id>/gst", "staff": "/pos/<id>/staff", "attendance": "/biz/<id>/staff/today",
