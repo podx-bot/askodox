@@ -279,7 +279,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxDeskMenuStepsAdd')));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).first, const Offset(0, -200)); // it stands under the "fill my shop" button
+    await tester.pump();
     expect(find.byKey(const Key('askodoxDeskMenuBulkHint')), findsOneWidget);
+    await tester.drag(find.byType(ListView).first, const Offset(0, 400));
+    await tester.pump();
     await tester.tap(find.byKey(const Key('askodoxDeskMenuShelf')));
     await tester.pumpAndSettle();
     expect(picker.asked.last, 'camera');
