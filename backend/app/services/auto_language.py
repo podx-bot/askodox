@@ -159,7 +159,7 @@ wish = the code ONLY when they ask that all answers come in one language from no
 one text, one translation or one answer in a language is no wish.
 
 "kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
-"maa nanna ki watch" -> {{"shows": "te", "before": "", "means": "a watch for their father", "wish": ""}}
+"maa intiki gate" -> {{"shows": "te", "before": "", "means": "a gate for their house", "wish": ""}}
 "motor kharab ho gaya" -> {{"shows": "hi", "before": "", "means": "their motor is broken", "wish": ""}}
 "celing lite 12w" -> {{"shows": "none", "before": "", "means": "ceiling light 12 W", "wish": ""}}
 "veedu rent ku venum" -> {{"shows": "ta", "before": "", "means": "wants a house on rent", "wish": ""}}
@@ -204,7 +204,7 @@ class Hearing:
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
         english = [w for w in words_of(words) if w in romanized_language.ENGLISH]
-        table = romanized_language.scores(words)
+        table = romanized_language.scores(" ".join(w for w in words_of(words) if len(w) >= 5))  # "ki" is a word of five languages
         prompt = _prompt(words, history, usual)
 
         def listen() -> None:
