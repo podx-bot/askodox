@@ -187,3 +187,20 @@ def test_the_two_lines_go_in_only_as_he_saw_them(store, monkeypatch):
     offered = {i["name"]: i for i in agent.look(shop, OWNER)["items"]}
     assert second["name"] not in offered or offered[second["name"]]["about"] == ""  # his own words stand
     assert offered[third["name"]]["about"]
+
+
+def test_a_description_of_the_picture_is_no_word_for_a_buyer(store, monkeypatch):
+    for bad in ("Meat carcass cuts hanging on the right side", "Whole yellow-skinned chickens hung on hooks", "Chicken pieces displayed in a metal basin"):
+        assert item_page.for_buyers(bad) == ""
+    for good in ("కూరకి, వేపుడికి వాడతారు.", "Soft cotton, good for daily wear", "For curry and fry, cut in small pieces"):
+        assert item_page.for_buyers(good) == good
+    shop = _shop(store, "vegetables")
+    mine = store.add_product(shop, OWNER, {"name": "Tomato", "unit": "kg", "price_paise": 4000})["id"]
+    shop_ready.ShopReady(store)  # its tables
+    item_page.save(store, shop, OWNER, mine, None, "Tomatoes stacked in a tray on the left")
+    agent, seen = _ready(store, shop, monkeypatch, lambda prompt, size: json.dumps({"items": [
+        {"n": n, "price": 30, "details": {}, "about": "కూరకి, పచ్చడికి వాడతారు."} for n in range(1, 13)]}))
+    row = next(i for i in seen["items"] if i["product_id"] == mine)
+    assert row["about"] == "కూరకి, పచ్చడికి వాడతారు."
+    agent.put(shop, OWNER, {"items": [{"key": row["key"], "about": row["about"]}]})
+    assert item_page.setup(store, shop, OWNER, mine)["about"] == row["about"]

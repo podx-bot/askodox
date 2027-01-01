@@ -122,7 +122,7 @@ class ShopReady:
         for row in have.values():
             kept = item_page._attributes(row.get("attributes"))
             no_price = not row["price_paise"] and not row.get("ask_price") and not row.get("buy_only")
-            if no_price or not any(k in specs for k in kept) or row["id"] not in choices or not kept.get("about"):
+            if no_price or not any(k in specs for k in kept) or row["id"] not in choices or not item_page.for_buyers(kept.get("about")):
                 rows.append({"key": f"own.{row['id']}", "book": kind, "item": row["name"], "name": row["name"], "name_te": row.get("name_te") or "", "unit": row["unit"],
                              "product_id": row["id"], "price_now": int(row["price_paise"] or 0), "needs_price": no_price, "kept": kept,
                              "asked": row["id"] in choices, "asks": {g["id"] for g in choices.get(row["id"]) or []}})
@@ -206,7 +206,7 @@ class ShopReady:
         return {"key": row["key"], "product_id": row["product_id"], "name": row["name"], "name_te": row["name_te"], "unit": row["unit"],
                 "price_paise": price, "price_now": row.get("price_now", 0), "ask_price": asks and not row["product_id"],
                 "from": "" if not price else "shops" if not asks and shops.get(self._item(row)) else "web" if found["web"] else "guess",
-                "about": "" if (row.get("kept") or {}).get("about") else found["about"], "details": details, "facts": kit_items.facts(details), "questions": [{k: g[k] for k in ("id", "name", "name_te", "name_hi")} for g in questions]}
+                "about": "" if item_page.for_buyers((row.get("kept") or {}).get("about")) else found["about"], "details": details, "facts": kit_items.facts(details), "questions": [{k: g[k] for k in ("id", "name", "name_te", "name_hi")} for g in questions]}
 
     def _about(self, kind: str, said: Any) -> str:
         """The two lines as they may be offered; "" = none. Nothing is said about a medicine or a deal: only the shop may."""

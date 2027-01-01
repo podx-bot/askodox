@@ -462,7 +462,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                                      poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
-    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here)
+    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
@@ -592,7 +592,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
             if talked:
                 return talked
             # The helper could not: the ordinary cards answer, as for everybody else.
@@ -600,13 +600,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
         elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
             # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
             # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
             if talked:
                 _release_credits(request, metered) if metered else None
                 return talked
@@ -951,10 +951,10 @@ def _sums_talk(service: Any, words: str, message: str, locale: str | None, histo
 
 
 def _shop_talk(request: Request, service: Any, words: str, locale: str | None, history: list[dict],
-               started: bool = False, in_view: str = "", facts: str = "") -> AssistantDecision | None:
+               started: bool = False, in_view: str = "", facts: str = "", capabilities: Any = ()) -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
     is going on and these words follow it."""
-    from app.services import shop_talk, shopkeeper_talk
+    from app.services import chat_actions, shop_talk, shopkeeper_talk
 
     user = _signed_user(request)
     if not user:
@@ -980,6 +980,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                               in_view=shop, after=lambda business, items: _online_sync(request, business, items),
                               qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept, reach=Reach(request, user),
                               eyes=SimpleNamespace(jobs=camera_jobs.service(request.app.state.container), cameras=camera_service(request)))
+        desk.fills = chat_actions.SHOP_READY in (capabilities or ())
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
             state = {}
@@ -994,6 +995,10 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
     except Exception:
         logger.exception("shop_talk: turn failed")
         return None
+    if done.get("page"):  # a page of its own does this one: the app opens it with the line
+        return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="open_app_screen", confidence=1.0, source="universal_ai",
+                                 app_action=chat_actions.resolve(done["page"], str(locale or "te").startswith("te"), chat_actions.keys_for(capabilities) or False),
+                                 search_ready=False, suggestions=[], reply_language=str(locale or ""))
     return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0,
                              source="universal_ai",  # the app shows only the sources it knows as the AI's answer
                              chat_card="shop_talk", search_ready=False, suggestions=done["chips"],

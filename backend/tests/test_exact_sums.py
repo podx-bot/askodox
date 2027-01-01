@@ -79,6 +79,16 @@ def test_paise_other_letters_and_the_ais_own_name():
     assert es.numbers("45,46 1,23,456.5") == {45.0, 46.0, 123456.5}
 
 
+def test_a_right_sum_is_not_lost_for_its_letters():
+    """Real model 2027-01-01: "motham weight entha" was answered in English letters four times, the sum was dropped and a guess came."""
+    latin = [say("Motham weight 272 kilolu.")]
+    ways = {"script": st._SCRIPT["te"], "language": "Telugu", "facts": FACTS}
+    assert es.turn("motham entha", ask=Ask([use("calculate", rows=[ADD])], latin, [say("మొత్తం బరువు 272 కిలోలు.")]), **ways) == "మొత్తం బరువు 272 కిలోలు."
+    assert es.turn("motham entha", ask=Ask([use("calculate", rows=[ADD])], latin, [say("మొత్తం బరువు 270 కిలోలు.")]), **ways) == "Motham weight 272 kilolu.", "another figure is never taken"
+    # answered without the calculator and in other letters: it must work it out first
+    assert es.turn("motham entha", ask=Ask([say("Motham cheppandi")], [use("calculate", rows=[ADD])], latin, [say("మొత్తం 272 కిలోలు.")]), **ways) == "మొత్తం 272 కిలోలు."
+
+
 def test_a_long_list_is_not_cut_on_the_way():
     rows = " ; ".join(f"{n}) {40 + n / 100:.2f}" for n in range(1, 201))
     facts = attachment_facts("image", {"subject": "weights", "visible_text": rows})

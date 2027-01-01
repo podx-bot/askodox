@@ -20,7 +20,7 @@ QUICK, SLOW, OUTSIDE, ANY = "quick", "slow", "outside", "any"
 # a new job is `slow` unless it is named here
 LANE_OF: Dict[str, str] = {
     **{name: QUICK for name in ("dispatch_tick", "desk_escalate", "payalert_missed", "unpaid_watch", "service_requests",
-                                "table_watch", "care_tick", "camera_eyes_watch", "camera_jobs_tick", "followup_nudges",
+                                "table_watch", "care_tick", "commerce_chief", "camera_eyes_watch", "camera_jobs_tick", "followup_nudges",
                                 "ondc_tick", "usage_flush")},
     **{name: OUTSIDE for name in ("feeds", "site_sync", "skill_runs", "correction_agent", "camera_lessons", "selfheal",
                                   "availability", "escrow_release", "company_agents", "customer_links")},

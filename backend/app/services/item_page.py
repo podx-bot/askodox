@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from functools import lru_cache
 from pathlib import Path
@@ -194,6 +195,17 @@ def amounts(unit: str) -> List[float]:
     return list(AMOUNTS.get(unit, ()))
 
 
+# What a photo or video SHOWS ("Meat carcass cuts hanging on the right", kept from shop videos until 2027-01-01) is no word for a buyer.
+_OF_PICTURE = re.compile(r"\b(?:hanging|hung|displayed|visible|shown|seen|pictured|stacked|arranged|placed|lying|laid out)\b.{0,60}\b(?:on|in|at|from|behind|front|left|right|background|rack|hook|tray|shelf|basin|table|counter)\w*"
+                         r"|\b(?:in the (?:background|foreground|video|image|photo|frame)|on the (?:left|right)(?: side)?\b)|\bwearing\b", re.IGNORECASE)
+
+
+def for_buyers(about: Any) -> str:
+    """The lines about an item as a buyer may read them; a description of its picture is none."""
+    text = str(about or "").strip()[:200]
+    return "" if _OF_PICTURE.search(text) else text
+
+
 def dress(menu: List[Dict[str, Any]], conn: sqlite3.Connection, business_id: str) -> None:
     """Puts what the page needs on the rows of a buyer's menu, in place."""
     choices, photos = of_shop(conn, business_id), photos_of_shop(conn, business_id)
@@ -205,8 +217,8 @@ def dress(menu: List[Dict[str, Any]], conn: sqlite3.Connection, business_id: str
             m["choices"] = choices[m["id"]]
         if m["id"] in photos:
             m["photos"] = photos[m["id"]]
-        if about.get(m["id"]):
-            m["about"] = str(about[m["id"]])[:200]
+        if for_buyers(about.get(m["id"])):
+            m["about"] = for_buyers(about[m["id"]])
         offered = [a for a in amounts(m.get("unit") or "") if a * 1000 >= least.get(m["id"], 0)]
         if offered:
             m["amounts"] = offered

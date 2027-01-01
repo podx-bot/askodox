@@ -83,7 +83,7 @@ PAGES: Dict[str, tuple] = {
 # Changes the ASK bar may PROPOSE (each runs only after the person's ✓).
 CHANGES = ("item_off", "item_on", "item_price", "menu_sort", "add_expense", "add_income", "staff_advance", "task_add",
            "att_mark")
-OTHER = ("open", "answer", "report", "check_in", "unknown")
+OTHER = ("open", "answer", "report", "check_in", "fill_shop", "unknown")
 WHEN = ("today", "yesterday", "week", "month")
 ATT_TE = {"P": "వచ్చారు", "A": "రాలేదు", "OT": "ఎక్కువ గంటలు", "leave": "సెలవు", "half": "సగం రోజు"}
 
@@ -93,7 +93,8 @@ PROMPT = (
     "\"price\": number, \"question\": string, \"category\": string, \"note\": string, \"person\": string, \"status\": string, \"when\": string}.\n"
     "action is one of: open (they want to see a page), answer (they ask a question about today: sales, dues, orders, "
     "payments, staff), item_off (an item is finished / not available today), item_on (an item is available again), "
-    "item_price (change an item's price; price in rupees), menu_sort (arrange / sort / organise the menu into "
+    "item_price (change an item's price; price in rupees), fill_shop (they want the app ITSELF to put in the items, rates or "
+    "details of their shop, all of them or whatever is empty, without naming each one: fill my shop, నా షాప్ అంతా నింపు, put every rate yourself), menu_sort (arrange / sort / organise the menu into "
     "sections), add_expense (money spent: write it in the cashbook; price = the rupees, category = one of stock, salary, "
     "rent, power, gas, transport, repair, other; note = what it was in a few words), add_income (money received that is "
     "not a bill: advance, catering ...; price = rupees), "
@@ -392,6 +393,8 @@ def plan(intent: Dict[str, Any], items: List[Dict[str, Any]], numbers: Dict[str,
         return {"reply": f"{tel} తెరుస్తున్నాను." if te else f"Opening {en}.", "open": intent["page"]}
     if action == "answer":
         return {"reply": answer_text(numbers, te), "open": None}
+    if action == "fill_shop":  # an app that asks this from a shop page: the button that fills stands on the items page
+        return {"reply": f"{PAGES['menu'][1]} తెరుస్తున్నాను." if te else f"Opening {PAGES['menu'][0]}.", "open": "menu"}
     if action == "menu_sort":
         return {"reply": "మెనూని AI తో సర్దుతాను — ముందు చూపించి, మీరు ఓకే అంటేనే సేవ్." if te
                 else "I'll sort the menu with AI — you see it first, nothing saves until you say OK.", "open": "menu.sort"}

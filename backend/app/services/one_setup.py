@@ -204,7 +204,10 @@ def where_block(capabilities: Any) -> str:
     """Routing prompt: which page they are looking for. The same every turn, so it is cached."""
     if not on(capabilities):
         return ""
-    return ("OPEN A PAGE: when their words tell ASKODOX to open a page of the app or to take them there (open, go to, take me to, తెరువు, ఓపెన్ చెయ్యి, పేజీకి వెళ్ళు, పేజీకి తీసుకెళ్ళు, खोलो, "
+    fills = ("WHOLE SHOP FILLED: when they want ASKODOX to put in all the items / rates / details of their shop by itself (\"నా షాప్ అంతా నింపు\", \"fill my shop\", "
+             "\"put every item and rate yourself\"), that is a job with a page of its own, and this line comes before every other rule about their own shop: app_action shop_ready, chat_card \"\" (never shop_talk, which takes only "
+             "items and rates they name themselves), never go_page, never \"where\", also when they name the items page with it. Never ask which items they sell.\n" if "shop_ready" in (capabilities or ()) else "")
+    return fills + ("OPEN A PAGE: when their words tell ASKODOX to open a page of the app or to take them there (open, go to, take me to, తెరువు, ఓపెన్ చెయ్యి, పేజీకి వెళ్ళు, పేజీకి తీసుకెళ్ళు, खोलो, "
             "पेज पर ले चलो; in any letters and any spelling: \"teruvu\", \"taruvu\", \"terava\", \"open cheyi\", \"page ki vellu\"), return \"go_page\": \"<page id from the list below>\" with action open_page, no "
             "app_action, no \"where\", chat_card \"\", and one short line. ASKODOX opens it at once: never answer such words with taps or with how to get there. "
             "The nearest page by meaning (\"item page\" = Items list, \"bill page\" = Make a bill), first among the pages of the side they stand on (on the Me side \"my bills\" = b.bills, never the "
