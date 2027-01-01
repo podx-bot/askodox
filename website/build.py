@@ -468,7 +468,7 @@ def build(out: Path, env: dict[str, str], redirects_path: Path | None = None) ->
     if site.get("noindex"):
         robots = "User-agent: *\nDisallow: /\n"
     else:
-        robots = f"User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: {site['url']}/sitemap.xml\n"
+        robots = f"User-agent: *\nAllow: /\nDisallow: /go/\n\nSitemap: {site['url']}/sitemap.xml\nSitemap: {site['url']}/s/sitemap.xml\n"
     (out / "robots.txt").write_text(robots, encoding="utf-8")
 
     manifest = {

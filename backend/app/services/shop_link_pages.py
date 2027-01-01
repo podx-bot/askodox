@@ -7,16 +7,17 @@ import html
 import secrets
 from typing import Any, Dict, List, Optional
 
+from app.services import shop_seo
 from app.services.shop_links import _WEIGHED, _rupees
 
 esc = html.escape
 
 
-def _head(title: str, color: str) -> str:
+def _head(title: str, color: str, extra: str = "") -> str:
     return (
         '<!doctype html><html lang="te"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
-        f'<meta name="theme-color" content="{color}"><title>{esc(title)}</title><style>'
+        f'<meta name="theme-color" content="{color}"><title>{esc(title)}</title>{extra}<style>'
         'body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Telugu",sans-serif;background:#f4f5f7;color:#1f2430}'
         '.w{max-width:480px;margin:0 auto;background:#fff;min-height:100vh;padding-bottom:120px}'
         f'.top{{background:{color};color:#fff;padding:18px 16px 16px}}'
@@ -124,7 +125,7 @@ def _menu_rows(page: Dict[str, Any], values: Dict[str, Any] | None = None) -> st
                          f'aria-label="{esc(str(item.get("name")), quote=True)}">')
             else:
                 right = ""
-            photo = (f'<img class="ph" loading="lazy" alt="" src="/s/{esc(page["slug"])}/p/{esc(str(item.get("id")), quote=True)}">'
+            photo = (f'<img class="ph" loading="lazy" alt="{esc(str(item.get("name")), quote=True)}" src="/s/{esc(page["slug"])}/p/{esc(str(item.get("id")), quote=True)}">'
                      if item.get("photo") else "")
             if item.get("clip"):  # the item's own reel from the shop video: a plain link, no script
                 sub += (f'<small><a href="/s/{esc(page["slug"])}/v/{esc(str(item.get("id")), quote=True)}">'
@@ -132,6 +133,8 @@ def _menu_rows(page: Dict[str, Any], values: Dict[str, Any] | None = None) -> st
             if item.get("turn"):  # the thing from all sides, turned and zoomed by the finger (owner 2026-12-31)
                 sub += (f'<small><a href="/s/{esc(page["slug"])}/360/{esc(str(item.get("id")), quote=True)}">'
                         f'↻ తిప్పి చూడండి · 360°</a></small>')
+            if item.get("about"):
+                sub += f'<small>{esc(str(item["about"]))}</small>'
             out.append(f'<div class="it">{photo}<div class="n">{_food_dot(str(item.get("food_type") or ""))}'
                        f'{esc(str(item.get("name")))}{tag}{sub}</div>{price}{right}</div>')
     return "".join(out)
@@ -149,7 +152,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
         chips.append(f'{int(page["followers"])} మంది follow')
     if page["status"] == "open":
         chips.append("ఇప్పుడు తెరిచి ఉంది")
-    parts = [_head(page["name"], page["color"]),
+    parts = [_head(shop_seo.title(page), page["color"], shop_seo.head(page)),
              '<div class="banner"><b>ASKODOX యాప్‌లో ఈ షాప్ — ఆర్డర్ లైవ్, బిల్లులు ఫోన్‌లోనే</b>'
              f'<a href="/s/{slug}/go/app">యాప్</a></div>',
              f'<div class="top"><h1>{esc(page["name"])}</h1><div class="k">{esc(page["address"])}</div>'
@@ -182,7 +185,7 @@ def shop_html(page: Dict[str, Any], error: str = "", values: Dict[str, Any] | No
             said = said.replace(number, f'<a href="tel:+91{esc(number)}" ping="/s/{esc(page["slug"])}/c/call">{esc(number)}</a>')
         parts.append(f'<div class="err">{said}</div>')
     if page.get("upi_id"):
-        parts.append(f'<p class="note">UPI ID: <b>{esc(page["upi_id"])}</b> — మొత్తం మీ UPI యాప్‌లో రాయండి.</p>')
+        parts.append(f'<p class="note" data-nosnippet>UPI ID: <b>{esc(page["upi_id"])}</b> — మొత్తం మీ UPI యాప్‌లో రాయండి.</p>')
     if page["items"]:
         parts.append(f'<form method="post" action="/s/{slug}/order"><h2>మెనూ · Menu</h2>{_menu_rows(page, values)}')
         if page.get("can_order"):

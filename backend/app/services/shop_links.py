@@ -25,7 +25,7 @@ from difflib import SequenceMatcher
 from typing import Any, Callable, Dict, List, Optional
 from urllib.parse import quote
 
-from app.services import link_orders, turn_view
+from app.services import item_page, link_orders, turn_view
 from app.services.name_sound import latin, sound
 from app.services.pos_store import PosError, PosStore
 
@@ -64,7 +64,7 @@ COLORS: Dict[str, str] = {"green": "#0B7A4B", "blue": "#1D4ED8", "maroon": "#9D1
                           "purple": "#6D28D9", "dark": "#1E293B"}
 
 DEFAULTS: Dict[str, Any] = {"show_menu": True, "show_prices": True, "show_call": True, "show_map": True,
-                            "show_pay": True, "offer": "", "about": "", "color": "green", "whatsapp": ""}
+                            "show_pay": True, "show_google": True, "offer": "", "about": "", "color": "green", "whatsapp": ""}
 
 RESERVED = {"admin", "api", "app", "askodox", "help", "support", "login", "signin", "www", "shop", "shops", "static",
             "staff", "official", "pay", "bill", "bills", "order", "orders", "play", "store", "s", "p", "b", "go",
@@ -365,7 +365,7 @@ class ShopLinks:
             if self._taken(conn, slug, business_id):
                 raise PosError(409, "slug_taken", "Another shop already has this link name. Try another.")
             settings = dict(current)
-            for key in ("show_menu", "show_prices", "show_call", "show_map", "show_pay"):
+            for key in ("show_menu", "show_prices", "show_call", "show_map", "show_pay", "show_google"):
                 if key in body:
                     settings[key] = bool(body[key])
             for key, limit in (("offer", 80), ("about", 120)):
@@ -523,6 +523,11 @@ class ShopLinks:
             except sqlite3.Error:
                 with_clip = set()
             turns = turn_view.live_in(conn, business_id)
+            try:  # the two lines about an item that its own page shows (owner 2027-01-01)
+                about = {r[0]: str(item_page._attributes(r[1]).get("about") or "")[:200] for r in conn.execute(
+                    "SELECT id, attributes FROM pos_products WHERE business_id = ? AND attributes LIKE '%about%'", (business_id,))}
+            except sqlite3.Error:
+                about = {}
             try:  # owner 2026-12-22: kinds this shop wants paid first -- said on the page before the order goes
                 pay_first = [k for k in ("delivery", "takeaway") if self.desk is not None
                              and self.desk().pays_first(conn, business_id, k)]
@@ -531,6 +536,7 @@ class ShopLinks:
             for item in items:
                 item["photo"] = str(item.get("id")) in with_photo
                 item["clip"] = str(item.get("id")) in with_clip
+                item["about"] = about.get(str(item.get("id"))) or item.get("about") or ""
                 item["turn"] = bool(turns.get(str(item.get("id"))))
             rating: Dict[str, Any] = {"average": None, "count": 0}
             try:
@@ -552,7 +558,7 @@ class ShopLinks:
         upi = (self.upi(biz["owner_user_id"]) or {}) if settings["show_pay"] else {}
         kind_en, kind_te = KIND_LABELS.get(biz["template"], KIND_LABELS["general"])
         return {"business_id": business_id, "slug": found["slug"], "url": PUBLIC_BASE + found["slug"],
-                "name": biz["name"], "kind_en": kind_en, "kind_te": kind_te, "address": biz["address"] or words,
+                "name": biz["name"], "owner": biz["owner_user_id"], "kind_en": kind_en, "kind_te": kind_te, "address": biz["address"] or words,
                 "pin": pin,
                 "phone": ten_digits(biz["phone"]) if settings["show_call"] else "",
                 "whatsapp": settings["whatsapp"], "status": status, "settings": settings,

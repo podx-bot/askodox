@@ -39,6 +39,7 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
   /// What the person changed: the rate of an item, and the ones left out.
   final _prices = <String, int>{};
   final _out = <String>{};
+  final _abouts = <String, String>{};
 
   bool get _te => askodoxPosTe(context);
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
@@ -93,13 +94,17 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
   /// "1 kg": how much of it the rate is for.
   String _unit(AskodoxJson i) => '${const {'kg', 'l', 'm', 'dozen'}.contains(i['unit']) ? '1 ' : ''}${askodoxUnitWord('${i['unit']}', _te)}';
 
-  String _sub(AskodoxJson i) => [_unit(i), ..._facts(i)].join(' · ');
+  String _about(AskodoxJson i) => _abouts['${i['key']}'] ?? '${i['about'] ?? ''}';
+
+  /// The two lines a buyer will read; an item without them shows its facts.
+  String _sub(AskodoxJson i) => [_unit(i), if (_about(i).isNotEmpty) _about(i) else ..._facts(i)].join(' · ');
 
   Future<void> _edit(AskodoxJson i) async {
     final te = _te;
     final key = '${i['key']}';
     final own = _mine(i) && askodoxPosInt(i['price_now']) > 0;
     final box = TextEditingController(text: _price(i) > 0 ? askodoxPaise(_price(i), symbol: false).replaceAll(',', '') : '');
+    final lines = TextEditingController(text: _about(i));
     final said = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -135,6 +140,17 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
                 decoration: InputDecoration(
                     prefixText: '₹ ', labelText: te ? 'రేటు (${askodoxUnitWord('${i['unit']}', true)})' : askodoxFill('Rate ({0})', [askodoxUnitWord('${i['unit']}', false)])),
               ),
+            if ('${i['about'] ?? ''}'.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              TextField(
+                key: const Key('askodoxShopReadyAbout'),
+                controller: lines,
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 200,
+                decoration: InputDecoration(labelText: askodoxWords(te, 'కొనేవాళ్ళకి కనిపించే వివరణ', 'What buyers read about it')),
+              ),
+            ],
             const SizedBox(height: 14),
             FilledButton(
                 key: const Key('askodoxShopReadyKeep'),
@@ -152,13 +168,18 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
     );
     final typed = askodoxParsePaise(box.text.trim());
     // The sheet is still sliding away with the box in it.
-    Future<void>.delayed(const Duration(seconds: 1), box.dispose);
+    final wrote = lines.text.trim();
+    Future<void>.delayed(const Duration(seconds: 1), () {
+      box.dispose();
+      lines.dispose();
+    });
     if (!mounted || said == null) return;
     setState(() {
       if (said == 'leave') {
         _out.add(key);
       } else {
         _out.remove(key);
+        if (wrote != _about(i)) _abouts[key] = wrote;
         if (!own && typed != null && typed >= 0) _prices[key] = typed;
         if (!own && box.text.trim().isEmpty) _prices[key] = 0;
       }
@@ -174,7 +195,7 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
     setState(() => _busy = true);
     try {
       final out = await _repo.shopReadyYes(widget.businessId, [
-        for (final i in _chosen) {'key': i['key'], 'price_paise': _price(i)},
+        for (final i in _chosen) {'key': i['key'], 'price_paise': _price(i), if (_about(i).isNotEmpty) 'about': _about(i)},
       ], rateBp: _rate);
       if (!mounted) return;
       ref.invalidate(askodoxBizMenuProvider(widget.businessId));

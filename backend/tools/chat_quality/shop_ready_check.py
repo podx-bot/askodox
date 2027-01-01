@@ -60,7 +60,10 @@ def main() -> int:
         priced = [i for i in items if i["price_paise"]]
         print(f"\n== {kind}: {seen.get('state')} in {time.time() - began:.0f} s, {len(priced)} of {len(items)} with a rate")
         for i in items:
-            print(f"   {i['name']} | {i['unit']} | {i['price_paise'] / 100:g} | {i['details']}")
+            print(f"   {i['name']} | {i['unit']} | {i['price_paise'] / 100:g} | {i['details']} | {i['about']}")
+        if kind != "medical_shop" and sum(bool(i["about"]) for i in items) < len(items) * 0.8:
+            bad += 1
+            print("FAIL too few lines about the items")
         if kind == "medical_shop":
             bad += bool(priced)
         elif len(priced) < len(items) * 0.8:

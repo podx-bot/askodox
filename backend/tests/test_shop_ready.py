@@ -161,10 +161,29 @@ def test_an_item_left_without_a_price_is_asked_once_more(store, monkeypatch):
         return json.dumps({"items": [{"n": int(n), "price": 90 if "gave no price" in prompt or n != "1" else 0, "details": {}} for n, _, _ in rows]})
     shop = _shop(store, "vegetables")
     _, seen = _ready(store, shop, monkeypatch, write)
-    assert len(asked) == 2 and all(i["price_paise"] == 9_000 for i in seen["items"])
+    assert sum("gave no price" in p for p in asked) == 2 == len(asked) / 2 and all(i["price_paise"] == 9_000 for i in seen["items"])
 
 
 def test_only_facts_of_the_name_never_the_shops_own_word(store, monkeypatch):
     shop = _shop(store, "medical_shop")
     _, seen = _ready(store, shop, monkeypatch, _model(details={"prescription": "Not needed", "med_form": "Tablet"}))
     assert not any("prescription" in i["details"] or i["price_paise"] for i in seen["items"])
+
+
+def test_the_two_lines_go_in_only_as_he_saw_them(store, monkeypatch):
+    def write(prompt, size):
+        assert "Telugu" in prompt
+        rows = re.findall(r"^(\d+) \| (.+?) \| (.+)$", prompt, re.M)
+        return json.dumps({"items": [{"n": int(n), "price": 90, "details": {}, "about": "ఇది నంబర్ 1 క్వాలిటీ కూరగాయ" if n == "1" else "కూరకి, పప్పులోకి వాడతారు."}
+                                     for n, _, _ in rows]})
+    shop = _shop(store, "vegetables")
+    agent, seen = _ready(store, shop, monkeypatch, write)
+    first, second, third = seen["items"][:3]
+    assert first["about"] == "" and second["about"] == third["about"] == "కూరకి, పప్పులోకి వాడతారు."  # praise is never offered
+    agent.put(shop, OWNER, {"items": [{"key": second["key"], "price_paise": 1000, "about": "సాంబార్‌కి బాగుంటుంది"}, {"key": third["key"], "price_paise": 1000}]})
+    ids = {p["name"]: p["id"] for p in store.products(shop, OWNER)}
+    assert item_page.setup(store, shop, OWNER, ids[second["name"]])["about"] == "సాంబార్‌కి బాగుంటుంది"
+    assert item_page.setup(store, shop, OWNER, ids[third["name"]])["about"] == ""  # an older app showed no lines: none put in
+    offered = {i["name"]: i for i in agent.look(shop, OWNER)["items"]}
+    assert second["name"] not in offered or offered[second["name"]]["about"] == ""  # his own words stand
+    assert offered[third["name"]]["about"]

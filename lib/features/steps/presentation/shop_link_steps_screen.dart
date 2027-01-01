@@ -37,7 +37,7 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
   int _step = 1;
   bool _busy = false;
   String _color = 'green';
-  final Map<String, bool> _show = {'show_menu': true, 'show_prices': true, 'show_call': true, 'show_map': true, 'show_pay': true};
+  final Map<String, bool> _show = {'show_menu': true, 'show_prices': true, 'show_call': true, 'show_map': true, 'show_pay': true, 'show_google': true};
   String _slugProblem = '';
   Timer? _checkTimer;
   int _checkSeq = 0;
@@ -353,6 +353,8 @@ class _AskodoxShopLinkStepsScreenState extends ConsumerState<AskodoxShopLinkStep
               ? (te ? 'మీ సొంత UPI: $upiId — డబ్బు నేరుగా మీకే' : askodoxFill('Your own UPI: {0} — money comes straight to you', [upiId]))
               : (askodoxWords(te, 'ముందు నా QR / ఖాతాల్లో UPI సేవ్ చేయండి →', 'First save your UPI in My QR / accounts →')),
           onSubTap: hasUpi ? null : () => context.push('/me/payment-methods')),
+      _toggle('show_google', Icons.language_rounded, askodoxWords(te, 'గూగుల్‌లో కనిపించు', 'Show on Google'),
+          askodoxWords(te, 'గూగుల్‌లో వెతికేవాళ్ళకి ఈ పేజీ దొరుకుతుంది', 'People searching on Google can find this page')),
       const SizedBox(height: 6),
       TextField(
         key: const Key('askodoxShopLinkOffer'),

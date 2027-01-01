@@ -8,6 +8,7 @@ app, or the WhatsApp page), ``/s/{slug}/o/{token}`` (the customer's order status
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Dict, Optional
 from urllib.parse import quote
 
@@ -19,7 +20,7 @@ from pydantic import BaseModel, Field
 from app.api.read_first import whole_form
 from app.api.routes.pos import _call, _store, _user
 from app.services.pos_store import PosError
-from app.services import item_reels, rate_limit, small_picture, turn_view
+from app.services import item_reels, rate_limit, shop_seo, small_picture, turn_view
 from app.services import shop_link_pages as pages
 from app.services.shop_links import ShopLinks
 
@@ -73,6 +74,7 @@ class LinkIn(BaseModel):
     show_call: Optional[bool] = None
     show_map: Optional[bool] = None
     show_pay: Optional[bool] = None
+    show_google: Optional[bool] = None
     offer: Optional[str] = Field(default=None, max_length=200)
     about: Optional[str] = Field(default=None, max_length=300)
     color: Optional[str] = Field(default=None, max_length=20)
@@ -125,6 +127,18 @@ def _page_or_redirect(request: Request, slug: str, suffix: str = ""):
     return page, None
 
 
+_SITEMAP: Dict[str, Any] = {"at": 0.0, "xml": ""}
+
+
+@page_router.get("/s/sitemap.xml")
+def shop_sitemap(request: Request):
+    """The shop pages a search engine may list (shop_seo.may_show); made again once an hour."""
+    rate_limit.check(request, "shoplink-sitemap", limit=30)
+    if not _SITEMAP["xml"] or time.monotonic() - _SITEMAP["at"] > 3600:
+        _SITEMAP.update(xml=shop_seo.sitemap(links(request)), at=time.monotonic())
+    return Response(_SITEMAP["xml"], media_type="application/xml", headers={"Cache-Control": "public, max-age=3600"})
+
+
 @page_router.get("/s/{slug}", response_class=HTMLResponse)
 def shop_page(slug: str, request: Request):
     rate_limit.check(request, "shoplink-page", limit=120)
@@ -136,7 +150,8 @@ def shop_page(slug: str, request: Request):
 
     # QR print (owner 2026-12-13): a print shop (rates + the owner's UPI, flag on) gets the big "send a file" button
     page["print_ok"] = page["status"] == "open" and print_ready(request, page["business_id"])
-    return HTMLResponse(pages.shop_html(page), headers=HEADERS)
+    found = {k: v for k, v in HEADERS.items() if k != "X-Robots-Tag"} if shop_seo.may_show(page) else HEADERS
+    return HTMLResponse(pages.shop_html(page), headers=found)
 
 
 @page_router.get("/s/{slug}/order", response_class=HTMLResponse)
