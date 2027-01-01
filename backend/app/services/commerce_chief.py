@@ -135,6 +135,8 @@ def trouble_of(order: Dict[str, Any], now: datetime, food: bool, job: Optional[D
 
 
 class CommerceChief:
+    _said: Tuple[int, ...] = ()
+
     def __init__(self, desk: Any, *, riders: Any = None, person: Optional[Callable[[Dict[str, Any], str], Any]] = None,
                  finished: Optional[Callable[[str], Any]] = None, on: Callable[[], bool] = lambda: True) -> None:
         self.desk, self.store, self.riders, self.person, self.finished, self.on = desk, desk.store, riders, person, finished, on
@@ -245,6 +247,9 @@ class CommerceChief:
         with self.store._tx() as conn:
             conn.execute("DELETE FROM chief_troubles WHERE solved_at != '' AND solved_at < ?", ((now - timedelta(days=KEEP_DAYS)).isoformat(),))
             conn.execute("DELETE FROM chief_refused WHERE at < ?", ((now - timedelta(days=30)).isoformat(),))
+        if (len(seen), len(fresh), len(gone)) != CommerceChief._said:  # the log shows it is at work, and every change
+            CommerceChief._said = (len(seen), len(fresh), len(gone))
+            print(f"ASKODOX CHIEF: stopped={len(seen)} found={len(fresh)} solved={len(gone)}", flush=True)
         return {"open": len(seen), "found": len(fresh), "solved": len(gone), "helped": done}
 
     @staticmethod

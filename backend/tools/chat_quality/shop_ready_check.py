@@ -25,7 +25,8 @@ SHOPS = {
     "salon": [("cut", "", 50, 400)],
     "medical_shop": [],
 }
-SAY = [("మాది చికెన్ షాప్, ఐటమ్స్ రేట్లు అన్నీ నువ్వే పెట్టు", True), ("naa shop lo items anni nuvve nimpu, nenu okkokkati type cheyalenu", True),
+SAY = [("నా షాప్ అంతా నింపు", True), ("naa shop antha nimpu", True), ("ఐటమ్ పేజీలో అన్నీ నువ్వే నింపు", True), ("మెను పేజీ ఓపెన్ చెయ్యి", False),
+       ("మాది చికెన్ షాప్, ఐటమ్స్ రేట్లు అన్నీ నువ్వే పెట్టు", True), ("naa shop lo items anni nuvve nimpu, nenu okkokkati type cheyalenu", True),
        ("fill my whole shop with items and prices", True), ("ఖాళీగా ఉన్న రేట్లు వివరాలు అన్నీ నింపు", True),
        ("చికెన్ రేటు 240 పెట్టు", False), ("నా షాప్‌కి సేల్స్ పెరగాలంటే ఏం చెయ్యాలి?", False)]
 
@@ -34,7 +35,7 @@ def main() -> int:
     from fastapi.testclient import TestClient
 
     from app.api.app_factory import create_app
-    from app.api.routes import in_app_assistant
+    from app.api.routes import in_app_assistant, test_runs
     from app.services import business_kit, shop_ready
     from app.services.pos_store import PosStore
     from app.services.session_tokens import issue_token
@@ -75,6 +76,7 @@ def main() -> int:
                 bad += 1
                 print(f"FAIL {word}: {[(i['name'], i['price_paise'] / 100) for i in hit[:3]]}")
     in_app_assistant._has_shop = lambda request, user: True
+    test_runs.who_tests = lambda *_a: (None, True)  # as on the owner's own phone: the shop talk is on
     for side in ("seller_mode", "buyer_mode"):
         for words, want in SAY:
             out = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "history": [], "capabilities": [

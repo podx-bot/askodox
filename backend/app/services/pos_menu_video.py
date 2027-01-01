@@ -55,7 +55,7 @@ PROMPT = (
     "'new', 'open box', or 'used' with how long when shown or said (e.g. 'used 60 "
     "days'), else null; price = the rupees shown on screen for THAT product (a banner like 'Only at ₹55000', a tag) or "
     "clearly said for it, as a plain number (1.15 lakh = 115000), else null -- NEVER guess, and a price with hidden or "
-    "masked digits (like ₹8*000) is null; about = one short line of what is shown or said about THAT product (fabric, "
+    "masked digits (like ₹8*000) is null; about = one short line that helps a BUYER of THAT product, from what is said or plain to see of the thing itself, never where or how it hangs, lies or stands in the video (fabric, "
     "features, warranty, size range), in the words used, never the price, else null; frame = the frame number where that product is seen best; box = where the "
     "product is in that frame, as numbers 0-1000 of the frame height / width, else null. The same product shown in "
     "several frames is ONE entry. Skip things only seen far in the background with nothing readable, and never "

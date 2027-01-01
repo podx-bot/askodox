@@ -524,7 +524,7 @@ class ShopLinks:
                 with_clip = set()
             turns = turn_view.live_in(conn, business_id)
             try:  # the two lines about an item that its own page shows (owner 2027-01-01)
-                about = {r[0]: str(item_page._attributes(r[1]).get("about") or "")[:200] for r in conn.execute(
+                about = {r[0]: item_page.for_buyers(item_page._attributes(r[1]).get("about")) for r in conn.execute(
                     "SELECT id, attributes FROM pos_products WHERE business_id = ? AND attributes LIKE '%about%'", (business_id,))}
             except sqlite3.Error:
                 about = {}
@@ -536,7 +536,7 @@ class ShopLinks:
             for item in items:
                 item["photo"] = str(item.get("id")) in with_photo
                 item["clip"] = str(item.get("id")) in with_clip
-                item["about"] = about.get(str(item.get("id"))) or item.get("about") or ""
+                item["about"] = about.get(str(item.get("id"))) or item_page.for_buyers(item.get("about"))
                 item["turn"] = bool(turns.get(str(item.get("id"))))
             rating: Dict[str, Any] = {"average": None, "count": 0}
             try:
