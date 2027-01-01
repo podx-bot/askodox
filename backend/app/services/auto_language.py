@@ -3,9 +3,10 @@
 Owner 2027-01-01, on his phone: "frize konali" (Telugu: I want to buy a fridge) and "dep frezee" were answered in English. "In Claude the
 language changes by itself; put it in that mode, then everybody can speak in the language they want."
 
-Before, a word table or the language picked in the menu decided. Now an AI hears it: one very small call of its own (``Hearing``), beside the
-others, only for words code cannot be sure of (an Indian script, a clear table hit and a whole English sentence need none). It was first asked
-of the big answering call itself; that one has forty thousand words to follow and forgot this one (real model: 20 of 32 right).
+Before, a word table or the language picked in the menu decided. Now an AI hears it: one very small call of its own (``Hearing``), before the
+others, only for words code cannot be sure of (an Indian script, a clear table hit and a whole English sentence need none). It also says what
+was meant ("dep frezee" = deep freezer), which the writer of the answer gets. The big answering call was asked first; that one has forty
+thousand words to follow and forgot this one (real model: 20 of 32 right).
 
 What was heard is remembered as the person's usual language (codes of their last turns, never their words), so words that show none
 ("dep frezee", "Samsung 253L", "ok") keep it, in a new chat too; a wish said in words ("always answer in Hindi") is kept until they say
@@ -140,40 +141,45 @@ Telugu -ali, -andi, -undi, -unna (fan konali, pettali) | Hindi -na hai, -na h, c
 Gujarati joie, -vu che (fan joie che) | Punjabi chahida, -na e (fan chahida). Every language is its own: never Telugu by habit.
 {before}THE MESSAGE: {words}
 
-Your whole reply is this one JSON, no other word before or after it: {{"shows": "", "wish": ""}}
-shows = {codes}; en only for words that really are English speech ("show me a fan", "how much"); none when it is just a product, brand, model or place name (also
-misspelt, also with a size: "celing fen", "Bajaj 1200mm"), a number, ok or yes: anybody could have typed that.
+Your whole reply is this one JSON, no other word before or after it: {{"shows": "", "before": "", "means": "", "wish": ""}}
+shows = the language the message itself shows: {codes}; en only for words that really are English speech ("show me a fan", "how much"); none when it is just a
+product, brand, model or place name (also misspelt, also with a size: "celing fen", "Bajaj 1200mm"), a number, ok or yes: anybody could have typed that.
+before = the language of what they wrote before; "" when there is nothing.
+means = what they want, in plain English, at most 12 words, with the spelling put right ("wants to buy a ceiling fan", "ceiling fan").
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "".
 Asking for one text, one translation or one answer in a language is no wish."""
 
 
-def _prompt(words: str, history: Iterable[Mapping[str, Any]]) -> str:
+def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "") -> str:
     said = [" ".join(str(t.get("text") or "").split())[:160] for t in history or [] if str(t.get("role") or "") == "user"][-3:]
-    before = "THEY WROTE BEFORE (only to understand, the answer is about the message):\n" + "\n".join(f"- {t}" for t in said if t) + "\n" if any(said) else ""
+    before = f"They usually speak {NAMES[usual]}.\n" if usual in NAMES else ""
+    before += "THEY WROTE BEFORE:\n" + "\n".join(f"- {t}" for t in said if t) + "\n" if any(said) else ""
     return _LISTEN.format(before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
 
 
 def _told(raw: Any) -> dict[str, str]:
-    found = re.search(r"\{.*\}", str(raw or ""), re.S)
+    text = str(raw or "")
+    found = re.search(r"\{.*\}", text, re.S)
     try:
         data = json.loads(found.group(0)) if found else {}
     except ValueError:
         data = {}
     if not found:  # it explained instead ("... is Hindi written in Roman script"): the language it names first
-        at = {c: where for c, name in NAMES.items() if (where := str(raw or "").find(f"is {name}")) >= 0}
+        at = {c: where for c, name in NAMES.items() if c != "en" and (where := text.find(name)) >= 0}
         data = {"shows": min(at, key=at.get)} if at else {}  # type: ignore[arg-type]
     wish = str(data.get("wish") or "").strip().lower()
-    return {"shows": code(data.get("shows")), "wish": AUTO if wish == AUTO else code(wish)}
+    return {"shows": code(data.get("shows")), "before": code(data.get("before")), "means": " ".join(str(data.get("means") or "").split())[:200],
+            "wish": AUTO if wish == AUTO else code(wish)}
 
 
 class Hearing:
-    """The small call, on its way beside everything else. Never raises; no answer in time = the words showed nothing."""
+    """The small call. Never raises; no answer in time = the words showed nothing."""
 
-    def __init__(self, ask: Any, words: str, history: Any, wished: str = "") -> None:
+    def __init__(self, ask: Any, words: str, history: Any, wished: str = "", usual: str = "") -> None:
         from app.services.ai_usage_meter import carry
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
-        prompt = _prompt(words, history)
+        prompt = _prompt(words, history, usual)
 
         def listen() -> None:
             try:
@@ -188,11 +194,16 @@ class Hearing:
         self._thread.join(wait)
         return self.heard
 
-    def language(self, wait: float = WAIT) -> str:
-        """What to answer in because of these words: a wish said now, else what they show ('' = keep). An older wish stays over what they show."""
+    def language(self, wait: float = WAIT, known: bool = True) -> str:
+        """What to answer in because of these words: a wish said now, else what they show ('' = keep). An older wish stays over what they
+        show. Somebody we do not know: what they wrote before counts too."""
         heard = self.result(wait)
         wish = heard.get("wish") or ""
-        return wish if wish and wish != AUTO else "" if self.wished and wish != AUTO else heard.get("shows") or ""
+        if wish and wish != AUTO:
+            return wish
+        if self.wished and wish != AUTO:
+            return ""
+        return heard.get("shows") or ("" if known else heard.get("before") or "")
 
 
 def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "") -> Hearing | None:
@@ -205,4 +216,20 @@ def listener(service: Any, words: str, history: Any, *, wished: str = "", known:
         return None
     if not romanized_language.names_a_language(words) and (wished or settled(words, known)):
         return None
-    return Hearing(lambda prompt: ask(prompt, max_tokens=60, timeout=5.0), words, history, wished)
+    return Hearing(lambda prompt: ask(prompt, max_tokens=120, timeout=5.0), words, history, wished, known)
+
+
+_ABOUT = re.compile(r"(?i)\b(english|telugu|hindi|tamil|kannada|malayalam|bengali|marathi|gujarati|punjabi|roman)\s+(akshar\w*|letters?|lipi|script)\b|\bin (english|roman) letters\b")
+
+
+def without_talk_of_letters(reply: str, words: str) -> str:
+    """"7 kg washing machine: the message is in English letters, so I answer in them" (real model): our own instruction is nothing for the
+    person. Such a sentence goes, unless they spoke of it themselves or nothing else would be left."""
+    if not _ABOUT.search(str(reply or "")) or _ABOUT.search(str(words or "")) or romanized_language.names_a_language(words):
+        return reply
+    lines = []
+    for line in str(reply).split("\n"):
+        parts = re.split(r"(?<=[.!?\u0964])\s+", line)
+        lines.append(" ".join(p for p in parts if not _ABOUT.search(p)) if len(parts) > 1 or _ABOUT.search(line) else line)
+    left = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return left if len(left) >= 20 else reply

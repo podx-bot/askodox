@@ -112,27 +112,27 @@ def test_the_letters_are_read_by_code_not_by_the_model():
     assert "suggestion in English;" in svc._language_reminder("en", "show me a fan", []) and svc._language_reminder("te", "translate into Hindi: come", []) == ""
 
 
-def test_another_language_than_the_first_guess_drops_the_early_answer():
-    """The brain itself: the early answer in the guessed language is never shown."""
-    seen = []
+def test_somebody_new_is_known_by_what_they_wrote_before_in_the_talk():
+    heard = al.listener(_Service('{"shows": "none", "before": "te", "means": "deep freezer", "wish": ""}'), "dep frezee", [{"role": "user", "text": "frize konali"}])
+    assert heard.language(known=False) == "te" and heard.language() == "" and heard.result()["means"] == "deep freezer"
+    told = _Service('{"shows": "te"}')
+    al.listener(told, "frize konali", [], known="te").language()
+    assert "They usually speak Telugu" in told.asked[0]
 
-    class Brain(svc.UniversalAIAssistantService):
-        def _plan(self, clean, history):
-            return {}
 
-        def _call_claude(self, prompt, *, on_text=None, **_):
-            seen.append("Telugu (te)" in prompt)
-            raw = json.dumps({"reply": "Sare, ye size kavali?" if seen[-1] else "Which size?", "domain": "PRODUCT", "transactional": False, "action": "ask",
-                              "confidence": 0.9, "entities": {}})
-            if on_text is not None:
-                on_text(raw)
-            return raw
+def test_what_was_meant_goes_to_the_writer():
+    from app.services import romanized_reading
 
-    brain, shown = Brain(None, api_key="", model="", anthropic_api_key="k"), []
-    heard = al.Hearing(lambda _: '{"shows": "te", "wish": ""}', "frize konali", [])
-    got = brain.decide("frize konali", locale="en", hearing=heard, on_text=shown.append)
-    assert got["reply"] == "Sare, ye size kavali?" and True in seen
-    assert "Which size?" not in "".join(str(t) for t in shown if t)
+    block = romanized_reading.prompt_block(romanized_reading.MEANS + "wants to buy a deep freezer")
+    assert "WHAT THE PERSON MEANS" in block and "deep freezer" in block and "transliteration" not in block
+
+
+def test_our_own_instruction_is_never_part_of_the_answer():
+    said = "Samsung 253L ante, Telugu lo, English akshara lo rayali.\n\nMee intlo naluguru unte 253 litres saripotundi. Budget entha?"
+    assert al.without_talk_of_letters(said, "Samsung 253L") == "Mee intlo naluguru unte 253 litres saripotundi. Budget entha?"
+    assert al.without_talk_of_letters(said, "telugu lo cheppu") == said and al.without_talk_of_letters("English letters lo rayali.", "x y") == "English letters lo rayali."
+    plain = "Mee budget entha?\n- 200 litres\n- 300 litres"
+    assert al.without_talk_of_letters(plain, "frize") is plain
 
 
 def test_the_chip_for_the_other_letters_also_for_words_no_table_knows():
@@ -155,7 +155,7 @@ def _chat(monkeypatch, tmp_path, heard, answers):
 
     def listen(prompt, **_):
         words = prompt.partition("THE MESSAGE: ")[2].partition("\n")[0]
-        return json.dumps(next(({"shows": h[0], "wish": h[1]} for said, h in heard.items() if said in words), {"shows": "none"}))
+        return json.dumps(next(({"shows": h[0], "wish": h[1], "means": "x"} for said, h in heard.items() if said in words), {"shows": "none"}))
 
     monkeypatch.setattr(brain, "decide", decide, raising=False)
     monkeypatch.setattr(brain, "anthropic_api_key", "k", raising=False)

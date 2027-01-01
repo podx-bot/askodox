@@ -132,7 +132,7 @@ def _reply_language_rule(locale: str, words: str | None = None, capabilities: An
     return rule
 
 
-def _language_reminder(locale: str, words: str, capabilities: Any) -> str:
+def _language_reminder(locale: str, words: str, capabilities: Any, json_keys: bool = True) -> str:
     """One line right before the person's words: Tamil was answered in Telugu, for the examples far above are Telugu (real model 2027-01-01)."""
     from app.services import read_script, romanized_language
     name = _LANGUAGE_NAMES.get(auto_language.code(locale))
@@ -142,7 +142,7 @@ def _language_reminder(locale: str, words: str, capabilities: Any) -> str:
     native = (read_script.CAPS[read_script.NATIVE] in caps or auto_language.KEEP_LETTERS in caps or romanized_language.script_language(words) is not None
               or not re.search(r"[A-Za-z]{2}", str(words or "")))
     letters = "" if name == "English" else " in its own script" if native and read_script.CAPS[read_script.LATIN] not in caps else " in English letters"
-    return f"Write reply, next_question and every suggestion in {name}{letters}; say nothing about languages or letters.\n"
+    return f"{'Write reply, next_question and every suggestion' if json_keys else 'Write the whole answer'} in {name}{letters}; say nothing about languages or letters.\n"
 
 
 def _chosen_letters_rule(locale: str, capabilities: Any) -> str:
@@ -1798,6 +1798,7 @@ class UniversalAIAssistantService:
             + (evidence or "")
             + (f"What the attached photo / screenshot / file shows (read from it): {attachment_facts[:3000]}\n"
                if attachment_facts else "")
+            + _language_reminder(locale, user_text, capabilities, json_keys=False)
             + f"User's question: {user_text or '(no words -- they only sent the attachment)'}"
         )
         # Guide and advice answers both use the reasoning model: quality is compulsory in
@@ -2328,7 +2329,6 @@ class UniversalAIAssistantService:
         on_text: Any = None,
         chat_cards: tuple[str, ...] | list[str] | None = None,
         work_now: str = "",
-        hearing: Any = None,
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -2541,14 +2541,6 @@ class UniversalAIAssistantService:
                 facts_early = self.attachment_facts_of(clean)
                 runtime_block = runtime_context_block(clean, self.clock)
                 plan = self._plan(clean, compact_history)
-        # Which language was that (auto_language.py)? Listened to beside the planner; another one than the first guess = the early answer was
-        # written in the wrong one and is dropped unseen.
-        spoken = hearing.language() if hearing is not None else ""
-        if spoken and spoken != auto_language.code(locale):
-            locale = spoken
-            if early is not None:
-                early.drop()
-                early = None
         plan_ms = int((time.monotonic() - plan_started) * 1000)
         guide_early = bool(plan.get("steps")) and not self.split_app_context(clean)[2]
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")

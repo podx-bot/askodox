@@ -421,9 +421,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=lambda: _user_memory(request))
     sure = auto_language.settled(user_words, keep if theirs else "")
     hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
-    locale = wish or sure or typed_script or keep
-    if hearing is not None and not theirs:
-        locale = hearing.language() or locale  # nobody we know: first hear them, then everything below is in their language
+    # Heard first (about half a second), then everything below is in their language.
+    listening = time.monotonic()
+    spoke = hearing.result() if hearing is not None else {}
+    if hearing is not None:
+        print(f"ASKODOX HEARD: shows={spoke.get('shows') or '-'} before={spoke.get('before') or '-'} wish={spoke.get('wish') or '-'} keep={keep or '-'} "
+              f"known={int(theirs)} meant={int(bool(spoke.get('means')))} ms={int((time.monotonic() - listening) * 1000)}", flush=True)
+    locale = (hearing.language(known=theirs) if hearing is not None else "") or wish or sure or typed_script or keep
+    auto_language.learn(db_path, reader, sure or spoke.get("shows", ""), user_words, spoke.get("wish"))
     letters = read_script.choice(db_path, reader, user_words, history)
     if read_script.tapped(user_words):
         read_script.save(db_path, reader, letters)
@@ -532,7 +537,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["lessons"] = lessons
         # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
         # script go to the brain so it reads the MEANING (one Sarvam transliteration call, no word lists).
-        if _accepts(service.decide, "reading"):
+        if _accepts(service.decide, "reading") and spoke.get("means"):
+            from app.services import romanized_reading
+
+            extra["reading"] = romanized_reading.MEANS + spoke["means"]
+        elif _accepts(service.decide, "reading"):
             from app.services import romanized_reading
             api_key = str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or "")
             reading = romanized_reading.read(api_key, user_words, locale)
@@ -551,17 +560,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
 
-        if hearing is not None and _accepts(service.decide, "hearing"):
-            extra["hearing"] = hearing
-
         def think() -> Any:
-            nonlocal locale
-            got = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
-            locale = (hearing.language() if hearing is not None else "") or locale  # from here on everything is in what was heard
-            return got
+            return service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+
         decision = think()
-        spoke = hearing.result() if hearing is not None else {}
-        auto_language.learn(db_path, reader, sure or spoke.get("shows", ""), user_words, spoke.get("wish"))
 
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
@@ -716,11 +718,13 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         # Telugu header was added by _own_shop_order above): one rewrite in English letters, only then.
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
 
+    if isinstance(decision.get("reply"), str):
+        decision = {**decision, "reply": auto_language.without_talk_of_letters(decision["reply"], user_words)}
     if not letters and "suggestions" in capabilities and not any(
             romanized_language.romanized_language(t["text"]) for t in history if t["role"] != "user"):
         # ONE offer, under the first such answer of a chat, until the person has chosen.
         chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""),
-                                 heard=(hearing.language() if hearing is not None else "") or sure)
+                                 heard=str(locale or "")[:2])
         if chip:
             others = [c for c in decision.get("suggestions") or [] if c != chip]
             decision = {**decision, "suggestions": [chip, *others][:5]}

@@ -78,9 +78,15 @@ def read(api_key: str, text: str, locale: str = "", *, post: Any = None) -> str:
     return native
 
 
+MEANS = "In plain English: "  # auto_language.py understood the words already; no second call
+
+
 def prompt_block(reading: str) -> str:
     if not str(reading or "").strip():
         return ""
+    if str(reading).startswith(MEANS):
+        return ("WHAT THE PERSON MEANS, understood from their short or misspelt words (answer THIS; the reply still follows the reply language): "
+                f"{str(reading)[len(MEANS):].strip()[:300]}\n")
     return ("THE SAME MESSAGE IN ITS OWN SCRIPT (machine transliteration of the person's English letters, use it to "
             "UNDERSTAND the words: read each word as an ordinary word of their language first, never as a town, brand "
             "or name unless it clearly is one; it may have small spelling slips; your reply still follows the reply "
