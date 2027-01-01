@@ -140,8 +140,9 @@ def test_calls_are_attributed_to_the_bound_user_across_threads(tmp_path):
 
     mine = meter.user_usage(db, "app-phone-9000000001")
     chat = mine["today"]["by_feature"]["chat"]
-    # 3 gemini chat calls at ~0.506 INR each, shown x markup 2.06
-    assert chat["uses"] == 1 and abs(chat["value_paise"] - 3 * 50.6 * 2.06) < 5
+    # 3 gemini chat calls at ~0.506 INR each, shown x markup 2.06; Google asks double from 2027-01-01 (``_FROM``)
+    each = 50.6 * (2 if meter.india_day() >= "2027-01-01" else 1)
+    assert chat["uses"] == 1 and abs(chat["value_paise"] - 3 * each * 2.06) < 5
     assert mine["today"]["uses"] == 3 and mine["month"]["value_paise"] >= mine["today"]["value_paise"]
     assert meter.user_usage(db, "app-phone-nobody")["today"]["value_paise"] == 0
 
