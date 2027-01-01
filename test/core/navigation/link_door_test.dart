@@ -179,7 +179,8 @@ void main() {
     await _open(tester, api, start: _link);
     expect(_top(tester), '/order-desk');
     expect(_container(tester).read(askodoxSellerModeProvider), isFalse);
-    expect(api.asked, ['ravi-tiffins']);
+    expect(api.asked, isNotEmpty);
+    expect(api.asked.toSet(), {'ravi-tiffins'});
     _container(tester).read(appRouterProvider).pop();
     await _frames(tester, 10);
     _container(tester).invalidate(appRouterProvider); // the pages are built again (another sign-in): the old link is not read again

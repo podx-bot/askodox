@@ -18,13 +18,15 @@ class AskodoxLinkDoor {
   /// The person came as a customer in this run of the app: the side they used last time (My Business) is not put back at start.
   static bool cameAsCustomer = false;
 
-  /// The link this run of the app was started with was read already.
+  /// A link was read in this run of the app: pages built again do not read the link of the start once more. Set when it IS read, not
+  /// when the pages are first made: at a start they may be made anew before anybody looked at the address.
   static bool startRead = false;
 
   /// [uri] is one of ours and names something: it waits. True = taken. Never anything but a name or a number of it goes on.
   static bool arrived(Uri uri) {
     final to = askodoxLinkTarget(uri);
     if (to == null) return false;
+    startRead = true;
     scheduleMicrotask(() => waiting.value = to);
     return true;
   }

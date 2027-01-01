@@ -90,10 +90,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   // Only what the guard below reads: a renewed token used to build a new router and throw the open page away.
   ref.watch(authSessionProvider.select((s) => (s.status, s.user?.id, s.role)));
   final session = ref.read(authSessionProvider);
-  // The link the app was opened with is read by the first router of a start only: the pages are built once more when the saved
-  // sign-in is back, and that one read the same link again.
+  // The link the app was opened with is read once in a start: the pages are built again when the saved sign-in is back, and that one
+  // read the same link again.
   final again = AskodoxLinkDoor.startRead && !kIsWeb;
-  AskodoxLinkDoor.startRead = true;
   return GoRouter(
     overridePlatformDefaultLocation: again,
     errorBuilder: (context, state) => AuthMessageScreen(

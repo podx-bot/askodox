@@ -263,10 +263,27 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
       final to = AskodoxLinkDoor.waiting.value!;
       askodoxComeAsCustomer(ref);
       unawaited(ref.read(appRouterProvider).push(to));
+      if (!_routerWatched) {
+        _routerWatched = true;
+        ref.listenManual(appRouterProvider, (before, _) => _linkAgain(before == null ? '/' : askodoxTopRoute(before).$1));
+      }
+      _linkOpened = to;
       AskodoxLinkDoor.waiting.value = null;
     } finally {
       _linkOpening = false;
     }
+  }
+
+  String? _linkOpened;
+  bool _routerWatched = false;
+
+  /// The sign-in came back a little later and all pages were made anew, the one the link had opened went with them: once more, unless
+  /// they had gone back Home from it ([was] = the page in front before).
+  void _linkAgain(String was) {
+    final to = _linkOpened;
+    _linkOpened = null;
+    if (to == null || was == '/' || was.isEmpty) return;
+    scheduleMicrotask(() => AskodoxLinkDoor.waiting.value = to);
   }
 
   /// Home looks once per start whether this phone's payment voice works and whether the introduction was never begun.
