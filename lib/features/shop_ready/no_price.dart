@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/i18n/app_words.dart';
+import '../pos/data/pos_repository.dart';
 import '../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../pos/presentation/pos_common.dart';
 

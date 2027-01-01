@@ -583,8 +583,8 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
               onPressed: _busy ? null : _save,
               child: Text(askodoxWords(te, 'ధరలు సేవ్', 'Save rates')),
             ),
-          ],
           ),
+          ],
         ]),
       ),
     );
