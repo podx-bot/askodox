@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
+import '../../core/navigation/link_door.dart';
 import '../../core/navigation/top_route.dart';
 
 import '../../core/providers/backend_providers.dart' show apiClientProvider;
@@ -1655,6 +1656,7 @@ class _AskodoxAskLayerState extends ConsumerState<AskodoxAskLayer> {
   bool get _homeFree {
     if (!mounted || _where().$1 != '/' || View.of(context).viewInsets.bottom > 0) return false;
     if (AskodoxStartupHint.homeBusy?.call() == true) return false;
+    if (AskodoxLinkDoor.waiting.value != null) return false; // what they tapped comes first; this asks when they are back
     final app = WidgetsBinding.instance.lifecycleState;
     if (app != null && app != AppLifecycleState.resumed) return false;
     return !askodoxCovered(widget.router?.routerDelegate.navigatorKey.currentState);

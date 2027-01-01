@@ -487,6 +487,20 @@ class ShopLinks:
             name = self.store._business_row(conn, found["business_id"])["name"]
         return {"business_id": found["business_id"], "slug": found["slug"], "name": name}
 
+    def opened(self, slug: str) -> Dict[str, Any]:
+        """A shop's link was tapped on a phone that has the app (owner 2027-01-01: it opened Home, on the business side): which
+        shop it is, and whether its menu may be shown there. {} = no such link any more."""
+        found = self.resolve(slug)
+        if found.get("moved"):
+            found = self.resolve(found["moved"])
+        if not found.get("business_id"):
+            return {}
+        self.count(found["business_id"], "view")
+        with closing(self.store._connect()) as conn:
+            name = self.store._business_row(conn, found["business_id"])["name"]
+            menu = self._settings(self._link_row(conn, found["business_id"])["settings"])["show_menu"]
+        return {"business_id": found["business_id"], "slug": found["slug"], "name": name, "menu": bool(menu)}
+
     def count(self, business_id: str, kind: str) -> None:
         """Adds 1 in memory; a background thread writes the sums every few seconds (load test 2026-12-19: one write per
         page view put every shop page in the queue behind order writes). The owner's numbers include what is not

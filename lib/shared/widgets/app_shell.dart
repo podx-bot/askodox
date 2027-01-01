@@ -1,6 +1,7 @@
 import '../../core/ui/ui_switches.dart';
 import '../../core/api/api_models.dart';
 import '../../core/providers/backend_providers.dart';
+import '../../core/navigation/link_door.dart';
 import '../../core/startup/after_start.dart';
 import '../../core/flags/early_access.dart';
 import '../../core/net/while_in_front.dart';
@@ -89,7 +90,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
   Future<void> _restoreMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (mounted && (prefs.getBool(askodoxSellerModePrefsKey) ?? false)) {
+      if (mounted && !AskodoxLinkDoor.cameAsCustomer && (prefs.getBool(askodoxSellerModePrefsKey) ?? false)) {
         ref.read(askodoxSellerModeProvider.notifier).state = true;
       }
       if (mounted && (prefs.getBool(askodoxSideFixedPrefsKey) ?? false)) {
