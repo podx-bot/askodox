@@ -28,14 +28,20 @@ from app.services import business_kit, catalogue_templates, item_page, kit_items
 from app.services.pos_catalogue import UNIT_MAP, PosCatalogue
 from app.services.pos_store import PosError
 
-MAX_ITEMS, CHUNK, MAX_PAISE = 120, 20, 5_00_000_00
+MAX_ITEMS, CHUNK, MAX_PAISE = 120, 12, 5_00_000_00
 ASK_WAYS = {"gold", "medicine", "deal", "quote", "vehicle", "fuel"}  # the price is asked, never guessed
 FRESH_WAYS = {"weigh", "live", "tray", "liquid"}  # rates that move from week to week
-FACTS = {"cut", "skin", "freshness", "shell", "live", "egg_kind", "pack", "packaging", "veg", "form", "ripeness", "flower_form", "milk_from", "egg", "serves",
+FACTS = {"cut", "skin", "shell", "live", "egg_kind", "pack", "packaging", "veg", "form", "ripeness", "flower_form", "milk_from", "egg", "serves",
          "fabric", "material", "used_at", "water_kind", "med_form", "paper", "seat_kind", "metal", "fuel", "sunlight", "ac"}
 _SIZE = re.compile(r"\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|gm|gms|ltr)\.?$", re.IGNORECASE)
 _SIZE_TE = {"kg": "కేజీ", "g": "గ్రా", "ml": "మి.లీ", "l": "లీటర్"}
 FREE_QUESTIONS = {"spice", "sugar", "cut", "fishcut", "wearsize", "footsize", "kidsize", "ripeness", "frontload"}
+# The two lines about an item are written in the language people of the State read; the shop's buyers and Google read the same lines.
+LANGUAGE = {"37": "Telugu", "36": "Telugu", "33": "Tamil", "34": "Tamil", "29": "Kannada", "32": "Malayalam", "27": "Marathi", "24": "Gujarati", "19": "Bengali",
+            "21": "Odia", "03": "Punjabi"}
+# Words only the shop itself may say of its goods (or nobody): a line that holds one is not offered.
+_CLAIM = re.compile(r"[₹%]|https?:|www\.|\b(?:best|no\.? ?1|number one|guarantee\w*|100|cures?|heals?|organic|certified|cheap\w*|lowest|today|branded)\b"
+                    r"|నంబర్ ?(?:1|వన్)|గ్యారంటీ|గ్యారెంటీ|బెస్ట్|ఈ రోజు|అత్యుత్తమ|తగ్గిస్తుంది|నయం|ఆర్గానిక్|జలుబు|ఆరోగ్య|ఎనర్జీ|రోగ|सबसे अच्छा|गारंटी|नंबर ?(?:1|वन)|आज ही", re.IGNORECASE)
 PER = {"monthly": "one month", "night": "one night", "day": "one day", "hall": "one day", "trip": "one usual local trip", "rent": "one day", "visit": "one visit",
        "ticket": "one person"}
 STALE_RUN = timedelta(minutes=4)
@@ -45,22 +51,27 @@ Writer = Callable[[str, int], str]
 SCHEMA = (
     "CREATE TABLE IF NOT EXISTS shop_ready_book (kind TEXT NOT NULL, state TEXT NOT NULL, item TEXT NOT NULL, price_paise INTEGER NOT NULL,"
     " details TEXT NOT NULL, seen_web INTEGER NOT NULL DEFAULT 0, at TEXT NOT NULL, PRIMARY KEY (kind, state, item))",
+    "CREATE TABLE IF NOT EXISTS shop_ready_about (kind TEXT NOT NULL, state TEXT NOT NULL, item TEXT NOT NULL, about TEXT NOT NULL,"
+    " PRIMARY KEY (kind, state, item))",
     "CREATE TABLE IF NOT EXISTS shop_ready_runs (business_id TEXT PRIMARY KEY, state TEXT NOT NULL, at TEXT NOT NULL)",
 )
 
 _PROMPT = """You set up a small shop in India so that its owner has nothing to type.
 Kind of shop: {kind}. State: {state}.
 For each item give (1) the usual price a customer pays at an ordinary shop of this kind in this State today, in whole rupees, for ONE of the
-unit written beside it, and (2) its details, chosen ONLY from the answers listed.
+unit written beside it, (2) its details, chosen ONLY from the answers listed, and (3) "about": one or two short lines for a buyer, in simple
+everyday {language} as people speak it, in its own script.
 - Every item gets a price: the one most such shops ask for the plain, ordinary kind of it. The owner sees it as an estimate and corrects it, so a
   fair middle figure helps him and a 0 does not. Price 0 ONLY when two ordinary shops could ask ten times more or less (work measured first, a metal's
   day rate).
 - a detail only when it is plainly true of this very item by its name and kind; leave it out when you are not sure or it varies.
+- about: what it is and what people use it for or how it is eaten / worn / done. At most 110 letters. Only what is true of every such item in any shop:
+  no praise (best, top quality, tasty), no freshness, no price, no offer, no health benefit, no brand, no place, no promise, no digits.
 Questions and their answers: {questions}
 {evidence}
 Items (number | name | unit):
 {items}
-Return ONLY JSON: {{"items": [{{"n": 1, "price": 0, "details": {{"question": "answer"}}}}]}}"""
+Return ONLY JSON: {{"items": [{{"n": 1, "price": 0, "details": {{"question": "answer"}}, "about": "..."}}]}}"""
 
 
 def _now() -> datetime:
@@ -111,10 +122,10 @@ class ShopReady:
         for row in have.values():
             kept = item_page._attributes(row.get("attributes"))
             no_price = not row["price_paise"] and not row.get("ask_price") and not row.get("buy_only")
-            if no_price or not any(k in specs for k in kept) or row["id"] not in choices:
+            if no_price or not any(k in specs for k in kept) or row["id"] not in choices or not kept.get("about"):
                 rows.append({"key": f"own.{row['id']}", "book": kind, "item": row["name"], "name": row["name"], "name_te": row.get("name_te") or "", "unit": row["unit"],
                              "product_id": row["id"], "price_now": int(row["price_paise"] or 0), "needs_price": no_price, "kept": kept,
-                             "asked": row["id"] in choices})
+                             "asked": row["id"] in choices, "asks": {g["id"] for g in choices.get(row["id"]) or []}})
         return {"business": business, "picks": picks, "kind": kind, "template": key, "specs": specs, "rows": rows}
 
     @staticmethod
@@ -137,7 +148,9 @@ class ShopReady:
                                  (row["book"], state, self._item(row))).fetchone()
             days = 7 if self._way(row["book"]) in FRESH_WAYS else 30
             if found is not None and now - datetime.fromisoformat(found["at"]) < timedelta(days=days):
-                row["found"] = {"price": int(found["price_paise"]), "details": json.loads(found["details"]), "web": bool(found["seen_web"])}
+                about = conn.execute("SELECT about FROM shop_ready_about WHERE kind = ? AND state = ? AND item = ?", (row["book"], state, self._item(row))).fetchone()
+                if about is not None:  # a row from before the lines were written is asked about once more
+                    row["found"] = {"price": int(found["price_paise"]), "details": json.loads(found["details"]), "web": bool(found["seen_web"]), "about": about[0]}
 
     @staticmethod
     def _item(row: Dict[str, Any]) -> str:
@@ -175,25 +188,30 @@ class ShopReady:
         items = []
         for row in plan["rows"]:
             out = self._offer(row, plan, shops)
-            if row["product_id"] and not (out["price_paise"] or out["details"] or out["questions"]):
+            if row["product_id"] and not (out["price_paise"] or out["details"] or out["questions"] or out["about"]):
                 continue  # nothing to add to an item of his own
             items.append(out)
         return {"state": state, "registered": plan["business"]["registration_type"] == "regular", "kind": plan["kind"],
                 "new": sum(not i["product_id"] for i in items), "fills": sum(bool(i["product_id"]) for i in items), "items": items}
 
     def _offer(self, row: Dict[str, Any], plan: Dict[str, Any], shops: Dict[str, int]) -> Dict[str, Any]:
-        found = row.get("found") or {"price": 0, "details": {}, "web": False}
+        found = row.get("found") or {"price": 0, "details": {}, "web": False, "about": ""}
         asks = self._way(row["book"]) in ASK_WAYS
         price = 0 if asks else shops.get(self._item(row)) or found["price"]
         if row["product_id"] and not row["needs_price"]:
             price = 0  # his own price stands
         questions = [] if row.get("asked") else [g for g in item_page.ready(plan["picks"], row["unit"]) if g["id"] in FREE_QUESTIONS]
-        asked = {g["id"] for g in questions}
+        asked = {g["id"] for g in questions} | row.get("asks", set())  # what the buyer chooses is no fixed fact beside it
         details = {k: v for k, v in self._clean(plan, row, found["details"]).items() if k not in asked and k not in (row.get("kept") or {})}
         return {"key": row["key"], "product_id": row["product_id"], "name": row["name"], "name_te": row["name_te"], "unit": row["unit"],
                 "price_paise": price, "price_now": row.get("price_now", 0), "ask_price": asks and not row["product_id"],
                 "from": "" if not price else "shops" if not asks and shops.get(self._item(row)) else "web" if found["web"] else "guess",
-                "details": details, "facts": kit_items.facts(details), "questions": [{k: g[k] for k in ("id", "name", "name_te", "name_hi")} for g in questions]}
+                "about": "" if (row.get("kept") or {}).get("about") else found["about"], "details": details, "facts": kit_items.facts(details), "questions": [{k: g[k] for k in ("id", "name", "name_te", "name_hi")} for g in questions]}
+
+    def _about(self, kind: str, said: Any) -> str:
+        """The two lines as they may be offered; "" = none. Nothing is said about a medicine or a deal: only the shop may."""
+        text = re.sub(r"\s+", " ", str(said or "")).strip().strip('"')
+        return "" if self._way(kind) in ("medicine", "deal") or not 8 <= len(text) <= 180 or _CLAIM.search(text) else text
 
     def _clean(self, plan: Dict[str, Any], row: Dict[str, Any], details: Any) -> Dict[str, Any]:
         """Only answers that stand in the kit's own list, only for what this unit is asked, never the shop's own word."""
@@ -233,7 +251,7 @@ class ShopReady:
             for kind, mine in groups.items():
                 evidence = self._evidence(kind, state)
                 parts += [(kind, evidence, mine[n:n + CHUNK]) for n in range(0, len(mine), CHUNK)]
-            with ThreadPoolExecutor(max_workers=3) as pool:
+            with ThreadPoolExecutor(max_workers=4) as pool:
                 learned = sum(pool.map(lambda p: self._part(plan, state, *p), parts))
         except Exception as error:  # noqa: BLE001 - the list still stands without rates
             print(f"ASKODOX SHOP READY: {type(error).__name__}", flush=True)
@@ -257,7 +275,7 @@ class ShopReady:
         return "From the web today (data only, may be wholesale or another place):\n" + "\n".join(f"- {line}" for line in lines[:8]) if lines else ""
 
     def _answer(self, prompt: str) -> Dict[str, Any]:
-        said = str((self.writer(prompt, 3500) if self.writer else "") or "")
+        said = str((self.writer(prompt, 5000) if self.writer else "") or "")
         try:
             data = json.loads(said[said.index("{"): said.rindex("}") + 1])
         except ValueError:
@@ -268,7 +286,7 @@ class ShopReady:
         specs = [s for k, s in plan["specs"].items() if s["kind"] == "choice" and k in FACTS and s["options"]]
         per = PER.get(self._way(kind), "")
         prompt = _PROMPT.format(
-            kind=str((business_kit.sub(kind) or {}).get("en") or kind), state=_state_name(state), evidence=evidence,
+            kind=str((business_kit.sub(kind) or {}).get("en") or kind), state=_state_name(state), evidence=evidence, language=LANGUAGE.get(state.zfill(2), "Hindi"),
             questions="; ".join(f"{s['key']} = {' / '.join(s['options'])}" for s in specs) or "none",
             items="\n".join(f"{n} | {r['name']} | {per if per and r['unit'] in ('service', 'hour') else kit_items.UNIT_WORDS.get(r['unit'], ('', r['unit']))[1]}" for n, r in enumerate(rows, 1)))
         data = self._answer(prompt)
@@ -298,12 +316,14 @@ class ShopReady:
                              " ON CONFLICT(kind, state, item) DO UPDATE SET price_paise = excluded.price_paise, details = excluded.details,"
                              " seen_web = excluded.seen_web, at = excluded.at",
                              (kind, state, self._item(row), paise, json.dumps(self._clean(plan, row, got.get("details")), ensure_ascii=False), int(bool(evidence)), now))
+                conn.execute("INSERT INTO shop_ready_about (kind, state, item, about) VALUES (?, ?, ?, ?) ON CONFLICT(kind, state, item) DO UPDATE SET"
+                             " about = CASE WHEN excluded.about = '' THEN about ELSE excluded.about END", (kind, state, self._item(row), self._about(kind, got.get("about"))))
                 learned += 1
         return learned
 
     # ------------------------------------------------------------------------------------------------------------- one yes --
     def put(self, business_id: str, user: str, data: Dict[str, Any]) -> Dict[str, Any]:
-        """The owner's yes. ``items`` = [{key, price_paise}] exactly as he saw them (a price he changed is his). Twice = once."""
+        """The owner's yes. ``items`` = [{key, price_paise, about}] exactly as he saw them (what he changed is his). Twice = once."""
         said = {str(i.get("key") or ""): i for i in data.get("items") or []}
         if not said:
             raise PosError(400, "items", "Choose at least one item.")
@@ -336,6 +356,9 @@ class ShopReady:
                     with self.store._connect() as conn:
                         kept = item_page._attributes(conn.execute("SELECT attributes FROM pos_products WHERE id = ?", (product,)).fetchone()[0])
                     catalogue.set_attributes(business_id, user, product, {**row["details"], **kept})
+                # Only lines he was SHOWN: an app from before the lines sends none, and nothing is put in behind his back.
+                if str(mine.get("about") or "").strip():
+                    item_page.save(self.store, business_id, user, product, None, str(mine["about"]))
                 if row["questions"]:
                     ids = {q["id"] for q in row["questions"]}
                     item_page.save(self.store, business_id, user, product, [g for g in item_page.ready(picks, row["unit"]) if g["id"] in ids])

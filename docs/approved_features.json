@@ -10532,6 +10532,46 @@
       ]
     },
     {
+      "id": "shop_pages_on_google",
+      "name": "Shop pages can be found on Google",
+      "purpose": "A real shop's public page is found by people who search; they order there or get the app.",
+      "expected_behavior": "shop_seo.may_show: link on, 'Show on Google' on (owner's switch show_google, default on), open, address, 3+ items, no test / demo name -> no noindex, title + description + picture + JSON-LD from what stands on the page, listed in /s/sitemap.xml (robots.txt names it). Everything else under /s/ (orders, bills, packing photos) stays noindex. No invented words or stars.",
+      "roles": [
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "seller",
+        "buyer"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/s/sitemap.xml"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "AskodoxShopLinkStepsScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_shop_seo.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [
+        "shop_link_page"
+      ],
+      "status": "approved",
+      "history": [
+        "2027-01-01 owner: turn it on, so that downloads can grow."
+      ]
+    },
+    {
       "id": "shop_ready_agent",
       "name": "Shop-ready agent: the whole shop filled, one yes",
       "purpose": "Nobody types items: the kind of shop gives every item with unit, rate estimate, details and questions; the owner says yes and changes only what he dislikes.",

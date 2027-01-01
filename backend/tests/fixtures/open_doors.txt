@@ -89,6 +89,7 @@ GET /api/pos/shops/{business_id}/clip/{product_id}
 GET /api/turn-view/{view}
 GET /api/turn-view/{view}/{name}.webp
 GET /api/pos/shops/{business_id}/photo/{kind}/{photo_id}
+GET /s/sitemap.xml
 GET /s/{slug}
 POST /s/{slug}/c/{kind}
 GET /s/{slug}/go/{kind}

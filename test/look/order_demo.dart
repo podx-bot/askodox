@@ -5,8 +5,17 @@ Map<String, Object?>? orderDemoAnswer(String path, {DateTime? now}) {
   final t = now ?? DateTime(2026, 12, 28, 19);
   String at(int minutes) => t.subtract(Duration(minutes: minutes)).toIso8601String();
   if (path.contains('/auto-setup/ready/')) {
+    const about = {
+      'broiler': 'కూరకి, వేపుడికి వాడే మామూలు కోడి మాంసం.',
+      'skinless': 'తోలు తీసిన కోడి మాంసం. నూనె తక్కువ పట్టే కూరలకి.',
+      'boneless': 'ఎముకలు లేని ముక్కలు. పిల్లలకి, కబాబ్‌లకి సులువు.',
+      'country': 'ఊరి కోడి మాంసం. నెమ్మదిగా ఉడికించి పులుసు చేస్తారు.',
+      'liver': 'కోడి లివర్. వేపుడికి వాడతారు.',
+      'eggs': 'కూరకి, ఆమ్లెట్‌కి, ఉడకబెట్టి తినడానికి.',
+    };
     Map<String, Object?> row(String key, String te, int paise, String unit, List<(String, String)> facts) => {
           'key': key, 'product_id': '', 'name': key, 'name_te': te, 'unit': unit, 'price_paise': paise, 'price_now': 0, 'ask_price': false,
+          'about': about[key] ?? '',
           'facts': [for (final f in facts) {'key': f.$1, 'label': {'en': f.$1, 'te': f.$1}, 'value': {'en': f.$2, 'te': f.$2}}],
           'questions': const <Map<String, Object?>>[],
         };

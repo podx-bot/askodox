@@ -79,6 +79,7 @@ def create(body: CreateIn, request: Request) -> Dict[str, Any]:
 class ReadyItemIn(BaseModel):
     key: str = Field(min_length=1, max_length=160)
     price_paise: int = Field(default=0, ge=0)
+    about: str = Field(default="", max_length=200)
 
 
 class ReadyIn(BaseModel):

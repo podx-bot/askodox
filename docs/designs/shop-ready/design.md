@@ -16,6 +16,11 @@ quantity and details are nearly all filled, ready to use. Rates they do not like
 - Brand, quality, expiry, delivery, licence are the shop's own word: left empty.
 - A buyer's question whose answers change the price (size, extra) is not added by itself.
 
+## The lines a buyer reads, and Google (owner 2027-01-01, second part)
+- Two plain lines per item in the language of the State. What only the shop may say (best, fresh today, guaranteed, organic) is dropped by code.
+- He sees them in the list before the yes and can rewrite them. Medicines and deals: none.
+- A shop's page is found on Google only by `shop_seo.may_show`; the owner has a switch on the link page.
+
 ## Where it opens
 After a shop is made (auto setup), the empty Items list and its chip, and by words in the chat (action `shop_ready`, only for apps that send the
 capability `shop_ready`).

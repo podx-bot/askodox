@@ -32,7 +32,7 @@ class _Api implements ApiClient {
 }
 
 Map<String, Object?> _item(String key, int paise, {bool ask = false}) => {
-      'key': key, 'product_id': '', 'name': 'Item $key', 'name_te': '', 'unit': 'kg', 'price_paise': paise, 'price_now': 0, 'ask_price': ask,
+      'key': key, 'product_id': '', 'name': 'Item $key', 'name_te': '', 'unit': 'kg', 'price_paise': paise, 'price_now': 0, 'ask_price': ask, 'about': key == 'a' ? 'For curry and fry.' : '',
       'facts': [
         {'key': 'skin', 'label': {'en': 'Skin', 'te': 'తోలు'}, 'value': {'en': 'Skinless', 'te': 'తోలు లేకుండా'}}
       ],
@@ -71,6 +71,7 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxShopReadyItem-a')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('askodoxShopReadyPrice')), '260');
+    await tester.enterText(find.byKey(const Key('askodoxShopReadyAbout')), 'For curry.');
     await tester.tap(find.byKey(const Key('askodoxShopReadyKeep')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('askodoxShopReadyItem-b')));
@@ -84,7 +85,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(api.posts.single, {
       'items': [
-        {'key': 'a', 'price_paise': 26000}
+        {'key': 'a', 'price_paise': 26000, 'about': 'For curry.'}
       ]
     });
     expect(find.byKey(const Key('askodoxShopReadyDone')), findsOneWidget);
