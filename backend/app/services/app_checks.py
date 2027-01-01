@@ -21,6 +21,7 @@ TESTS: Dict[str, str] = {
     "demo-world.yml": "నమూనా షాపుల పరీక్ష", "chat-quality.yml": "చాట్ జవాబుల పరీక్ష",
 }
 AUDIT = "screen-audit.yml"
+LAW = "legal-ready.yml"  # tool/legal_ready.py: read by the law agent alone, not one of the tester's
 MAX_REPORT = 6 * 1024 * 1024
 OLD_DAYS = 8  # an older result says nothing about today's app
 # kinds of the page robot's report (test/audit/screen_audit_test.dart)
@@ -77,7 +78,7 @@ def fetch(db: str, http: Any) -> Dict[str, Any]:
     """Every part on its own: one that does not answer leaves what is kept."""
     repo = os.getenv("ASKODOX_GITHUB_REPO", REPO)
     runs: List[Dict[str, Any]] = []
-    for file, name in TESTS.items():
+    for file in (*TESTS, LAW):
         try:
             answer = http.get(f"https://api.github.com/repos/{repo}/actions/workflows/{file}/runs",
                               params={"per_page": 10, "status": "completed", "branch": "main"}, headers={"Accept": "application/vnd.github+json"},

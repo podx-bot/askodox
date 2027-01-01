@@ -49,6 +49,21 @@ def pages_broken(n: Any, s: Any) -> None:
         s.about(f"broken:{route[:60]}", f"పేజీ {name}", ("fix",), "today")
 
 
+# ----------------------------------------------------------------------------------------------------------- law --
+def law_check(n: Any, s: Any) -> None:
+    """Owner 2027-01-01: are the policies, permissions and Play Store answers still true to the app? (tool/legal_ready.py, every night)"""
+    run = next((r for r in app_checks.kept(n.db, "runs") or [] if r.get("file") == app_checks.LAW), None)
+    age = app_checks.fresh(run.get("at") or "", n.now) if run else None
+    if run is None or age is None:
+        return
+    if run["ok"]:
+        s.add(f"పాలసీలు, అనుమతులు, ప్లే స్టోర్ రూల్స్: {_days(age)} చూశాను, తేడా లేదు", mouth="పాలసీలు, అనుమతులు, ప్లే స్టోర్ రూల్స్ అన్నీ సరిగ్గా ఉన్నాయి")
+        return
+    s.add(f"పాలసీల్లో రాసినదానికీ యాప్ చేసేదానికీ తేడా ఉంది, {_days(age)} కనిపించింది. ఇది సరిచేశాకే ప్లే స్టోర్ ఫైల్ తయారవుతుంది", news=True, say=True,
+          mouth="పాలసీల్లో రాసినదానికీ యాప్ చేసేదానికీ తేడా ఉంది, అది సరిచేశాకే ప్లే స్టోర్ ఫైల్ తయారవుతుంది")
+    s.about("law:check", "పాలసీకీ యాప్‌కీ తేడా", ("fix",), "alerts")
+
+
 # ------------------------------------------------------------------------------------------------------ designer --
 def pages_look(n: Any, s: Any) -> None:
     audit = _audit(n)

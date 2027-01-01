@@ -345,7 +345,7 @@ def test_the_ceo_is_asked_again_when_the_others_did_not_come(box, monkeypatch):
     db = container.settings.database_path
     assert ca.run(container, now=now, writer=lambda _p, _t: "", asked=True)["states"] == {
         "cfo": "nothing", "sellers": "nothing", "marketing": "nothing", "audit": "nothing", "care": "no_answer", "ceo": "no_answer",
-        "pm": "nothing", "designer": "nothing", "developer": "nothing", "tester": "nothing"}
+        "pm": "nothing", "designer": "nothing", "developer": "nothing", "tester": "nothing", "law": "nothing"}
     assert ca.missing(db, "2026-12-28") == ["care", "ceo"]
     again = ca.run(container, now=now, writer=lambda _p, _t: json.dumps({"lines": ["ఆగి ఉన్నవి 4"]}), asked=True)
     assert again["states"]["care"] == again["states"]["ceo"] == "ok"

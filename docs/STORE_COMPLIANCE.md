@@ -1,5 +1,8 @@
 # Store compliance module
 
+> What is checked by itself today: `tool/legal_ready.py` + `docs/legal/register.json` (rule `.claude/rules/legal-ready.md`, 2027-01-01).
+> The register of permissions there is the one that is kept true; the table below is history.
+
 States used everywhere (never collapsed):
 **CODE READY → LOCAL TEST VERIFIED → SIDELOAD TEST VERIFIED → PLAY CONSOLE DECLARATION READY → PLAY STORE REVIEW
 REQUIRED → STORE APPROVED.** Only Google / Apple review can set STORE APPROVED.
