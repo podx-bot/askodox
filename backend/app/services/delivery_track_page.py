@@ -138,7 +138,8 @@ def _fair_part(token: str, f: Optional[Dict[str, Any]], again: bool) -> str:
     return sorry + "".join(out)
 
 
-def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False, cash_again: bool = False, fair_again: bool = False) -> str:
+def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False, cash_again: bool = False, fair_again: bool = False,
+           copies: Optional[List[Dict[str, Any]]] = None) -> str:
     asks = bool(token and data and data.get("ask_place"))  # being filled in: never refreshed away
     live = (data or {}).get("map") if token and not asks and live_map.on() else None  # its own script asks every 12 s
     head = ('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
@@ -152,7 +153,10 @@ def render(data: Optional[Dict[str, Any]], token: str = "", again: bool = False,
     title = f"{e(str(data.get('shop') or ''))} · #{int(data.get('order_no') or 0)}"
     item = e(str(data.get("item") or ""))
     out = [head, _place_form(token, again) if asks else "", _change_part(token, data.get("change"), cash_again) if status != "cancelled" else "",
-           _fair_part(token, data.get("fair"), fair_again) if status != "cancelled" else "", f'<div class="c"><h1>{title}</h1>', f'<p class="m">{item}' + (" → " if item else "") +
+           _fair_part(token, data.get("fair"), fair_again) if status != "cancelled" else "",
+           "".join(f'<div class="c"><h1>మీ ఫిర్యాదు · Your complaint</h1><p>{e(c["te"])}</p><p><a class="g" style="display:block;text-align:center;border-radius:16px;padding:16px;text-decoration:none"'
+                   f' href="{e(c["path"], quote=True)}">ఫిర్యాదు కాపీ చూడండి · See the copy</a></p></div>' for c in copies or []),  # care_ticket.py
+           f'<div class="c"><h1>{title}</h1>', f'<p class="m">{item}' + (" → " if item else "") +
            f'{e(str(data.get("to") or ""))}</p>']
     if status == "cancelled":
         out.append('<p class="x">ఈ డెలివరీ రద్దయింది · This delivery was cancelled.</p>')

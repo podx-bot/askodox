@@ -75,6 +75,8 @@ POST /s/{slug}/o/{token}/paid-first
 GET /s/{slug}/print/{draft}
 POST /s/{slug}/print/{draft}
 POST /s/{slug}/print/{draft}/file
+GET /t/care/{token}
+GET /t/care/{token}/copy.pdf
 GET /t/{token}
 POST /t/{token}/cash
 POST /t/{token}/where

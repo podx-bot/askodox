@@ -6,6 +6,7 @@ import re
 import time
 from typing import Any, Callable, Optional
 
+from app.services import care_ticket
 from app.services import counter_talk as ct
 from app.services import crisis_support
 from app.services import shopkeeper_talk as st
@@ -101,7 +102,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     """One thing the customer said -> {reply, cases, kinds, state}."""
     started, words = time.monotonic(), " ".join(str(words or "").split())[:1500]
     messages, log, usage = list(state.get("messages") or []), list(state.get("log") or []), dict(state.get("usage") or {})
-    said = _SAID.get(language, _SAID["en"])
+    said, own = _SAID.get(language, _SAID["en"]), care_ticket.own_words(log, words)
     view = desk.view_mine(user, order_id)
     reply = ""
 
@@ -155,7 +156,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
                     named = [x for x in (int(d) for d in re.findall(r"\d{2,6}", words.translate(st._DIGITS))) if offered and x * 100 != offered[0][1]["paise"]]
                     if named:  # "that is not enough, take 150 off" went by as a question (real model 2026-12-26). Once: the number may be something else.
                         raise st.ToolError(f"They said {named[0]} and trouble {offered[0][0]} waits for their word. If that is the amount they want: `answer` change with rupees {named[0]}. If the number is something else: `nothing_to_write` again.")
-                told, sick = _do(care, view, user, order_id, str(call.get("name") or ""), given)
+                told, sick = _do(care, view, user, order_id, str(call.get("name") or ""), given, own)
                 unsafe = unsafe or sick
                 view = desk.view_mine(user, order_id)
                 told += " Now: " + (" / ".join(c["en"] for c in view.get("care") or []) or "nothing is open.") + " Say it in one or two short sentences. Promise no money."
@@ -172,7 +173,8 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     return out()
 
 
-def _do(care: Any, view: dict[str, Any], user: str, order_id: str, name: str, given: dict[str, Any]) -> tuple[str, bool]:
+def _do(care: Any, view: dict[str, Any], user: str, order_id: str, name: str, given: dict[str, Any], said: str = "") -> tuple[str, bool]:
+    """said = what the customer typed or spoke: the copy of a complaint holds that, never the model's words."""
     words = st._text(given.get("words"), 300)
     if name == "nothing_to_write":
         return "Then answer what they asked.", False
@@ -181,8 +183,8 @@ def _do(care: Any, view: dict[str, Any], user: str, order_id: str, name: str, gi
         if kind not in SAID:
             raise st.ToolError("Unknown kind.")
         chosen = [items[n - 1]["product_id"] for n in given.get("items") or [] if isinstance(n, int) and 0 < n <= len(items)]
-        got = care.report(order_id, kind, user, words=words, products=chosen)
-        return ("The order is cancelled." if got["cancelled"] else "Written, the shop is asked."), kind == "unsafe"
+        got = care.report(order_id, kind, user, words=words, products=chosen, said=said)
+        return ("The order is cancelled." if got["cancelled"] else "Written, the shop is asked. A copy of their complaint with its number is on this order's page."), kind == "unsafe"
     if name == "answer":
         cases, n = view.get("care") or [], st._int(given.get("trouble"))
         if not 0 < n <= len(cases):
@@ -190,12 +192,12 @@ def _do(care: Any, view: dict[str, Any], user: str, order_id: str, name: str, gi
         answer = str(given.get("answer") or "")
         if answer == "change" and cases[n - 1]["state"] == "offer" and st._int(given.get("rupees")) <= 0:
             raise st.ToolError("Ask which amount they think is right.")
-        care.answer(cases[n - 1]["id"], user, answer, amount_paise=max(0, st._int(given.get("rupees"))) * 100, words=words)
+        care.answer(cases[n - 1]["id"], user, answer, amount_paise=max(0, st._int(given.get("rupees"))) * 100, words=words, said=said)
         return "Written.", False
     if name == "take_back":
-        care.take_back(order_id, user, str(given.get("kind") or "bad"), words)
+        care.take_back(order_id, user, str(given.get("kind") or ""), words, said=said)
         return "Written: the shop is asked to take the goods back.", False
     if name == "ask_person":
-        care.person(order_id, user, words)
+        care.person(order_id, user, words, said)
         return "Written.", False
     raise st.ToolError("No such tool.")
