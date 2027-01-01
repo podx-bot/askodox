@@ -97,7 +97,7 @@ const askodoxNewChatMenuValue = '__new_chat__';
 /// Menu value that opens the language choice (also on the header chip).
 const askodoxLanguageMenuValue = '__language__';
 
-/// Every reply language the header chip offers ('auto' = follow the conversation).
+/// The languages of the screens ('auto' = the phone's own). Answers need none: they follow what the person speaks.
 const askodoxLanguageChoices = <(String, String)>[
   ('auto', 'Automatic'),
   ('en', 'English'), ('te', 'తెలుగు'), ('hi', 'हिन्दी'),
@@ -106,15 +106,14 @@ const askodoxLanguageChoices = <(String, String)>[
   ('pa', 'ਪੰਜਾਬੀ'), ('or', 'ଓଡ଼ିଆ'), ('ur', 'اردو'), ('as', 'অসমীয়া'),
 ];
 
-/// "Automatic" releases the explicit lock (conversation detection drives replies); a concrete choice locks the screens
-/// and the conversation to the same language.
+/// The language of buttons and pages. The answers in the chat are never tied to it (owner 2027-01-01).
 void askodoxApplyLanguage(WidgetRef ref, String code) {
   if (code == 'auto') {
     ref.read(appSettingsProvider.notifier).useSystemLocale();
   } else {
     ref.read(appSettingsProvider.notifier).setLocale(Locale(code));
   }
-  ref.read(askodoxConversationLanguageProvider.notifier).lockTo(code);
+  ref.read(askodoxConversationLanguageProvider.notifier).screensChanged();
 }
 
 /// The company's own pages (askodox.com), the same in both sides.
@@ -208,7 +207,7 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
   if (route == askodoxLanguageMenuValue) {
     // Canvas "Help" (owner 2026-11-29): languages as white line rows, then ONE help card ("How to use?" = screen guide,
     // "Tell a problem" = the AI customer care chat).
-    final current = ref.read(askodoxReplyLanguageProvider);
+    final current = ref.read(appSettingsProvider).locale?.languageCode ?? 'auto';
     final code = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -225,7 +224,9 @@ Future<void> askodoxRunMenuChoice(BuildContext context, WidgetRef ref, String ro
                 Text(askodoxWords(te, 'భాష', 'Language'),
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
                 const SizedBox(height: 2),
-                Text(askodoxWords(te, 'స్క్రీన్లు, జవాబులు, వాయిస్ అన్నీ ఈ భాషలోనే.', 'Screens, answers and the voice follow this language.'),
+                Text(
+                    askodoxWords(te, 'ఇది బటన్లు, పేజీల భాష. చాట్‌లో మీరు ఏ భాషలో అడిగితే ఆ భాషలోనే జవాబు వస్తుంది.',
+                        'This is for buttons and pages. In the chat the answer comes in whatever language you ask.'),
                     key: const Key('askodoxMenuLanguageNote'),
                     style: TextStyle(fontSize: 13, color: AskodoxLook.muted)),
                 const SizedBox(height: 10),

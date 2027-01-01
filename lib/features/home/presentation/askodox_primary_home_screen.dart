@@ -558,11 +558,18 @@ class _AskodoxPrimaryHomeScreenState
   String get _lang => ref.read(askodoxReplyLanguageProvider);
 
   /// The language of the answer at [index]: its own question's, never a mix (owner's phone test 2026-12-15).
-  String _answerLang(int index) => askodoxAnswerLanguage(
-        [for (final (i, t) in _turns.indexed) if (i <= index && t.isUser) t.text],
-        current: _lang,
-        locked: (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty,
-      );
+  /// The server says which it was (it knows words no table has); the guess is for answers it did not write.
+  String _answerLang(int index) {
+    for (var i = index; i >= 0; i--) {
+      if (i < _turns.length && _turns[i].isUser) {
+        final heard = _heardByTurn[i];
+        if (heard != null) return heard;
+        break;
+      }
+    }
+    return askodoxAnswerLanguage([for (final (i, t) in _turns.indexed) if (i <= index && t.isUser) t.text], current: _lang);
+  }
+
   bool get _te => _lang == 'te';
 
   static const _device = MethodChannel('com.askodox.app/device');
@@ -1718,6 +1725,7 @@ class _AskodoxPrimaryHomeScreenState
   /// Round 2 intelligence card (tax / GST, fraud, smart tricks) keyed by the
   /// USER turn it answers; drawn under the next assistant turn.
   final Map<int, Map<String, Object?>> _intelByTurn = {};
+  final Map<int, String> _heardByTurn = {};
   /// Chat actions (backend chat_actions.py): the ASKODOX screen the user asked
   /// to open, keyed by the USER turn; a button under the next assistant turn.
   final Map<int, AskodoxAppAction> _appActionByTurn = {};
@@ -1933,6 +1941,7 @@ class _AskodoxPrimaryHomeScreenState
     _taxonomyByTurn.clear();
     _guideByTurn.clear();
     _intelByTurn.clear();
+    _heardByTurn.clear();
     _appActionByTurn.clear();
     _switchModeByTurn.clear();
     _sideLineByTurn.clear();
@@ -3345,7 +3354,6 @@ class _AskodoxPrimaryHomeScreenState
     _earlyAudio.clear();
     _liveReset(userText: text);
     askodoxTalkBrief = _talkMode;
-    askodoxLanguageLocked = (ref.read(askodoxLanguageLockProvider) ?? '').isNotEmpty;
     askodoxWorkNow
       ..agent = ref.read(askodoxAgentProvider)
       ..shop = _workShop();
@@ -3385,11 +3393,10 @@ class _AskodoxPrimaryHomeScreenState
     // concern already explained is not repeated (an older backend returns
     // none -- keep what we have).
     if (aiUsable && decision!.adviceLedger != null) _adviceLedger = decision.adviceLedger!;
-    // The server answered in the language the person wrote in (romanized Telugu included): the chat follows it
-    // from this first reply on, unless the person chose a language themselves.
-    if (decision != null && decision.replyLanguage.isNotEmpty && !askodoxLanguageLocked &&
-        decision.replyLanguage != ref.read(askodoxObservedLanguageProvider)) {
-      ref.read(askodoxObservedLanguageProvider.notifier).state = decision.replyLanguage;
+    // The server says which language it heard and answered in: the chat follows it from this answer on.
+    if (decision != null && decision.replyLanguage.isNotEmpty) {
+      _heardByTurn[userTurnIndex] = decision.replyLanguage;
+      unawaited(ref.read(askodoxConversationLanguageProvider.notifier).heard(decision.replyLanguage));
     }
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';

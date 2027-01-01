@@ -58,8 +58,11 @@ def test_the_rule_the_ai_gets():
     assert "earlier messages" in svc._reply_language_rule("", "x", [al.CAPABILITY])
     wished = svc._reply_language_rule("te", "naku kavali", [*caps, al.WISH + "hi"])
     assert "Hindi" in wished and "no setting" not in wished
-    assert "VERY FIRST key" in al.json_keys(caps) and al.json_keys([]) == ""
-    assert al.told({"lang": "Telugu", "lang_wish": "AUTO"}) == {"lang": "te", "lang_wish": "auto"} and al.told({"lang": "xx"}) == {} and al.told(None) == {}
+    now = al.json_keys(caps)
+    assert "VERY FIRST two keys" in now and '"none" -> "lang" is Telugu' in now and al.json_keys([]) == ""
+    assert '"lang" is Hindi, whatever' in al.json_keys([*caps, al.WISH + "hi"])
+    assert al.told({"shows": "none", "lang": "Telugu", "lang_wish": "AUTO"}) == {"lang": "te", "lang_wish": "auto"}
+    assert al.told({"shows": "te", "lang": "xx"}) == {"shows": "te"} and al.told(None) == {}
 
 
 def test_the_chip_for_the_other_letters_also_for_words_no_table_knows():
@@ -94,8 +97,8 @@ def _chat(monkeypatch, tmp_path, answers):
 
 def test_his_two_messages_through_the_whole_chat(monkeypatch, tmp_path):
     say, seen = _chat(monkeypatch, tmp_path, [
-        {"reply": "Sare, ye size frize kavali meeku?", "lang": "te"}, {"reply": "Deep freezer a? Enni litres kavali?", "lang": "te"},
-        {"reply": "Which size do you need?", "lang": "en"}, {"reply": "ठीक है", "lang": "hi", "lang_wish": "hi"}, {"reply": "ठीक है, बताइए", "lang": "hi"}])
+        {"reply": "Sare, ye size frize kavali meeku?", "lang": "te", "shows": "te"}, {"reply": "Deep freezer a? Enni litres kavali?", "lang": "te"},
+        {"reply": "Which size do you need?", "lang": "en", "shows": "en"}, {"reply": "ठीक है", "lang": "hi", "lang_wish": "hi"}, {"reply": "ठीक है, बताइए", "lang": "hi"}])
     first = say("frize konali")
     assert first["reply_language"] == "te" and first["suggestions"][0] == read_script.CHIPS["te"]
     assert seen[0] == ("en", ["auto_language:en"])

@@ -2439,7 +2439,7 @@ class UniversalAIAssistantService:
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale, self.own_words(message), capabilities) + auto_language.json_keys(capabilities) +
+            + _reply_language_rule(locale, self.own_words(message), capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + kit_pages.prompt_block(self.own_words(message), compact_history)
             + one_setup.prompt_block(capabilities)
@@ -2459,6 +2459,7 @@ class UniversalAIAssistantService:
             )
             + runtime_block + "\n"
             + grounding_block
+            + auto_language.json_keys(capabilities)
             + f"Current user message: {clean}"
             )
             mark = text.index(_CACHE_MARK)
@@ -2563,7 +2564,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page", "lang", "lang_wish") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page", "shows", "lang", "lang_wish") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual

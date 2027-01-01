@@ -548,8 +548,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             nonlocal locale, heard
             got = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
             if isinstance(got, dict):
-                heard, wished = auto_language.code(got.pop("lang", "")), got.pop("lang_wish", "")
-                auto_language.learn(db_path, reader, heard, user_words, wished)
+                heard, shows, wished = auto_language.code(got.pop("lang", "")), got.pop("shows", ""), got.pop("lang_wish", "")
+                auto_language.learn(db_path, reader, shows, user_words, wished)
                 locale = heard or locale
             return got
 

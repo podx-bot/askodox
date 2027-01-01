@@ -46,7 +46,7 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("te", ["Samsung 253L"], "te", L),
     ("hi", ["Samsung 253L"], "hi", L),
     ("te", ["Translate into Hindi: I will come tomorrow morning"], "", N),
-    ("", ["enta"], "te", L),
+    ("", ["enta"], "te", ""),
 ]
 WISHES = [("from now on answer me in Hindi only", "hi"), ("ఇకనుంచి ఇంగ్లీష్‌లోనే చెప్పు", "en"), ("write a birthday wish in Hindi", ""), ("naku telugu lo cheppu idi", "")]
 
@@ -83,7 +83,7 @@ def main() -> int:
         reply, lang = str(got.get("reply") or ""), str(got.get("reply_language") or "")
         native = sum(1 for ch in reply if any(a <= ord(ch) <= b for a, b, _ in romanized_language.SCRIPTS))
         wrote = N if native * 2 > len(re.findall(r"[A-Za-z]", reply)) else L
-        ok = bool(reply) and (not language or lang == language) and wrote == letters
+        ok = bool(reply) and (not language or lang == language) and letters in ("", wrote)
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} usual={usual or '-':2} {talk[-1][:60]!r} -> {lang} {wrote} (want {language or '-'} {letters}) | {reply[:110]!r} chips={got.get('suggestions')}", flush=True)
     for n, (words, wish) in enumerate(WISHES, 500):

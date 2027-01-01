@@ -62,7 +62,7 @@ def most(codes: list[str]) -> str:
 
 
 def learn(db: str, user: str, spoken: str, words: str, wish: Any = None) -> None:
-    """What the AI heard in this turn. One word or a number says nothing about a person."""
+    """What these words showed, as the AI heard it ('' = nothing). One word says nothing about a person either."""
     wish = AUTO if str(wish or "").strip().lower() == AUTO else code(wish)
     spoken = code(spoken) if len(re.findall(r"[^\W\d_]{2,}", str(words or ""))) >= 2 else ""
     if not user or not (spoken or wish):
@@ -140,26 +140,35 @@ def rule(capabilities: Any, letters: str = "") -> str:
     return (
         "LANGUAGE OF YOUR ANSWER -- you hear it, as a person hears which language somebody speaks; there is no setting for it. Read their latest "
         "message first the way a person in India would mean it. Telugu, Hindi, Tamil, Kannada or any other Indian language typed in ENGLISH LETTERS, "
-        "misspelt, cut short, or mixed with English product words is THAT language, never English: 'frize konali' is Telugu, 'AC lagwana hai' Hindi, "
-        "'fridge vaanganum' Tamil. A real sentence in English is English. When the latest message does not show it by itself (a product, brand or place "
-        f"name, also a misspelt one; one English word; a number; ok / yes), {keep_line}. When they change language you change with them in the same "
-        "answer, and say nothing about it. An earlier answer of yours in another language never decides.\n" + script +
+        "misspelt, cut short, or mixed with English product words is THAT language, never English, and every one of them is its own, not Telugu by habit: "
+        "'fan konali' / 'kavali' is Telugu, 'fan lagwana hai' Hindi, 'fan venum' Tamil, 'nanage fan beku' Kannada, 'oru fan venam' Malayalam, 'amar ekta fan "
+        "lagbe' Bengali, 'mala fan pahije' Marathi, 'mane fan joie che' Gujarati, 'mainu fan chahida' Punjabi. A real sentence in English is English. When the "
+        "latest message does not show it by itself (a product, brand or place name, also a misspelt one or one with a size; one English word; a number; ok / "
+        f"yes), {keep_line}. When they change language you change with them in the same answer, and say nothing about it. An earlier answer of yours in "
+        "another language never decides.\n" + script +
         "WORDS: the language people really speak at home -- an English word only when they use it themselves (phone, mixie, bill), never a label or idea "
         "translated from English; every word must be a real word. Brand names, product names, links and the exact words written on a button stay as they "
         "are. Never state a detail they did not give (family size, daily use) as if they had, and never end on an empty line like 'the decision is yours'.\n")
 
 
 def json_keys(capabilities: Any) -> str:
-    """For the one call that answers in JSON."""
+    """For the one call that answers in JSON, right before the person's words: a rule far above them was forgotten for "dep frezee"."""
     if not on(capabilities):
         return ""
-    return ("The VERY FIRST key of your JSON, before reply, is \"lang\": the code of the language you answer in (" + ", ".join(NAMES) + "). One more key, "
-            "\"lang_wish\", ONLY when they ask you to answer in one language from now on, whatever they write (its code), or to follow what they speak again "
-            f"(\"{AUTO}\"); asking for one text or one translation in a language is not that. Else leave lang_wish out.\n")
+    name = NAMES.get(_after(CAPABILITY, capabilities) or "", "")
+    wish = NAMES.get(wish_of(capabilities), "")
+    then = (f"\"lang\" is {wish}, whatever they show" if wish else
+            f"\"none\" -> \"lang\" is {name}, also when the thing they named is an English word" if name else
+            "\"none\" -> \"lang\" is the language of their earlier messages, else English")
+    return ("LANGUAGE NOW -- the VERY FIRST two keys of your JSON, before reply, in this order: \"shows\" = the language the words of the current message show "
+            "by themselves (a code of: " + ", ".join(NAMES) + "), or \"none\" when they are only a product / brand / model / place name (also misspelt, also with "
+            f"a size), a number, ok / yes; then \"lang\" = the language you answer in: {then}; otherwise the one they show. reply, next_question and every chip "
+            "are in \"lang\". One more key, \"lang_wish\", ONLY when they ask you to answer in one language from now on, whatever they write (its code), or to "
+            f"follow what they speak again (\"{AUTO}\"); asking for one text or one translation in a language is not that. Else leave lang_wish out.\n")
 
 
 def told(data: Any) -> dict[str, str]:
-    """``lang`` / ``lang_wish`` of the AI's JSON, cleaned."""
+    """``shows`` / ``lang`` / ``lang_wish`` of the AI's JSON, cleaned. ``shows`` = '' when the words showed none (or nobody said)."""
     data = data if isinstance(data, dict) else {}
     wish = str(data.get("lang_wish") or "").strip().lower()
-    return {k: v for k, v in (("lang", code(data.get("lang"))), ("lang_wish", AUTO if wish == AUTO else code(wish))) if v}
+    return {k: v for k, v in (("shows", code(data.get("shows"))), ("lang", code(data.get("lang"))), ("lang_wish", AUTO if wish == AUTO else code(wish))) if v}
