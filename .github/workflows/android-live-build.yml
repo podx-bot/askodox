@@ -332,6 +332,8 @@ jobs:
             --dart-define=FIREBASE_APP_ID="${FIREBASE_APP_ID}" \
             --dart-define=FIREBASE_SENDER_ID="${FIREBASE_SENDER_ID}" \
             --dart-define=FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID}"
+          # Owner 2027-01-01: nothing goes to Play while the policies and the app differ (rule legal-ready.md).
+          python3 tool/legal_ready.py --bundle build/app/outputs/bundle/release/app-release.aab
           mkdir -p dist
           cp build/app/outputs/bundle/release/app-release.aab "dist/askodox-play-${BUILD_NUMBER}.aab"
           sha256sum "dist/askodox-play-${BUILD_NUMBER}.aab" | tee -a dist/PLAY_BUNDLE.txt

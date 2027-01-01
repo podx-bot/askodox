@@ -48,7 +48,7 @@ SEATS = {p["key"]: p for p in PEOPLE}
 SEAT_OF = {p["role"]: p["key"] for p in PEOPLE}  # the page's own map is held against this (test_admin_meeting_page.py)
 
 # The four who make the app (owner 2026-12-31) write reports; at the table these speak for them.
-NO_CHAIR = {"quality": ("tester", "designer"), "ceo": ("pm", "developer")}
+NO_CHAIR = {"quality": ("law", "tester", "designer"), "ceo": ("pm", "developer")}
 
 LASTS_S = 2 * 3600
 MAX_LINES, MAX_SPOKEN, MAX_QUESTION = 2, 1500, 500  # lines a person; letters said aloud in one meeting; letters of a question

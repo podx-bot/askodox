@@ -86,6 +86,10 @@ ROLES: Tuple[Dict[str, Any], ...] = (
      "ask": "You keep the list of agreed work: what is still open, what is oldest, which to finish first. The text = the order of the work."},
     {"key": "tester", "name": "టెస్టర్", "does": "ప్రతి రాత్రి పరీక్షలు, పాడైన పేజీలు", "kinds": ("fix",),
      "ask": "You check the app every night: which check did not pass, which page looks broken. The text = the fault written as a clear task."},
+    # Owner 2027-01-01: "even when I forget, the agent must not" (tool/legal_ready.py, rule legal-ready.md).
+    {"key": "law", "name": "చట్టం, ప్లే స్టోర్", "does": "పాలసీలు, అనుమతులు, ప్లే స్టోర్ రూల్స్ యాప్‌తో సరిపోతున్నాయా", "kinds": ("fix",),
+     "ask": "You watch that what the policy pages say is still what the app does, before any file goes to Google Play. Never give legal advice and never"
+            " say that the law is satisfied: only what the check found. The text = the difference to put right, written as a clear task."},
     {"key": "ceo", "name": "CEO", "does": "ఈ రోజు మూడు పనులు, ఒక నిర్ణయం", "kinds": ("fix", "call_shop", "price", "offer", "build"),
      "ask": "You read the reports of the others. Say the three things that matter most today, the most important first, and at most ONE decision."},
 )

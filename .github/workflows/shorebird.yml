@@ -77,6 +77,8 @@ jobs:
       checks: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Policies, permissions and Play's rules are true to the app
+        run: python3 tool/legal_ready.py --md legal.md || { cat legal.md >> "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: The tests of this commit are green (waits while they run)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -256,6 +258,10 @@ jobs:
             --dart-define=FIREBASE_APP_ID="$FIREBASE_APP_ID" \
             --dart-define=FIREBASE_SENDER_ID="$FIREBASE_SENDER_ID" \
             --dart-define=FIREBASE_PROJECT_ID="$FIREBASE_PROJECT_ID"
+
+      - name: Only permissions we told people about are inside the file for Play
+        if: inputs.mode == 'release'
+        run: python3 tool/legal_ready.py --bundle build/app/outputs/bundle/release/app-release.aab
 
       - name: Put the bundle on its release page
         if: inputs.mode == 'release'

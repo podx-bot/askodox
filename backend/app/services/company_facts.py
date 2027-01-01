@@ -561,6 +561,7 @@ TEAM: Dict[str, tuple] = {
     "designer": (("పేజీల రూపం", "pages_look"), ("ఐటమ్ ఫోటోలు", "items_without_photo")),
     "developer": (("చేయాల్సిన పనులు", "work"),),
     "tester": (("పరీక్షలు", "tests"), ("పేజీల పరీక్ష", "pages_broken")),
+    "law": (("చట్టం, ప్లే స్టోర్ పరీక్ష", "law_check"),),
 }
 
 

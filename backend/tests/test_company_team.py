@@ -124,3 +124,17 @@ def test_items_without_a_photo(box):
                          (f"p{i}", sid, f"n{i}", sku, AT, AT))
         conn.execute("INSERT INTO pos_product_photos(product_id, business_id, image, mime, updated_at) VALUES('p0', ?, x'00', 'image/jpeg', ?)", (sid, AT))
     assert "ఐటమ్స్ 2, ఫోటో లేనివి 1, షాపులు 1" in words(container, "designer")[0]
+
+
+def test_the_law_agent_says_when_the_policies_and_the_app_differ(box):
+    """Owner 2027-01-01: "even when I forget, the agent must not" (tool/legal_ready.py runs on GitHub, this one tells him)."""
+    container, _ = box
+    db = container.settings.database_path
+    assert not words(container, "law")[1].facts, "no look yet = nothing is claimed"
+    app_checks.fetch(db, GitHub())
+    said, sheet = words(container, "law")
+    assert "తేడా లేదు" in said and not sheet.abouts
+    app_checks.fetch(db, GitHub(bad=(app_checks.LAW,)))
+    said, sheet = words(container, "law")
+    assert "తేడా ఉంది" in said and "law:check" in sheet.abouts
+    assert "చట్టం" not in words(container, "tester")[0]

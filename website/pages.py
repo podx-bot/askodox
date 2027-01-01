@@ -971,9 +971,9 @@ def privacy(cfg: dict) -> Page:
 <li><strong>Listings, requests and orders.</strong> What you list, the requests you send or receive, and their status.</li>
 <li><strong>Device and notifications.</strong> Basic device information and, if you allow notifications, a notification token.</li>
 <li><strong>Voice.</strong> When you use the mic, your recording is sent to a speech-to-text provider to turn it into text. Replies are read aloud using a text-to-speech provider, which receives the words to be spoken.</li>
-<li><strong>Camera, photos and pictures you make.</strong> The camera is used only when you take a photo or scan a code. Photos you share, and the words you use to create or edit a picture, are sent to an AI provider to read the photo or make that picture.</li>
-<li><strong>Steps (Live Work).</strong> If you use Live Work and allow physical-activity access, the app reads your phone's step counter. Step readings are kept on your phone; if you join a team or share a result, the name you chose and that result are shown to the people you share with.</li>
-<li><strong>Bluetooth.</strong> Used only to play sound through a speaker or device you connect.</li>
+<li><strong>Camera, photos and pictures you make.</strong> The camera works only on a page where you turn it on: to take a photo, scan a code or a paper, use a live camera page, or mark attendance. Photos you share, small pictures from a live camera page you said yes to, and the words you use to create or edit a picture, are sent to an AI provider to read them or make that picture.</li>
+<li><strong>Bluetooth.</strong> Used only to find and connect a device you choose, such as a bill printer, a speaker or a measuring device. The scan starts when you ask for it and is never used to find where you are.</li>
+<li><strong>Health places.</strong> If you take a token at a clinic or hospital that uses ASKODOX, the name, phone number and problem you give, and the prescription written there, are kept for you and that place, to run its queue and your reminders. ASKODOX does not diagnose.</li>
 <li><strong>Personalisation.</strong> Your earlier requests and profile are used to make answers fit you better. This is on by default. You can turn it off or clear it in the app's memory settings at any time.</li>
 <li><strong>AI Credits purchases.</strong> What you bought, when, and the credits used. Payments are handled by our payment processor; we never see or store your card number or UPI PIN.</li>
 </ul>
@@ -982,7 +982,8 @@ def privacy(cfg: dict) -> Page:
 <li><strong>Business details.</strong> What you enter about your business: name, category, description, address and map pin, opening hours, links, offers and delivery. These are shown to people using ASKODOX and on your shop page. A GST or Udyam number, if you add one, is used only for ASKODOX's checks and is never shown to others.</li>
 <li><strong>Your ways to be paid.</strong> UPI IDs and QR codes you add, and bank details if you add them (stored encrypted), so customers can pay you directly. ASKODOX never holds your money.</li>
 <li><strong>Shop records.</strong> Items and prices, bills, orders, dues (money customers owe you), advances, sales reports, and the customer names and phone numbers you enter for them. These are stored in your shop's account so you and the staff you allow can see them. You are responsible for having your customers' agreement to keep their details and to send them bills or reminders.</li>
-<li><strong>Staff.</strong> The names, phone numbers and roles of staff you add, and attendance, salary and task records you keep for them. Tell your staff before you add them.</li>
+<li><strong>Staff.</strong> The names, phone numbers and roles of staff you add, and attendance, salary and task records you keep for them. If the shop uses the attendance face check, the phone itself checks that a live person is there; it does not recognise who it is. One photo is kept for the shop's owner for 90 days. Tell your staff before you add them.</li>
+<li><strong>Shop cameras (optional).</strong> Only if the shop's owner or manager turns them on. Pictures go to an AI provider only to count or check what the owner asked, with faces blurred on the phone first, and our server does not keep them, except for a few small blurred pictures during a camera trial the owner agreed to (deleted 30 days after the trial, or at once on no). ASKODOX never identifies a person by face. The shop must tell its staff and customers about its cameras.</li>
 <li><strong>Follows and posts.</strong> The shops you follow are private to you; a shop sees only how many people follow it, never who. Pictures a shop posts are shown to its followers.</li>
 <li><strong>If you are a shop's customer.</strong> A shop using ASKODOX may record your name, phone number, bills, dues or an advance. Ask that shop first to see or correct them; you can also write to us.</li>
 </ul>
@@ -1015,18 +1016,18 @@ def privacy(cfg: dict) -> Page:
 <h2>Who we share it with</h2>
 <ul>
 <li><strong>Other users</strong>, only as described above: a request and your general area before acceptance, and contact details after acceptance; an order you place with a shop goes to that shop.</li>
-<li><strong>Service providers</strong> that run parts of ASKODOX for us. Today these include cloud hosting (Railway), AI models (Anthropic, OpenAI, Google), speech (ElevenLabs, Sarvam), web search (Serper, Brave), maps, places, sign-in codes and notifications (Google and Firebase), the street map on delivery and ride links (OpenFreeMap; it receives your internet address and the part of the map you look at, not your name or order), messages you or a shop choose to send on WhatsApp (Meta) and payments (Razorpay). They process information only to provide their service to us.</li>
+<li><strong>Service providers</strong> that run parts of ASKODOX for us. Today these include cloud hosting (Railway), AI models (Anthropic, OpenAI, Google), speech (ElevenLabs, Sarvam), web search (Serper, Brave), maps, places, sign-in codes and notifications (Google and Firebase), street maps (OpenFreeMap and OpenStreetMap; they receive your internet address and the part of the map you look at, not your name or order), app updates (Shorebird; it receives the app's version and your internet address), barcode details (Open Food Facts; it receives only the barcode), messages you or a shop choose to send on WhatsApp (Meta) and payments (Razorpay). They process information only to provide their service to us.</li>
 <li><strong>Stores you choose to visit.</strong> If you tap a link to an online store, that store's own privacy policy applies there. We don't send the store who you are. We count the tap for ourselves: the site's name, the kind of item, your search (never one with numbers, ids or health or money-trouble words), a coded app id (never your name or number) and your town, kept 90 days; after that only day totals. Stores we talk to may see totals such as how many taps a site got, never who tapped.</li>
 <li><strong>Authorities</strong>, when the law requires it.</li>
 </ul>
 <p>Some of these providers process information outside India. We use providers that protect information appropriately.</p>
 <h2>Why we may use it</h2>
-<p>We use your information on the basis of your consent, which you give when you sign in and when you switch on optional features (location, notifications, payment alerts, steps, the screen guide), and for the legitimate uses the law allows, such as keeping ASKODOX safe and meeting legal duties. You can withdraw consent at any time; features that depend on it will then stop.</p>
+<p>We use your information on the basis of your consent, which you give when you sign in and when you switch on optional features (location, camera, notifications, payment alerts, the screen guide), and for the legitimate uses the law allows, such as keeping ASKODOX safe and meeting legal duties. You can withdraw consent at any time; features that depend on it will then stop.</p>
 <h2 id="your-rights">Your choices and rights</h2>
 <ul>
 <li><strong>Access and download</strong> your data from the Your privacy screen in the app, or by email.</li>
 <li><strong>Delete</strong> your account and data from the app, or by email. Records of orders you made with another person may remain on their side.</li>
-<li><strong>Location, notifications, microphone, camera and physical activity</strong> can be turned off at any time in your phone's settings.</li>
+<li><strong>Location, notifications, microphone, camera and Bluetooth</strong> can be turned off at any time in your phone's settings.</li>
 <li><strong>Personalisation</strong> can be turned off or cleared in the app's memory settings.</li>
 <li><strong>Correct</strong> your details in the app, or ask us by email.</li>
 <li><strong>Nominate</strong> someone to exercise these rights for you if you die or cannot act, by emailing us.</li>
@@ -1107,8 +1108,6 @@ def terms(cfg: dict) -> Page:
 </ul>
 <h2>Shop pages and orders</h2>
 <p>A shop can have a free page on askodox.com that shows its menu or items and lets customers order, call or pay the shop. The shop decides the items, prices and whether to accept an order. An order is an agreement between the customer and the shop. ASKODOX only passes it on.</p>
-<h2>Live Work</h2>
-<p>Live Work turns your walking into progress in a game. Points, results and any coupon have no cash value and can't be exchanged for money unless an offer clearly says so. Watch the road and your surroundings while you walk; you use it at your own risk. Don't use it if you've been advised not to exercise.</p>
 <h2>Pictures you create</h2>
 <p>Don't use ASKODOX to create or edit pictures that are illegal, sexual, hateful, violent, deceptive, or that use another person's likeness or work without permission. We may refuse a request or remove content that breaks these rules.</p>
 <h2>Third-party links and reference items</h2>
@@ -1132,7 +1131,12 @@ def cookies(cfg: dict) -> Page:
     inner = f"""
 <p class="lead">This website does not use advertising cookies, tracking pixels or third-party analytics.</p>
 <h2>What we store on your device</h2>
-<p>askodox.com doesn't set cookies today. Fonts and code are served from our own domain. If we later store a preference on your device, such as your chosen language, it will be used only for that purpose.</p>
+<p>The information pages of askodox.com store nothing on your device. Fonts and code are served from our own domain. Three parts store only what they need to work:</p>
+<ul>
+<li><strong>Web chat (askodox.com/chat):</strong> the place and language you choose stay in your browser until you clear them; the talk stays only until you close the tab.</li>
+<li><strong>A print shop's own computer page (askodox.com/print):</strong> one sign-in cookie that keeps the shop's computer connected.</li>
+<li><strong>Connecting a Facebook or Instagram page:</strong> one security cookie, for 10 minutes.</li>
+</ul>
 <h2>Server logs</h2>
 <p>Our hosting provider keeps standard server logs for security and reliability. These aren't cookies. See the <a href="/privacy/">Privacy policy</a>.</p>
 <h2>If this changes</h2>

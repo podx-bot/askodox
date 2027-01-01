@@ -1,0 +1,385 @@
+{
+ "_read_me": "What ASKODOX uses, and where its policy says so. Read by tool/legal_ready.py (rule .claude/rules/legal-ready.md). A new permission, package, outside service, cookie or picture folder = its row here AND its words in website/pages.py in the same change.",
+ "laws_read_on": "2027-01-01",
+ "laws_every_days": 45,
+ "laws": [
+  {
+   "name": "Digital Personal Data Protection Act 2023 and Rules 2025",
+   "words": [
+    "Data Protection Board of India",
+    "Nominate"
+   ]
+  },
+  {
+   "name": "IT (Intermediary Guidelines) Rules 2021",
+   "words": [
+    "Grievance Officer",
+    "within 24 hours",
+    "15 days"
+   ]
+  },
+  {
+   "name": "Consumer Protection (E-Commerce) Rules 2020",
+   "words": [
+    "Refunds",
+    "legal_name",
+    "legal_address"
+   ]
+  },
+  {
+   "name": "Google Play policies: Data safety, permissions, account deletion, payments",
+   "words": [
+    "Deleting your account"
+   ]
+  }
+ ],
+ "permissions": {
+  "INTERNET": {
+   "why": "the app talks to our server"
+  },
+  "ACCESS_NETWORK_STATE": {
+   "why": "to know when there is no net"
+  },
+  "WAKE_LOCK": {
+   "why": "to finish speaking a payment"
+  },
+  "MODIFY_AUDIO_SETTINGS": {
+   "why": "louder and clearer voice"
+  },
+  "FOREGROUND_SERVICE": {
+   "why": "payment voice while the screen is off"
+  },
+  "RECORD_AUDIO": {
+   "why": "talking to ASKODOX",
+   "policy": "When you use the mic",
+   "play": "Data safety: audio"
+  },
+  "CAMERA": {
+   "why": "photos, scanning, live pages",
+   "policy": "The camera works only on a page where you turn it on",
+   "play": "Data safety: photos"
+  },
+  "ACCESS_FINE_LOCATION": {
+   "why": "shops near you, attendance",
+   "policy": "Your device location only when you allow it",
+   "play": "Data safety: precise location"
+  },
+  "ACCESS_COARSE_LOCATION": {
+   "why": "shops near you",
+   "policy": "Your device location only when you allow it",
+   "play": "Data safety: approximate location"
+  },
+  "POST_NOTIFICATIONS": {
+   "why": "orders, reminders",
+   "policy": "if you allow notifications"
+  },
+  "BLUETOOTH": {
+   "why": "printer, speaker",
+   "policy": "Used only to find and connect a device you choose"
+  },
+  "BLUETOOTH_ADMIN": {
+   "why": "printer, speaker",
+   "policy": "Used only to find and connect a device you choose"
+  },
+  "BLUETOOTH_CONNECT": {
+   "why": "printer, speaker",
+   "policy": "Used only to find and connect a device you choose"
+  },
+  "BLUETOOTH_SCAN": {
+   "why": "printer, speaker",
+   "policy": "never used to find where you are"
+  },
+  "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS": {
+   "why": "the payment voice must not be put to sleep",
+   "play": "Permissions declaration if Play asks"
+  },
+  "BIND_NOTIFICATION_LISTENER_SERVICE": {
+   "why": "payment voice",
+   "policy": "only from the apps you switch on",
+   "play": "Data safety: other financial information; the review needs a clear in-app consent"
+  },
+  "BIND_ACCESSIBILITY_SERVICE": {
+   "why": "screen guide, not in Play builds today",
+   "policy": "Screen guide (optional)",
+   "play": "Accessibility declaration + video BEFORE a build that holds it",
+   "not_in_play": true
+  },
+  "REQUEST_INSTALL_PACKAGES": {
+   "why": "own updater of the APK outside Play",
+   "not_in_play": true
+  },
+  "SYSTEM_ALERT_WINDOW": {
+   "why": "floating bubble, taken out",
+   "not_in_play": true
+  },
+  "FOREGROUND_SERVICE_SPECIAL_USE": {
+   "why": "floating bubble, taken out",
+   "not_in_play": true
+  },
+  "FOREGROUND_SERVICE_CAMERA": {
+   "why": "camera eyes with the screen off",
+   "play": "Foreground service declaration + video",
+   "not_in_play": true
+  },
+  "BIND_JOB_SERVICE": {
+   "why": "Android's own, added by a package"
+  },
+  "DUMP": {
+   "why": "Android's own, guards a package's receiver"
+  },
+  "RECEIVE": {
+   "why": "Google push messages"
+  },
+  "SEND": {
+   "why": "Google's own, guards the push receiver"
+  },
+  "READ_GSERVICES": {
+   "why": "Google map"
+  },
+  "REVOCATION_NOTIFICATION": {
+   "why": "Google sign-in package's own"
+  },
+  "BIND_GET_INSTALL_REFERRER_SERVICE": {
+   "why": "how the app was installed",
+   "policy": "which way it was installed"
+  },
+  "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION": {
+   "why": "Android's own"
+  }
+ },
+ "services": {
+  "api.anthropic.com": "Anthropic",
+  "api.openai.com": "OpenAI",
+  "generativelanguage.googleapis.com": "Google",
+  "api.elevenlabs.io": "ElevenLabs",
+  "api.sarvam.ai": "Sarvam",
+  "google.serper.dev": "Serper",
+  "api.search.brave.com": "Brave",
+  "maps.googleapis.com": "maps",
+  "places.googleapis.com": "places",
+  "routes.googleapis.com": "maps",
+  "fcm.googleapis.com": "notifications (Google and Firebase)",
+  "securetoken.google.com": "sign-in codes",
+  "oauth2.googleapis.com": "Google",
+  "www.googleapis.com": "YouTube API Services",
+  "playintegrity.googleapis.com": "Google",
+  "storage.googleapis.com": "Google",
+  "graph.facebook.com": "Meta",
+  "api.razorpay.com": "Razorpay",
+  "checkout.razorpay.com": "Razorpay",
+  "tiles.openfreemap.org": "OpenFreeMap",
+  "tile.openstreetmap.org": "OpenStreetMap",
+  "world.openfoodfacts.org": "Open Food Facts",
+  "podx-ai-connect-production-3279.up.railway.app": "Railway",
+  "i.ytimg.com": "YouTube",
+  "www.youtube-nocookie.com": "YouTube"
+ },
+ "not_used_now": {
+  "_read_me": "In the code but nothing of a user goes there today. Turning one on = its name in the policy first, then the row moves to services.",
+  "api.cashfree.com": "payments by Cashfree: no keys",
+  "sandbox.cashfree.com": "test only",
+  "api.twilio.com": "SMS sender: sign-in is Firebase",
+  "control.msg91.com": "SMS sender: sign-in is Firebase",
+  "rtc.live.cloudflare.com": "calls inside the app were removed 2026-12-09",
+  "affiliate-api.flipkart.net": "item data only, no user",
+  "webservices.amazon.in": "item data only, no user",
+  "preprod.gateway.ondc.org": "ONDC off",
+  "preprod.registry.ondc.org": "ONDC off",
+  "prod.gateway.ondc.org": "ONDC off",
+  "prod.registry.ondc.org": "ONDC off",
+  "api.github.com": "our own build results; the APK outside Play asks it for updates",
+  "raw.githubusercontent.com": "3D figure, optional file",
+  "cdn.jsdelivr.net": "body view page: only the program is fetched, the camera picture stays on the phone"
+ },
+ "only_links": [
+  "*.gov.in",
+  "*.nic.in",
+  "*.org.in",
+  "*.example.in",
+  "*.example",
+  "portal.bsnl.in",
+  "askodox.com",
+  "*.askodox.com",
+  "askodox.app",
+  "myshop.in",
+  "192.168.1.64",
+  "wa.me",
+  "github.com",
+  "accounts.google.com",
+  "aistudio.google.com",
+  "ai.google.dev",
+  "console.cloud.google.com",
+  "console.firebase.google.com",
+  "firebase.google.com",
+  "developers.google.com",
+  "mail.google.com",
+  "maps.google.com",
+  "www.google.com",
+  "play.google.com",
+  "studio.youtube.com",
+  "www.youtube.com",
+  "youtube.com",
+  "affiliate-program.amazon.in",
+  "affiliate.flipkart.com",
+  "amzn.to",
+  "www.amazon.in",
+  "www.flipkart.com",
+  "www.meesho.com",
+  "www.admitad.com",
+  "www.cuelinks.com",
+  "api-dashboard.search.brave.com",
+  "app.mailgun.com",
+  "business.facebook.com",
+  "developers.facebook.com",
+  "facebook.com",
+  "www.facebook.com",
+  "instagram.com",
+  "www.instagram.com",
+  "cggst.com",
+  "claude.ai",
+  "platform.claude.com",
+  "console.shorebird.dev",
+  "dash.cloudflare.com",
+  "dashboard.razorpay.com",
+  "razorpay.com",
+  "dashboard.sarvam.ai",
+  "docs.sarvam.ai",
+  "developer.android.com",
+  "developer.apple.com",
+  "developers.openai.com",
+  "platform.openai.com",
+  "docs.msg91.com",
+  "msg91.com",
+  "elevenlabs.io",
+  "serper.dev",
+  "railway.com",
+  "merchant.cashfree.com",
+  "www.cashfree.com",
+  "www.canva.com",
+  "m.uber.com",
+  "www.airtel.in",
+  "www.d2h.com",
+  "www.dishtv.in",
+  "www.jio.com",
+  "www.myvi.in",
+  "www.sundirect.in",
+  "www.tataplay.com",
+  "www.india-briefing.com",
+  "www.bluetooth.com",
+  "docs.oasis-open.org",
+  "schemas.xmlsoap.org",
+  "www.onvif.org",
+  "www.w3.org",
+  "www.sitemaps.org",
+  "schema.org",
+  "vrm.dev"
+ ],
+ "packages": {
+  "nothing_leaves": [
+   "flutter",
+   "flutter_localizations",
+   "cupertino_icons",
+   "flutter_riverpod",
+   "go_router",
+   "http",
+   "crypto",
+   "cryptography",
+   "shared_preferences",
+   "package_info_plus",
+   "path_provider",
+   "image",
+   "pdf",
+   "qr_flutter",
+   "url_launcher",
+   "intl",
+   "latlong2",
+   "video_player",
+   "sensors_plus",
+   "zxing_lib",
+   "webview_flutter",
+   "webview_flutter_android"
+  ],
+  "policy": {
+   "firebase_core": "Firebase",
+   "firebase_messaging": "notification token",
+   "firebase_auth": "one-time code sent by SMS",
+   "firebase_in_app_messaging": "Firebase",
+   "firebase_app_installations": "Firebase",
+   "shorebird_code_push": "Shorebird",
+   "image_picker": "The camera works only",
+   "camera": "The camera works only",
+   "camera_android": "The camera works only",
+   "google_mlkit_face_detection": "it does not recognise who it is",
+   "google_mlkit_document_scanner": "scan a code or a paper",
+   "google_mlkit_text_recognition": "The camera works only",
+   "file_picker": "files you choose to share",
+   "geolocator": "Your device location only when you allow it",
+   "flutter_map": "OpenStreetMap",
+   "flutter_blue_plus": "find and connect a device you choose",
+   "google_maps_flutter": "maps, places"
+  }
+ },
+ "cookies": {
+  "pos_print.py": "askodox.com/print",
+  "meta_oauth.py": "one security cookie"
+ },
+ "browser_storage": {
+  "web_chat.py": "askodox.com/chat",
+  "staff_workspace_page.py": "staff only",
+  "admin_console.py": "staff only",
+  "admin_web.py": "staff only"
+ },
+ "doors": [
+  {
+   "name": "ASKODOX's own paid plans",
+   "file": "backend/app/services/shop_plans.py",
+   "today": "^SHOWN = False",
+   "when_changed": "pricing, terms and refunds say there is no subscription; Play wants its own billing for what is sold inside the app"
+  },
+  {
+   "name": "Bank mails read for the payment voice",
+   "file": "lib/features/pos/data/pos_payment_alerts.dart",
+   "today": "^bool askodoxBankMailOn = false;",
+   "when_changed": "the policy says nothing about bank mails today"
+  },
+  {
+   "name": "Camera watching with the screen off",
+   "file": "tool/play_manifest_strip.py",
+   "today": "android\\.permission\\.FOREGROUND_SERVICE_CAMERA\"",
+   "when_changed": "Play wants the foreground service declaration and a video"
+  },
+  {
+   "name": "Loans, cards, insurance shown to customers",
+   "file": "backend/app/services/affiliate_catalog.py",
+   "today": "ASKODOX_FINANCE_OFFERS\"\\) or \"\"\\)",
+   "when_changed": "Play Console says 'no financial features'"
+  },
+  {
+   "name": "Screen guide (accessibility) in a Play build",
+   "file": ".github/workflows/shorebird.yml",
+   "today": "include_screen_guide:\\n\\s+description:[^\\n]+\\n\\s+required: false\\n\\s+default: false",
+   "when_changed": "Play wants the accessibility declaration and a video first"
+  }
+ ],
+ "pictures": {
+  "assets/brand": "ASKODOX's own logo",
+  "assets/companion/human2d": "made with an image AI for ASKODOX (docs/COMPANION_AVATARS.md)",
+  "assets/mascots": "?",
+  "web": "ASKODOX's own logo",
+  "web/icons": "ASKODOX's own logo",
+  "website/static/img": "ASKODOX's own logo, drawn by website/tools/render_images.py",
+  "website/static/fonts": "SIL Open Font License (OFL files beside them)",
+  "assets/fonts/brand": "SIL Open Font License (LICENSE-Inter.txt)",
+  "assets/fonts/noto": "SIL Open Font License (OFL.txt)",
+  "backend/app/assets/fonts": "SIL Open Font License (OFL.txt, OFL-Baloo.txt)",
+  "backend/app/assets": "ASKODOX's own",
+  "backend/app/assets/app_files": "ASKODOX's own animals, the owner's own dog, own songs; letters OFL.txt; camera models camera-ai-models-NOTICE.txt",
+  "backend/app/assets/poster_art": "Noto emoji, Apache-2.0, and own drawings (LICENSE.txt)",
+  "backend/app/assets/presenters": "AI models made for the owner, not real people",
+  "backend/app/assets/meeting_faces": "cut from assets/presenters"
+ },
+ "said_in_policies": {
+  "date": "1 January 2027",
+  "mark": "4be1d43584e8e341"
+ }
+}

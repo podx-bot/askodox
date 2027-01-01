@@ -1,0 +1,58 @@
+name: Law and Play Store check
+
+# Owner 2027-01-01: "keep all of this ready whenever a build goes to Play; even when I forget, the agent must not; when we
+# change something, this must change at once". tool/legal_ready.py holds what the app does against what the policies say:
+#   - on every pull request and every push to main (the change itself must bring its policy words),
+#   - every night (one issue while something is wrong, closed by itself after),
+#   - and inside the two workflows that make a file for Play (shorebird.yml, android-live-build.yml).
+# Needs no key. Rule: .claude/rules/legal-ready.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '50 21 * * *' # 03:20 in India, before the company's agents write their reports
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: legal-ready-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legal-ready:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: The check tested on itself
+        run: python -m unittest discover -s tool/legal_tests -v
+      - name: Look at all twenty
+        id: look
+        run: |
+          code=0; python tool/legal_ready.py --nightly --md legal.md || code=$?
+          test -s legal.md
+          cat legal.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: One issue while the app and the policies differ
+        if: github.event_name != 'pull_request' && steps.look.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tool/tell_owner.py open --topic legal-ready --title 'The policies and the app differ: no file for Play until this is put right' \
+            --text 'Put these right (rule .claude/rules/legal-ready.md). This closes by itself after the next look.' --text-file legal.md
+      - name: Nothing left to put right
+        if: github.event_name != 'pull_request' && steps.look.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tool/tell_owner.py close --topic legal-ready --text 'The policies and the app say the same again.'
+      - name: The verdict
+        env:
+          CODE: ${{ steps.look.outputs.code }}
+        run: test "$CODE" = '0'
