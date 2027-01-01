@@ -55,6 +55,11 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("", ["best phone under 15000"], "en", L),
     ("te", ["biryani"], "te", ""),
     ("te", ["how much is a new tyre"], "en", L),
+    ("", ["akka pelli ki chira"], "te", L),
+    ("", ["plumber ni pampandi"], "te", L),
+    ("", ["dudh kitne ka hai"], "hi", L),
+    ("", ["naalaikku car venum"], "ta", L),
+    ("te", ["presher cuker 5 ltr"], "te", L),
 ]
 WISHES = [("from now on answer me in Hindi only", "hi"), ("ఇకనుంచి ఇంగ్లీష్‌లోనే చెప్పు", "en"), ("write a birthday wish in Hindi", ""), ("naku telugu lo cheppu idi", "")]
 

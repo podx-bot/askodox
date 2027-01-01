@@ -147,20 +147,31 @@ def keep(db: str, user: str, history: Iterable[Mapping[str, Any]], phone: str, e
 
 
 # ------------------------------------------------------------------------------------------------------- who listens
-_LISTEN = """In which language is this person in India speaking? People type Telugu, Hindi, Tamil and the others in English letters, misspelt and cut short, mixed
-with English product words. Judge the words around the product name; one verb or its ending is enough:
-Telugu -ali, -andi, -undi, -unna (fan konali, pettali) | Hindi -na hai, -na h, chahiye (fan lagana hai) | Tamil -num, -anum, vendum (fan venum, podanum) | Kannada -beku,
--beku always, ide (fan beku, hakbeku) | Malayalam -anam, venam (fan venam, idanam) | Bengali -bo, lagbe, korbo (fan lagbe) | Marathi pahije, -aycha, aahe (fan pahije) |
-Gujarati joie, -vu che (fan joie che) | Punjabi chahida, -na e (fan chahida). Every language is its own: never Telugu by habit.
+_LISTEN = """In which language is this person in India speaking, and what do they want? People type Telugu, Hindi, Tamil and the others in English letters, misspelt
+and cut short, mixed with English product words. Judge the words AROUND the product name; one small word or ending is enough. Every language is its own: never Telugu or
+English by habit.
+
+shows = the language the message itself shows: {codes}. en only when its own small words are English ("how much", "show me", "I need", "for my"). none when there is
+nothing but a product, brand, model or place name (also misspelt, also with a size), a number, ok or yes: anybody could have typed that.
+before = the language of what they wrote before, "" when there is nothing.
+means = what they want, in plain English, at most 12 words, spelling put right. Only the thing THEY named; a bare name stays a bare name.
+wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "". Asking for
+one text, one translation or one answer in a language is no wish.
+
+"kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
+"maa nanna ki watch" -> {{"shows": "te", "before": "", "means": "a watch for their father", "wish": ""}}
+"motor kharab ho gaya" -> {{"shows": "hi", "before": "", "means": "their motor is broken", "wish": ""}}
+"celing lite 12w" -> {{"shows": "none", "before": "", "means": "ceiling light 12 W", "wish": ""}}
+"veedu rent ku venum" -> {{"shows": "ta", "before": "", "means": "wants a house on rent", "wish": ""}}
+"mane badige beku" -> {{"shows": "kn", "before": "", "means": "wants a house on rent", "wish": ""}}
+"oru veedu venam" -> {{"shows": "ml", "before": "", "means": "wants a house", "wish": ""}}
+"ekta bari bhara nebo" -> {{"shows": "bn", "before": "", "means": "wants to rent a house", "wish": ""}}
+"mala ghar pahije" -> {{"shows": "mr", "before": "", "means": "wants a house", "wish": ""}}
+"how much petrol for 50 km" -> {{"shows": "en", "before": "", "means": "how much petrol 50 km needs", "wish": ""}}
+
 {before}THE MESSAGE: {words}
 
-Your whole reply is this one JSON, no other word before or after it: {{"shows": "", "before": "", "means": "", "wish": ""}}
-shows = the language the message itself shows: {codes}; en only for words that really are English speech ("show me a fan", "how much"); none when it is just a
-product, brand, model or place name (also misspelt, also with a size: "celing fen", "Bajaj 1200mm"), a number, ok or yes: anybody could have typed that.
-before = the language of what they wrote before; "" when there is nothing.
-means = what they want, in plain English, at most 12 words, with the spelling put right ("wants to buy a ceiling fan", "ceiling fan").
-wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "".
-Asking for one text, one translation or one answer in a language is no wish."""
+Your whole reply is that one JSON for THE MESSAGE, no other word before or after it."""
 
 
 def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "") -> str:
@@ -192,11 +203,14 @@ class Hearing:
         from app.services.ai_usage_meter import carry
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
+        english = [w for w in words_of(words) if w in romanized_language.ENGLISH]
         prompt = _prompt(words, history, usual)
 
         def listen() -> None:
             try:
-                self.heard = _told(ask(prompt))
+                heard = _told(ask(prompt))
+                # "dep frezee" is no English speech: none of its words is one that English people build sentences with.
+                self.heard = {**heard, "shows": ""} if heard["shows"] == "en" and not english else heard
             except Exception:  # noqa: BLE001
                 self.heard = {}
 

@@ -87,6 +87,8 @@ def test_who_listens_and_what_comes_of_it():
     for words in ("ok", "yes thank you", "7", "", "నాకు ఫ్రిజ్ కావాలి"):
         assert al.listener(quiet, words, []) is None, words
     assert al.listener(type("No", (), {})(), "frize konali", []) is None
+    assert al.listener(_Service('{"shows": "en"}'), "dep frezee", []).language() == "", "no English word builds a sentence there"
+    assert al.listener(_Service('{"shows": "en"}'), "need deep freezer", []).language() == "en"
     explains = _Service('The message "mujhe purana phone bechna h" is Hindi written in Roman script, not Urdu')
     assert al.listener(explains, "mujhe purana phone bechna h", []).language() == "hi"
     assert al.listener(_Service('{"shows": "mr", "wish": ""}'), "मला फ्रिज हवा आहे", [], known="te").language() == "mr", "one script, two languages: somebody listens"
