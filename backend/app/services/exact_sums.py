@@ -209,6 +209,20 @@ def chosen(data: Any, capabilities: Any, facts: str = "") -> bool:
         not data.get("chat_card") and not data.get("make") and re.match(r"(?:calc|calculate|compute|sum|add_up|multiply)(?:_|$)", str(data.get("action") or "").strip().lower()))
 
 
+def _in_letters(reply: str, language: str, script: Any, ask: Callable[..., dict[str, Any]]) -> str:
+    """The same words in the letters this person reads; as they are when that does not come out with the same figures."""
+    try:
+        data = ask(system=f"You write a line again in {language} The same meaning and every figure exactly as it stands. Only the line, nothing beside it.",
+                   tools=[TOOL, LEAVE], messages=[{"role": "user", "content": reply}], force="")
+    except Exception:  # noqa: BLE001 - the sum is right, only the letters are not
+        return reply
+    again = " ".join(str(b.get("text") or "") for b in (data.get("content") or []) if isinstance(b, dict) and b.get("type") == "text").strip()
+    again = re.sub(r"[*_#`]+", "", again)
+    good = bool(script.search(again)) and numbers(again) == numbers(reply)
+    print(f"ASKODOX SUMS letters: ok={good}", flush=True)
+    return again if good else reply
+
+
 def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, script: Any = None, facts: str = "", before: Optional[list[dict[str, Any]]] = None) -> Optional[str]:
     """One sum in the chat -> the words to say (``script`` = a pattern of the letters they must be in); None = not a sum, or no usable answer (the chat answers as before)."""
     talk = [{"role": "assistant" if t.get("role") == "assistant" else "user", "content": cut(t.get("text"), 1200)}
@@ -243,8 +257,13 @@ def turn(words: str, *, ask: Callable[..., dict[str, Any]], language: str, scrip
                 note = "\n\nBEFORE YOU ANSWER THIS TIME: `calculate` if they want a sum, else `leave`."
                 continue
             if alien and not odd:
+                if done or sure:
+                    # Words typed in English letters were answered in them four times over, so a right sum was thrown away and the chat
+                    # answered without one (real model 2027-01-01): only the letters are asked for now, and the right sum is never lost.
+                    return _in_letters(reply, language, script, ask)
                 print("ASKODOX SUMS sent back: another language", flush=True)
-                note = f"\n\nBEFORE YOU ANSWER THIS TIME: that was another language. Say the same again in {language}"
+                sure, force = True, "any"
+                note = f"\n\nBEFORE YOU ANSWER THIS TIME: `calculate` if they want a sum, else `leave`. Then speak in {language}"
                 continue
             print(f"ASKODOX SUMS sent back: {'a figure of its own' if odd else 'no words'} calculated={done}", flush=True)
             note = "\n\nBEFORE YOU ANSWER THIS TIME: say only figures the calculator gave you or they told you."
