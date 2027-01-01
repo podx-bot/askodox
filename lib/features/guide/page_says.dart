@@ -104,6 +104,7 @@ final askodoxPageSays = <String, AskodoxPageSays>{
   '/pos/:id/item/:pid': _items,
   '/desk/:id/menu': const AskodoxPageSays(opens: ['s.additem', 's.prices', 's.stock']),
   '/pos/:id/prices': _items,
+  '/pos/:id/ready': const AskodoxPageSays(opens: ['s.menu', 's.prices', 's.additem']),
   '/pos/:id/catalogue': const AskodoxPageSays(opens: ['s.additem', 's.menu', 's.stock']),
   '/pos/:id/items': _stock,
   '/pos/:id/stock-report': _stock,

@@ -73,6 +73,7 @@ const askodoxEarlyAccessUnlockedKey = 'askodox.earlyaccess.unlocked.v1';
 /// Pages a page opens that live outside its own path (the yield page's trend / weekly report).
 const _companions = <String, List<String>>{
   '/pos/<id>/yield': ['/trend', '/weekly'],
+  '/desk/<id>/menu': ['/pos/<id>/ready'], // the items page and the page that fills it (owner 2027-01-01)
   // the one camera page and the pages under it (owner 2026-12-25): whoever was given one of them has its door too
   '/pos/<id>/camera': [
     '/pos/<id>/cameras', '/pos/<id>/camera-eyes', '/pos/<id>/camera-trial', '/pos/<id>/camera-work', '/pos/<id>/camera-ai',

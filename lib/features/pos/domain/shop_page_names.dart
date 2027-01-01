@@ -51,6 +51,7 @@ const askodoxShopPageNames = <String, (String, String)>{
   '/pos/<id>/camera-ai': ('Camera AI', 'కెమెరా AI'),
   // Owner 2026-12-18 (step groups): pages that only opened from inside other pages now have a tile of their own.
   '/pos/<id>/prices': ('Change prices at once', 'ధరలు ఒకేసారి మార్చు'),
+  '/pos/<id>/ready': ('Fill my shop', 'షాప్ అంతా నింపు'),
   '/pos/<id>/purchase-orders': ('Purchase orders', 'కొనుగోలు ఆర్డర్లు'),
   '/pos/<id>/automations': ('ASKODOX noticed', 'ASKODOX గమనించింది'),
   '/pos/<id>/brief': ('Today in the shop', 'షాప్‌లో ఈ రోజు'),
@@ -70,6 +71,7 @@ const askodoxShopToolPages = <String, String>{
   'kitchen': '/pos/<id>/kitchen',
   'items': '/pos/<id>/items',
   'prices': '/pos/<id>/prices',
+  'ready': '/pos/<id>/ready',
   'stock-in': '/pos/<id>/items',
   'suppliers': '/pos/<id>/suppliers',
   'expiry': '/pos/<id>/stock-report',

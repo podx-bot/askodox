@@ -51,6 +51,7 @@ CLEAN: Tuple[Rule, ...] = (
     Rule("ai_cost_days", "day", 400, "app_records"),
     Rule("ai_cost_hours", "day", 800),  # sums of an hour, nobody in them: this year beside the last
     Rule("video_events", "created_at", 400, "app_records"),
+    Rule("shop_ready_runs", "at", 30),  # one row a shop: is its list being made now
     Rule("growth_events", "created_at", 400, "app_records"),
     Rule("demand_alerts", "sent_at", 400, "app_records"),
     Rule("pf_promo_deliveries", "at", 400, "app_records"),

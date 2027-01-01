@@ -474,6 +474,10 @@ class AskodoxPosRepository {
   Future<AskodoxJson> autoSetupBoard(String data, String mime) =>
       _send('POST', '/api/pos/auto-setup/board', body: {'data': data, 'mime': mime}, timeout: const Duration(seconds: 60));
   Future<AskodoxJson> autoSetupCreate(AskodoxJson body) => _send('POST', '/api/pos/auto-setup/create', body: body);
+  /// The shop-ready agent (owner 2027-01-01): every item of this kind of shop with a rate estimate + details; yes = all of it at once.
+  Future<AskodoxJson> shopReady(String id) => _send('GET', '/api/pos/auto-setup/ready/$id');
+  Future<AskodoxJson> shopReadyYes(String id, List<AskodoxJson> items, {int? rateBp}) =>
+      _send('POST', '/api/pos/auto-setup/ready/$id', body: {'items': items, if (rateBp != null) 'rate_bp': rateBp}, timeout: const Duration(seconds: 60));
   /// Agents Meeting (owner 2026-12-04): each agent reports + one yes / no; read only, free.
   Future<AskodoxJson> myMeeting() => _send('GET', '/api/me/meeting');
   Future<AskodoxJson> shopMeeting(String biz) => _send('GET', '${_b(biz)}/meeting');

@@ -312,7 +312,7 @@ void main() {
           await _save(tester, '$tag-3-chat');
           if (size == 'phone') {
             for (final (name, page) in const [
-              ('4-settings', '/me/setup'), ('8-history', '/me/history'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'),
+              ('4-settings', '/me/setup'), ('8-history', '/me/history'), ('5-bills', '/pos/S1/invoices'), ('6-dues', '/pos/S1/dues'), ('7-theme', '/me/theme'), ('9-ready', '/pos/S1/ready'),
             ]) {
               router.go(page);
               await _frames(tester, 20);

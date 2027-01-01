@@ -10532,6 +10532,55 @@
       ]
     },
     {
+      "id": "shop_ready_agent",
+      "name": "Shop-ready agent: the whole shop filled, one yes",
+      "purpose": "Nobody types items: the kind of shop gives every item with unit, rate estimate, details and questions; the owner says yes and changes only what he dislikes.",
+      "expected_behavior": "GET ready = list (making / ready / part); POST ready = the one yes: adds items, fills only what is empty in his own, never changes his price, twice = once. Rates: 3+ other shops, else AI + one web search, kept per kind + State; called an estimate. Gold, medicines, fuel, vehicles, land, measured work = ask the price. Brand, quality, expiry, delivery stay empty. Opened after auto setup, from the Items list, by words (chat action shop_ready, capability shop_ready).",
+      "roles": [
+        "seller"
+      ],
+      "domains": [
+        "seller"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/auto-setup/ready/{business_id}"
+        },
+        {
+          "method": "POST",
+          "path": "/api/pos/auto-setup/ready/{business_id}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxShopReady",
+          "askodoxShopReadyYes",
+          "askodoxBizMenuStepsFill",
+          "askodoxBizMenuStepsReady"
+        ],
+        "symbols": [
+          "AskodoxShopReadyScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_shop_ready.py"
+        ],
+        "flutter": [
+          "test/features/shop_ready/shop_ready_test.dart"
+        ]
+      },
+      "dependencies": [
+        "item_own_page"
+      ],
+      "status": "approved",
+      "history": [
+        "2027-01-01 owner: nobody will upload each product; fill items, rates, quantity, details for the kind of shop; create a special agent for this."
+      ]
+    },
+    {
       "api": [
         {
           "method": "GET",

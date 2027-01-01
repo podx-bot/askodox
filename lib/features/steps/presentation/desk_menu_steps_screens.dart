@@ -863,6 +863,13 @@ class _DeskMenuState extends ConsumerState<AskodoxDeskMenuStepsScreen> {
         },
         more: _more(),
         body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
+          // Owner 2027-01-01: nobody types each item; ASKODOX fills the whole shop.
+          FilledButton(
+              key: const Key('askodoxDeskMenuStepsReady'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), backgroundColor: AskodoxLook.accent, foregroundColor: AskodoxLook.onAccent),
+              onPressed: _busy ? null : () => context.push('/pos/${widget.businessId}/ready'),
+              child: Text(askodoxWords(te, 'షాప్ అంతా నింపు', 'Fill my shop'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+          const SizedBox(height: 10),
           Row(children: [
             Expanded(
               child: OutlinedButton.icon(

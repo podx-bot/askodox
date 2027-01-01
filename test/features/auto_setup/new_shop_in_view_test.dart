@@ -64,7 +64,7 @@ void main() {
     final router = GoRouter(initialLocation: '/page', routes: [
       GoRoute(path: '/page', builder: (_, __) => page),
       GoRoute(path: '/', builder: (_, __) => const Text('home')),
-      GoRoute(path: '/desk/:id/menu', builder: (_, s) => Text('items ${s.pathParameters['id']}')),
+      GoRoute(path: '/pos/:id/ready', builder: (_, s) => Text('items ${s.pathParameters['id']}')),
     ]);
     addTearDown(router.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(container: box, child: MaterialApp.router(routerConfig: router)));

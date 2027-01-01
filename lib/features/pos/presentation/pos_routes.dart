@@ -86,6 +86,7 @@ import '../../yield/stock_setup.dart';
 import '../../yield/unload_live.dart';
 import '../../yield/rate_trend.dart';
 import '../../yield/weekly_report.dart';
+import '../../shop_ready/shop_ready_screen.dart';
 import '../../yield/yield_screen.dart';
 import 'pos_sale_screen.dart';
 import 'pos_shop_tool_screen.dart';
@@ -379,6 +380,8 @@ final askodoxPosRoutes = <GoRoute>[
   GoRoute(
       path: '/pos/:id/listing-fill',
       builder: (context, state) => AskodoxListingFillScreen(businessId: state.pathParameters['id']!)),
+  // Owner 2027-01-01: ASKODOX fills the whole shop (items, rates, details), one yes.
+  GoRoute(path: '/pos/:id/ready', builder: (context, state) => AskodoxShopReadyScreen(businessId: state.pathParameters['id']!)),
   GoRoute(
       path: '/pos/:id/catalogue',
       builder: (context, state) => AskodoxCatalogueStepsScreen(businessId: state.pathParameters['id']!)),
