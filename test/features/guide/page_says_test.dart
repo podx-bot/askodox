@@ -151,6 +151,7 @@ void main() {
     final chips = find.byKey(const Key('askodoxSideChips'));
     Future<void> openTab(WidgetTester tester) async {
       expect(chips, findsNothing, reason: 'a page opens neat');
+      expect(tester.getSize(find.byKey(const Key('askodoxSideTab'))).width, lessThanOrEqualTo(24), reason: "it stays inside the page's edge, never on its words");
       await tester.tap(find.byKey(const Key('askodoxSideTab')));
       await tester.pumpAndSettle();
     }

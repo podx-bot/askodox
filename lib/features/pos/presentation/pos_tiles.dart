@@ -466,7 +466,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
                   Expanded(
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
-                          child: _photoButton('askodoxPosPhotoCamera', Icons.photo_camera_outlined, askodoxWords(te, 'ఫోటో తీయండి', 'Take photo'),
+                          child: _photoButton('askodoxPosPhotoCamera', Icons.photo_camera_outlined, askodoxWords(te, 'కెమెరా', 'Camera'),
                               () => _photo('camera'))),
                       const SizedBox(width: 8),
                       Expanded(

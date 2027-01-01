@@ -192,10 +192,6 @@ void main() {
     expect(find.byKey(const Key('askodoxPosNoPrice')), findsNothing);
     expect(find.textContaining('₹450'), findsWidgets);
     await _save(tester, 'no-price-3-priced');
-    // The side tab leaves the words alone: the card's own text ends before it.
-    final tab = find.byKey(const Key('askodoxSideTab'));
-    expect(tab, findsOneWidget);
-    expect(tester.getRect(tab).left, greaterThanOrEqualTo(tester.getRect(find.byKey(const Key('askodoxPosTieredRate'))).right));
   });
 
   testWidgets('"you fill it" closes the sheet and opens the page', (tester) async {
