@@ -75,7 +75,7 @@ STAGE new-tablet-dark home
 SHOT new-tablet-dark-1-home
 SHOT new-tablet-dark-3-chat
 SHOT new-tablet-dark-9-modes
-01:56 +5: old-phone
+01:57 +5: old-phone
 STAGE old-phone signed in
 STAGE old-phone home
 SHOT old-phone-1-home
@@ -96,6 +96,6 @@ SHOT old-phone-f-track
 SHOT old-phone-g-shop
 SHOT old-phone-h-talk
 SHOT old-phone-9-modes
-02:20 +6: (tearDownAll)
-02:20 +6: All tests passed!
+02:21 +6: (tearDownAll)
+02:21 +6: All tests passed!
 exit=0
