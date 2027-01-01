@@ -41,6 +41,9 @@ NAV: List[Dict[str, Any]] = [
              _v("meeting", "staff:manage", "AI టీమ్ మీటింగ్",
                 "ఆరుగురు AI టీమ్ వాళ్ళు నిన్నటి లెక్క ఒక్కొక్కరుగా మాటల్లో చెప్తారు. మధ్యలో మీరు అడగొచ్చు. చివర్లో ఒకే నిర్ణయం, అది మీదే.",
                 "'మీటింగ్ మొదలుపెట్టండి' నొక్కి వినండి. ఏదైనా అడగాలంటే మైక్ నొక్కండి, లేదా రాయండి."),
+             _v("chief", "support:view", "కొనుగోలు అమ్మకాల CEO",
+                "ప్రతి నిమిషం ప్రతి ఆర్డర్‌ని చూస్తుంది: ఎక్కడ ఆగింది, ఏం చేసింది, ఏది సరైంది.",
+                "'మనిషి చూడాలి' అన్నవి ముందు చూడండి. మిగతావి ఏజెంటే చూసుకుంటుంది."),
              _v("dashboard", "overview:view", "Dashboard",
                 "మొత్తం platform live లెక్కలు: కొనేవాళ్ళు, అమ్మేవాళ్ళు, requests, ఆదాయం, alerts.",
                 "ముందు Alerts card చూడండి; ప్రతి warning కి ఇచ్చిన పేజీ open చేయండి."),
@@ -491,7 +494,7 @@ NAV: List[Dict[str, Any]] = [
 _UNPLACED = "ఇంకా చోటు పెట్టనివి"
 _HEADINGS = [
     ("today", "⭐", "#0F5E63", "ఈరోజు పని", "ఇక్కడ మొదలుపెట్టండి: ఇప్పుడు మీరు చూడాల్సినవి.", [
-        ("ముందు ఇవి", ["today", "meeting", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
+        ("ముందు ఇవి", ["today", "meeting", "chief", "alerts", "dashboard", "workqueue", "approvals", "incidents", "assistant"]),
     ]),
     ("usage", "📊", "#2B4C9B", "వాడకం & రిపోర్ట్లు", "ఎవరు, ఎంత, ఎలా వాడుతున్నారు; ఎదగడానికి ఏం చేయాలి.", [
         ("ఎంత వాడుతున్నారు", ["costbook", "joined", "usage", "shopretention", "analytics", "outbound", "screenguide", "events"]),

@@ -10572,6 +10572,43 @@
       ]
     },
     {
+      "id": "commerce_chief",
+      "name": "The buy-and-sell CEO",
+      "purpose": "Every running sale is watched from A to Z, every minute; what stands still is helped at once, a person comes last.",
+      "expected_behavior": "commerce_chief.py, job commerce_chief (60 s, setting chief.on): TROUBLES = data (unseen, not_ready, no_rider, not_arrived, not_taken, return_waits, refused, no_rate, left_closed, care) found by database facts, no AI. Help by minutes: ring / ask the shop, ask delivery people again, tell the buyer the truth and a way out (near shop with the same items, free cancelling), staff task. Never accepts, cancels, prices or moves money. Orders in care are only shown. Solved only when the fact is gone; a cancelled order = a lost sale. Refused orders are counted without who. Console page 'chief'.",
+      "roles": [
+        "admin",
+        "seller",
+        "buyer"
+      ],
+      "domains": [
+        "buyer",
+        "seller"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/admin/cc/commerce-chief"
+        }
+      ],
+      "ui": {
+        "keys": [],
+        "symbols": []
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_commerce_chief.py"
+        ],
+        "flutter": []
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        "2027-01-01 owner: an agent, a CEO for e-commerce: is everything of buying and selling going right from A to Z, and an instant solution to every problem."
+      ]
+    },
+    {
       "id": "shop_ready_agent",
       "name": "Shop-ready agent: the whole shop filled, one yes",
       "purpose": "Nobody types items: the kind of shop gives every item with unit, rate estimate, details and questions; the owner says yes and changes only what he dislikes.",

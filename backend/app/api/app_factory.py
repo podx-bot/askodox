@@ -545,6 +545,9 @@ def create_app() -> FastAPI:
 
     app.include_router(care_router)  # owner 2026-12-26: a trouble about an order stays open until it is settled
     app.include_router(care_admin_router)
+    from app.api.routes.commerce_chief import admin_router as chief_router
+
+    app.include_router(chief_router)
     app.include_router(call_back_router)
     from app.api.routes.pos_returns import router as pos_returns_router
 

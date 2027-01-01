@@ -31,7 +31,7 @@ from contextlib import closing
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from app.database.columns import add_column, add_columns
-from app.services import courier_track, item_reels, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
+from app.services import commerce_chief, courier_track, item_reels, pay_when, pos_bargain, pos_menu_voice, pos_pack_check
 from app.services import change_money, item_page, turn_view
 from app.services import fair_deal, food_gst, link_orders, online_plans, order_care
 from app.services.account_identity import phone_key
@@ -1457,6 +1457,7 @@ class PosFrontDesk:
                     raise PosError(409, "short", f"{name}: {have / 1000:g} మాత్రమే ఉంది (only {have / 1000:g} left).", product_id=pid, left_milli=have, name=name)
         return [x for key, line in merged.items() for x in (line, *extras.get(key, []))]
 
+    @commerce_chief.noting
     def place(self, user: str, code: Optional[str], payload: Dict[str, Any], *, business_id: Optional[str] = None,
               source: Optional[str] = None, awaiting_pay: bool = False, basket_id: str = "") -> Dict[str, Any]:
         """A customer (code = the QR text) or a staff member for a walk-in (business_id + source counter / reception).

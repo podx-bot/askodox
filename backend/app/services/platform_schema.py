@@ -1545,6 +1545,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     "care.food_minutes": (5, 240, 30),
     "care.other_hours": (1, 72, 24),
     "care.close_days": (1, 14, 3),  # silence after an answer closes a case, never while money or goods are owed
+    "chief.on": (0, 1, 1),  # the buy-and-sell CEO watches every running sale (owner 2027-01-01)
     "care.everybody": (0, 1, 0),  # 0 = staff and tester numbers only
 }
 
