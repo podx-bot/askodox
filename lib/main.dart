@@ -268,6 +268,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
         ref.listenManual(appRouterProvider, (before, _) => _linkAgain(before == null ? '/' : askodoxTopRoute(before).$1));
       }
       _linkOpened = to;
+      _linkAt = DateTime.now();
       AskodoxLinkDoor.waiting.value = null;
     } finally {
       _linkOpening = false;
@@ -275,6 +276,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   }
 
   String? _linkOpened;
+  DateTime _linkAt = DateTime(2027);
   bool _routerWatched = false;
 
   /// The sign-in came back a little later and all pages were made anew, the one the link had opened went with them: once more, unless
@@ -282,7 +284,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
   void _linkAgain(String was) {
     final to = _linkOpened;
     _linkOpened = null;
-    if (to == null || was == '/' || was.isEmpty) return;
+    if (to == null || was == '/' || was.isEmpty || DateTime.now().difference(_linkAt) > const Duration(seconds: 30)) return;
     scheduleMicrotask(() => AskodoxLinkDoor.waiting.value = to);
   }
 
