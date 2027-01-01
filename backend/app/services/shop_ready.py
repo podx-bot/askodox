@@ -31,7 +31,7 @@ from app.services.pos_store import PosError
 MAX_ITEMS, CHUNK, MAX_PAISE = 120, 12, 5_00_000_00
 ASK_WAYS = {"gold", "medicine", "deal", "quote", "vehicle", "fuel"}  # the price is asked, never guessed
 FRESH_WAYS = {"weigh", "live", "tray", "liquid"}  # rates that move from week to week
-FACTS = {"cut", "skin", "freshness", "shell", "live", "egg_kind", "pack", "packaging", "veg", "form", "ripeness", "flower_form", "milk_from", "egg", "serves",
+FACTS = {"cut", "skin", "shell", "live", "egg_kind", "pack", "packaging", "veg", "form", "ripeness", "flower_form", "milk_from", "egg", "serves",
          "fabric", "material", "used_at", "water_kind", "med_form", "paper", "seat_kind", "metal", "fuel", "sunlight", "ac"}
 _SIZE = re.compile(r"\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|gm|gms|ltr)\.?$", re.IGNORECASE)
 _SIZE_TE = {"kg": "కేజీ", "g": "గ్రా", "ml": "మి.లీ", "l": "లీటర్"}
@@ -41,7 +41,7 @@ LANGUAGE = {"37": "Telugu", "36": "Telugu", "33": "Tamil", "34": "Tamil", "29": 
             "21": "Odia", "03": "Punjabi"}
 # Words only the shop itself may say of its goods (or nobody): a line that holds one is not offered.
 _CLAIM = re.compile(r"[₹%]|https?:|www\.|\b(?:best|no\.? ?1|number one|guarantee\w*|100|cures?|heals?|organic|certified|cheap\w*|lowest|today|branded)\b"
-                    r"|నంబర్ ?(?:1|వన్)|గ్యారంటీ|గ్యారెంటీ|బెస్ట్|ఈ రోజు|అత్యుత్తమ|తగ్గిస్తుంది|నయం|ఆర్గానిక్|सबसे अच्छा|गारंटी|नंबर ?(?:1|वन)|आज ही", re.IGNORECASE)
+                    r"|నంబర్ ?(?:1|వన్)|గ్యారంటీ|గ్యారెంటీ|బెస్ట్|ఈ రోజు|అత్యుత్తమ|తగ్గిస్తుంది|నయం|ఆర్గానిక్|జలుబు|ఆరోగ్య|ఎనర్జీ|రోగ|सबसे अच्छा|गारंटी|नंबर ?(?:1|वन)|आज ही", re.IGNORECASE)
 PER = {"monthly": "one month", "night": "one night", "day": "one day", "hall": "one day", "trip": "one usual local trip", "rent": "one day", "visit": "one visit",
        "ticket": "one person"}
 STALE_RUN = timedelta(minutes=4)
