@@ -22275,7 +22275,10 @@
         "any"
       ],
       "api": [
-        "GET /api/pos/shop-links/open"
+        {
+          "method": "GET",
+          "path": "/api/pos/shop-links/open"
+        }
       ],
       "ui": {
         "keys": [
