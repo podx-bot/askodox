@@ -2016,6 +2016,67 @@
       ]
     },
     {
+      "id": "complaint_ticket_and_copy",
+      "name": "Ticket number and copy of a complaint about an order",
+      "purpose": "The customer who complains gets a number and a copy of the complaint as it was recorded at once, and nobody's complaint runs past its last day unseen (E-Commerce Rules 2020 as amended, in force 2027-01-01, rule 4(5) and 5(3)).",
+      "expected_behavior": "care_ticket.py on top of order_care.py: a complaint told by a customer (order page, shop link, delivery page, both talks) gets AD-<yymm>-<number>, its own time, every word letter for letter (never the model's), the number of photos, every step as it was told. The copy /t/care/{token} and its PDF are read only, in Telugu / Hindi / English, open only with their own random link, stay after the trouble is settled and go with the account or 180 days after the end. It shows our day (15 days) and the law's last day (one month, same day next month in India). The clock gives a number to any complaint without one and tells support + the owner at 5 days before our day, on our day, 5 days before the law's day and when it is over; the case is then with an ASKODOX person. One trouble has one number. A shop's no to a complaint is not closed by silence. Staff and testers until care.everybody = 1. ASKODOX_GRIEVANCE_PHONE shows the officer's number when the owner gives one.",
+      "roles": [
+        "buyer",
+        "owner",
+        "staff"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/t/care/{token}",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/t/care/{token}/copy.pdf",
+          "response_keys": []
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/order-care/orders/{order_id}",
+          "response_keys": [
+            "open",
+            "cases",
+            "kinds",
+            "tickets"
+          ]
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxCareTicket-",
+          "askodoxCareCopy-"
+        ],
+        "symbols": [
+          "AskodoxOrderCareCard"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "order_care_until_settled"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_care_ticket.py"
+        ],
+        "flutter": [
+          "test/features/order_care/order_care_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2027-01-01 owner: the complaint copy, ticket number and both time limits, testers first"
+      ]
+    },
+    {
       "id": "change_at_the_door",
       "name": "Change at the door: both phones show the same figures",
       "purpose": "A 1000 rupee note for a 400 rupee bill never becomes a quarrel; customer, shop and delivery person are treated the same.",

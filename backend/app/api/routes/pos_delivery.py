@@ -257,9 +257,14 @@ def track_page(token: str, request: Request):
     from app.services import live_map
     from app.services.delivery_track_page import render
 
-    data = _jobs(request).public(token)
+    data, copies = _jobs(request).public(token), []
+    if data and (data.get("fair") or {}).get("cases"):  # a trouble was told here: its number and copy
+        from app.api.routes.fair_deal import engine as fair_engine
+        from app.api.routes.order_care import engine as care_engine
+
+        copies = care_engine(request).tickets(fair_engine(request).order_by_link(token) or "-")
     page = render(data, token, again=request.query_params.get("again") == "1",
-                  cash_again=request.query_params.get("cash") == "1", fair_again=request.query_params.get("fair") == "1")
+                  cash_again=request.query_params.get("cash") == "1", fair_again=request.query_params.get("fair") == "1", copies=copies)
     return HTMLResponse(page, status_code=200 if data else 404,
                         headers={"Content-Security-Policy": live_map.CSP,
                                  "Permissions-Policy": "geolocation=(self)",

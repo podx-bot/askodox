@@ -322,9 +322,25 @@ _CARE_KIND = {"late": "ఆలస్యం", "leaned": "వంగింది / �
               "paid": "డబ్బు కట్టాను, షాపు చూడలేదు", "cancel": "ఆర్డర్ వద్దు", "unsafe": "ఆరోగ్యం / భద్రత సమస్య", "other": "వేరే సమస్య"}
 
 
-def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool) -> str:
+def _copies(view: Dict[str, Any], told: bool) -> str:
+    """The number of each complaint and its copy (services/care_ticket.py); just told = said first, on top."""
+    tickets = view.get("care_tickets") or []
+    if not tickets:
+        return ""
+    lines = "".join(f'<p><b>{esc(t["te"])}</b></p><a class="btn app" href="{esc(t["path"], quote=True)}">ఫిర్యాదు కాపీ చూడండి</a>' for t in reversed(tickets))
+    head = "మీ ఫిర్యాదు రాసుకున్నాం, షాపుని అడుగుతున్నాం" if told else "మీ ఫిర్యాదు" if len(tickets) == 1 else "మీ ఫిర్యాదులు"
+    return f'<div class="card"><b>{head}</b>{lines}<p class="note">తేదీ, టైమ్, మీ మాటలు అన్నీ కాపీలో ఉంటాయి. దాచుకోవచ్చు, ఎవరికైనా చూపించవచ్చు.</p></div>'
+
+
+_CARE_NO = {"care_old": "ఈ ఆర్డర్ చాలా పాతది, ఇక్కడ రాయలేం. షాప్‌కి కాల్ చేయండి.", "stage": "ఈ ఆర్డర్ ఇప్పటికే ముగిసింది. వేరే సమస్య అయితే అది ఎంచుకోండి.",
+            "care_off": "ఇది ఇంకా అందరికీ తెరవలేదు. షాప్‌కి కాల్ చేయండి.", "changed": "ఇది ఇప్పుడే మారింది. కింద ఒకసారి చూసి చెప్పండి."}
+
+
+def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool, told: bool = False, refused: str = "") -> str:
     """Something went wrong (services/order_care.py): where it stands with the answers it waits for, and a form to tell a new one."""
-    tok, out = esc(token, quote=True), []
+    tok, out = esc(token, quote=True), [_copies(view, told)]
+    if refused:
+        out.insert(0, f'<div class="card"><b>రాయలేకపోయాం</b><p>{_CARE_NO.get(refused, "మీరు చెప్పింది రాయలేకపోయాం. ఇంకోసారి చెప్పండి, లేదా షాప్‌కి కాల్ చేయండి.")}</p></div>')
     start = f'<form method="post" action="/s/{slug}/o/{tok}/care" style="display:flex;gap:8px;flex-wrap:wrap">'
     for case in view.get("care") or []:
         words, asks = _CARE_YES.get(case["state"], ("", "", "")), ""
@@ -339,7 +355,7 @@ def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool) -> str:
     if kinds and form:
         options = "".join(f'<option value="{k}">{_CARE_KIND[k]}</option>' for k in kinds if k in _CARE_KIND)
         out.append(f'<div class="card"><b>ఏమైంది?</b><form method="post" action="/s/{slug}/o/{tok}/care"><input type="hidden" name="act" value="report"><select name="kind" '
-                   f'style="width:100%;padding:12px;margin:8px 0">{options}</select><input name="words" maxlength="300" placeholder="ఉదా: కూర చల్లగా వచ్చింది" style="width:100%">'
+                   f'style="width:100%;padding:12px;margin:8px 0">{options}</select><input name="words" maxlength="400" placeholder="ఉదా: కూర చల్లగా వచ్చింది" style="width:100%">'
                    '<button class="btn app" style="width:100%;margin-top:8px">చెప్పండి</button></form><p class="note">షాపుని అడుగుతాం. జవాబు రాకపోతే ASKODOX మనిషి చూస్తారు. '
                    'ఆరోగ్యం బాగోకపోతే వెంటనే <a href="tel:108">108</a>, ప్రమాదం ఉంటే <a href="tel:112">112</a>.</p></div>')
     elif kinds:
@@ -347,7 +363,7 @@ def _care_block(slug: str, token: str, view: Dict[str, Any], form: bool) -> str:
     return "".join(out)
 
 
-def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str, care: bool = False) -> str:
+def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str, care: bool = False, told: bool = False, refused: str = "") -> str:
     """The customer's order page (opened by the random token): where it is now, the items, the bill + the shop's
     own UPI once billed, cancel while the shop has not accepted, call / WhatsApp the shop, and the app ask."""
     slug = esc(page["slug"])
@@ -400,11 +416,12 @@ def status_html(page: Dict[str, Any], view: Dict[str, Any], token: str, care: bo
     return "".join([
         head,
         f'<div class="top"><h1>{esc(page["name"])}</h1><div class="k">మీ ఆర్డర్ · {"డెలివరీ" if view.get("kind") == "delivery" else "పార్సిల్"}</div></div>',
+        _care_block(slug, token, view, care, told) if told else "",
         f'<div class="card"><div class="stage">{esc(_STAGE_TE.get(stage, stage))}</div><p>{esc(text)}</p>{reason}'
         f'{"".join(steps)}</div>',
         pack_html,
         f'<div class="card">{rows}{money}</div>',
-        _care_block(slug, token, view, care),
+        "" if told else _care_block(slug, token, view, care, refused=refused),
         cancel,
         f'<div style="display:flex;gap:8px;padding:10px 12px">{"".join(contact)}</div>' if contact else "",
         '<p class="note">ఈ పేజీ లింక్ దాచుకోండి — ఆర్డర్ ఎక్కడుందో ఇక్కడే కనిపిస్తుంది.</p>',

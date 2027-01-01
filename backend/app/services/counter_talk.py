@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional
 
 from app.services.aloud import SAY_LITTLE
-from app.services import kept_papers, online_plans
+from app.services import care_ticket, kept_papers, online_plans
 from app.services import shopkeeper_talk as st
 from app.services.pos_store import PosError
 
@@ -700,6 +700,7 @@ def turn(state: dict[str, Any], words: str, *, ask: Callable[..., dict[str, Any]
     after = after if order and shop["door"] == "phone" and (order["stage"] not in ("rejected", "cancelled") or getattr(after, "care", None)) else None
     if after:
         tools = [*tools, AFTER]
+        after.said = care_ticket.own_words(log, words)
         seen, stars = after.view(order["id"]), stars_said(words)
         if stars and seen.get("can_rate"):  # written whatever the model does with it: "five stars" was only thanked for (real model 2026-12-28)
             after.rate(order["id"], stars)

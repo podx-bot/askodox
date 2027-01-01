@@ -71,6 +71,19 @@ void main() {
     expect(read, 1);
   });
 
+  testWidgets('a complaint shows its number and its copy, also after it is settled', (tester) async {
+    final api = _Api((m, p) => <String, dynamic>{
+          'open': true,
+          'tickets': [
+            {'no': 'AD-2701-0042', 'te': 'AD-2701-0042 · అందింది 2 జనవరి 2027, ఉ. 10:15', 'en': 'AD-2701-0042 · received 2 January 2027, 10:15 AM', 'url': 'https://askodox.com/t/care/abc', 'open': false},
+          ],
+        });
+    await _pump(tester, api, AskodoxOrderCareCard(orderId: 'o1', cases: const [], te: false, onChanged: () async {}));
+    expect(find.text('AD-2701-0042 · received 2 January 2027, 10:15 AM'), findsOneWidget);
+    expect(find.byKey(const Key('askodoxCareCopy-AD-2701-0042')), findsOneWidget);
+    expect(find.text('See the copy of it'), findsOneWidget);
+  });
+
   testWidgets('a question the server takes only yes or no for has no middle button, and its own words', (tester) async {
     final api = _Api((m, p) => <String, dynamic>{'open': false});
     for (final (state, yes, no) in const [('gave', 'It came', 'Not come'), ('no', 'Yes, please', 'No'), ('ok', 'It is fine', 'Not enough')]) {

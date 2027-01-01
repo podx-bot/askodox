@@ -7,7 +7,8 @@
   POST /api/me/order-care/talk                  {talk_id?, order_id, text, language, enter?} -> the same, by talk
   GET|POST /api/pos/businesses/{id}/care[/{case_id}]   the shop's yes / change / no
   GET|POST /admin/cc/care[/{case_id}]           an ASKODOX person: what waits, one case (audited), the outcome
-  POST /s/{slug}/o/{token}/care                 a customer of the shop's link, plain form"""
+  POST /s/{slug}/o/{token}/care                 a customer of the shop's link, plain form
+  GET  /t/care/{token}[/copy.pdf]               the copy of a complaint as it was recorded (care_ticket.py), read only"""
 from __future__ import annotations
 
 import logging
@@ -15,7 +16,7 @@ from types import SimpleNamespace
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.datastructures import FormData
 from pydantic import BaseModel, Field
 
@@ -76,8 +77,15 @@ def engine_of(container: Any) -> OrderCare:
             if (record.get("data") or {}).get("dedupe_key") == f"{TASK_KEY}{case_id}" and record.get("status") in ("OPEN", "IN_PROGRESS", "WAITING"):
                 pf.resources.action("staff_tasks", record["id"], "done", actor="system:order_care")
 
+    def warn(title: str, body: str, key: str) -> None:
+        from app.services import call_back
+
+        print(f"ASKODOX COMPLAINT: {key}", flush=True)
+        for who in call_back.people(container, owner_too=True):
+            push(who, title, body, call_back.ROUTE, f"{key}:{who}")
+
     desk = _desk(request)
-    return OrderCare(desk, fair_of(container, desk.store), _returns(request), push=push, to_person=to_person, done_with=done_with, allow=allow, number=platform_settings.get)
+    return OrderCare(desk, fair_of(container, desk.store), _returns(request), push=push, to_person=to_person, done_with=done_with, allow=allow, number=platform_settings.get, warn=warn)
 
 
 def engine(request: Request) -> OrderCare:
@@ -205,7 +213,8 @@ def link_care(slug: str, token: str, request: Request, form: FormData = Depends(
         care, act, user = engine(request), str(form.get("act") or ""), row["customer_user"]
         try:
             if act == "report":
-                care.report(row["order_id"], str(form.get("kind") or ""), user, words=str(form.get("words") or "")[:400])
+                got = care.report(row["order_id"], str(form.get("kind") or ""), user, words=str(form.get("words") or "")[:400], said=str(form.get("words") or "")[:1500])
+                return back if got["cancelled"] else f"{back}?told=1"
             elif act == "person":
                 care.person(row["order_id"], user)
             else:
@@ -213,10 +222,42 @@ def link_care(slug: str, token: str, request: Request, form: FormData = Depends(
                 care.answer(str(form.get("id") or ""), user, act, amount_paise=int(amount) * 100 if amount.isdigit() and len(amount) < 8 else 0)
         except PosError as error:
             logger.info("order_care: link form refused (%s)", error.code)
-            return f"{back}?care=1"
+            return f"{back}?care=1&no={error.code}"  # never silently: they would think it was told
         return back
 
     return RedirectResponse(save() or f"/s/{slug}", status_code=303, headers={"Cache-Control": "no-store"})
+
+
+# ---------------------------------------------------------------- the copy of a complaint: its random link is the proof, nothing can be changed there
+_COPY_HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"}
+
+
+def _copy(request: Request, token: str, limit: int = 60) -> Dict[str, Any]:
+    rate_limit.check(request, f"care-copy-{limit}", limit=limit)
+    care = engine(request)
+    got = care.copy(token)
+    if got and not got["seen_at"]:
+        care.seen(token)
+    return got
+
+
+@router.get("/t/care/{token}", include_in_schema=False)
+def complaint_copy(token: str, request: Request, lang: str = "te"):
+    from app.services import care_ticket_page as page
+
+    got = _copy(request, token)
+    return HTMLResponse(page.render(got, token, page.lang_of(lang)), status_code=200 if got else 404, headers={**_COPY_HEADERS, "Content-Security-Policy": page.CSP})
+
+
+@router.get("/t/care/{token}/copy.pdf", include_in_schema=False)
+def complaint_paper(token: str, request: Request, lang: str = "te"):
+    from app.services import care_ticket_page as page
+
+    got = _copy(request, token, 10)  # drawn each time
+    if not got:
+        return HTMLResponse(page.render({}, token, page.lang_of(lang)), status_code=404, headers={**_COPY_HEADERS, "Content-Security-Policy": page.CSP})
+    return Response(page.pdf(got, page.lang_of(lang), engine(request)._now()), media_type="application/pdf",
+                    headers={**_COPY_HEADERS, "Content-Disposition": f'attachment; filename="{got["no"]}.pdf"'})
 
 
 # ---------------------------------------------------------------- an ASKODOX person

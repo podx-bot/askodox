@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
+import '../../core/net/outbound_clicks.dart';
 import '../pos/data/pos_repository.dart';
 import '../pos/presentation/pos_common.dart';
 import '../steps/presentation/marketplace_widgets.dart' show AskodoxYesNoStop;
@@ -77,6 +78,9 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
   bool _can = false, _open = false, _busy = false;
   String _editing = '', _talk = '', _reply = '';
 
+  /// Each complaint's ticket number and where its copy is; they stay after the trouble is settled.
+  List<AskodoxJson> _tickets = const [];
+
   AskodoxPosRepository get _repo => ref.read(askodoxPosRepositoryProvider);
 
   @override
@@ -96,7 +100,11 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
   Future<void> _look() async {
     try {
       final got = await _repo.orderCare(widget.orderId);
-      if (mounted && got['open'] == true) setState(() => _can = true);
+      if (!mounted) return;
+      setState(() {
+        _can = got['open'] == true;
+        _tickets = askodoxPosList(got['tickets']);
+      });
     } catch (_) {} // an older server: only what the order itself says is shown
   }
 
@@ -112,7 +120,23 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
     try {
       await widget.onChanged();
     } catch (_) {}
+    if (mounted) await _look();
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// The number, when it came, and its copy: the page opens in the browser, where it can be kept, printed or sent on.
+  Widget _ticket(AskodoxJson t) {
+    final te = widget.te;
+    return _box(key: Key('askodoxCareTicket-${t['no']}'), children: [
+      Text(askodoxWords(te, 'మీ ఫిర్యాదు', 'Your complaint'), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
+      Text('${t[te ? 'te' : 'en'] ?? t['no']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      OutlinedButton(
+          key: Key('askodoxCareCopy-${t['no']}'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+          onPressed: () => askodoxOpenOutside(context, Uri.parse('${t['url']}?lang=${Localizations.localeOf(context).languageCode}'), source: 'order_care'),
+          child: Text(askodoxWords(te, 'ఫిర్యాదు కాపీ చూడండి', 'See the copy of it'))),
+    ]);
   }
 
   void _answer(AskodoxJson c, String answer, {String words = ''}) => _do(() async {
@@ -177,6 +201,7 @@ class _OrderCareCardState extends ConsumerState<AskodoxOrderCareCard> {
     final te = widget.te;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final c in widget.cases) _case(c),
+      for (final t in _tickets) _ticket(t),
       if (_can && !_open)
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -282,7 +307,7 @@ class _ShopCareStripState extends ConsumerState<AskodoxShopCareStrip> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       for (final c in _cases)
         _box(key: Key('askodoxShopCare-${c['id']}'), children: [
-          Text('#${c['order_no']} · ${c['customer']} · ${c[te ? 'kind_te' : 'kind_en']}', style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
+          Text(['#${c['order_no']}', '${c['customer']}', '${c[te ? 'kind_te' : 'kind_en']}', if ('${c['ticket'] ?? ''}'.isNotEmpty) '${c['ticket']}'].join(' · '), style: TextStyle(color: AskodoxLook.muted, fontWeight: FontWeight.w700)),
           Text('${c['items'] ?? ''}'),
           if ('${c['words'] ?? ''}'.isNotEmpty) Text('“${c['words']}”'),
           const SizedBox(height: 4),

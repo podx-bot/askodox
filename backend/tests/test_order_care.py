@@ -618,7 +618,7 @@ def test_the_link_the_shop_and_a_person_over_http(monkeypatch):
     form = client.get(page + "?care=1").text
     assert "<select" in form and 'http-equiv="refresh"' not in form  # what they type is not lost
     done = client.post(page + "/care", follow_redirects=False, data={"act": "report", "kind": "other", "words": "ప్లేటు ఎక్కడ"})
-    assert done.status_code == 303 and done.headers["location"] == page
+    assert done.status_code == 303 and done.headers["location"] == page + "?told=1"  # the number of their complaint comes first there
     assert "వేరే సమస్య" in client.get(page).text
     assert client.post(page[:-3] + "abc/care", follow_redirects=False, data={"act": "person"}).status_code == 303  # a wrong token changes nothing
     assert client.get(f"/api/pos/businesses/{bid}/care").status_code == 401

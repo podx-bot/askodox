@@ -230,7 +230,9 @@ def shop_order_status(slug: str, token: str, request: Request):
 
     care = care_engine(request)
     view["care_kinds"] = care.kinds(view) if care.allow(view.pop("care_user", "")) else []
-    return HTMLResponse(pages.status_html(page, view, token, care=request.query_params.get("care") == "1"), headers=HEADERS)
+    view["care_tickets"] = care.tickets(view["id"])
+    return HTMLResponse(pages.status_html(page, view, token, care=request.query_params.get("care") == "1", told=request.query_params.get("told") == "1",
+                                          refused=request.query_params.get("no") or ""), headers=HEADERS)
 
 
 @page_router.post("/s/{slug}/o/{token}/cancel")
