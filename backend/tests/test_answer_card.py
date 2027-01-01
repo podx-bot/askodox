@@ -157,10 +157,11 @@ def test_route_sends_card_and_language_only_to_new_apps(monkeypatch):
     assert old["card"] is None and ac.MARK not in old["reply"]
 
 
-def test_language_the_person_chose_is_kept(monkeypatch):
-    body, seen = _route(monkeypatch, "Sure.", ["answer_card", "lang_lock"])
+def test_the_language_of_the_screens_never_decides_the_answer(monkeypatch):
+    """Owner 2027-01-01: "as in Claude, it changes by itself" -- English picked in the menu, Telugu typed in English letters."""
+    body, seen = _route(monkeypatch, "Sare.", ["answer_card", "lang_lock"])
     if body["source"] == "universal_ai":
-        assert seen["locale"] == "en" and body["reply_language"] == "en"
+        assert seen["locale"] == "te" and body["reply_language"] == "te" and "lang_lock" not in seen["capabilities"]
 
 
 def test_chat_answers_are_text_and_chips_without_a_card_call(monkeypatch):

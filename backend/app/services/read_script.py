@@ -107,11 +107,12 @@ def language_of(user_words: str, locale: Any) -> str:
     return code if code in CHIPS else ""
 
 
-def offer(user_words: str, locale: Any, reply: str) -> str:
-    """The one chip to show to someone who typed an Indian language in English letters and has not chosen yet."""
+def offer(user_words: str, locale: Any, reply: str, heard: str = "") -> str:
+    """The one chip to show to someone who typed an Indian language in English letters and has not chosen yet. ``heard`` = the language
+    the AI says it is (auto_language.py): it knows words no table has."""
     if romanized_language.script_language(user_words):
         return ""
-    typed = romanized_language.romanized_language(user_words)
+    typed = (heard if heard in CHIPS and len(re.findall(r"[A-Za-z]{2,}", str(user_words or ""))) >= 2 else "") or romanized_language.romanized_language(user_words)
     # Owner test 2026-12-17: "1500 rupayala lopu pressure cooker chupinchu" was not recognised, the answer came in English
     # letters and no chip was shown -- the answer's own letters and language tell it too.
     if not typed and not mostly_native(reply):

@@ -159,7 +159,7 @@ class AnswerLibrary:
 
     def save(self, k: str, words: str, locale: str, answer: Dict[str, Any],
              capabilities: Iterable[str] = ()) -> None:
-        kept = {f: answer.get(f) for f in ("reply", "domain", "transactional", "action", "confidence", "mode", "card")
+        kept = {f: answer.get(f) for f in ("reply", "domain", "transactional", "action", "confidence", "mode", "card", "reply_language")
                 if f in answer}
         with self._connect() as conn:
             conn.execute(

@@ -116,7 +116,7 @@ def test_route_carries_app_action_through_the_response_model(monkeypatch):
     monkeypatch.setattr(container.universal_ai_assistant_service, "decide", decide, raising=False)
     body = TestClient(app).post("/api/in-app/assistant",
                                 json={"message": "naa orders choopinchu", "capabilities": [ca.CAPABILITY]}).json()
-    assert seen[-1] == [ca.CAPABILITY]
+    assert [c for c in seen[-1] if not c.startswith("auto_language:")] == [ca.CAPABILITY]
     assert body.get("app_action") == {"key": "orders_mine", "route": "/orders/mine", "label": "My orders"}
 
 

@@ -21,7 +21,7 @@ from google.genai import types
 from app.services import answer_corrections, live_lookup, real_cost, voice_tags
 from app.services.runtime_time_context import grounded_search_query, needs_live_verification, runtime_context_block
 from app.services.conversation_relation import ConversationRelationEngine
-from app.services import advice_memory, ai_choice, answer_card, app_facts, crisis_support, reply_suggestions
+from app.services import advice_memory, ai_choice, answer_card, app_facts, auto_language, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
 from app.services import company_rest, exact_sums, openai_models, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
@@ -122,8 +122,13 @@ def _reply_language_rule(locale: str, words: str | None = None, capabilities: An
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
     such as 'yes', 'ok', 'go' or '?' must never switch the reply to English."""
-    from app.services import romanized_language
-    rule = _chosen_letters_rule(locale, capabilities) or _reply_language_rule_base(locale, words)
+    from app.services import read_script, romanized_language
+    wish = auto_language.wish_of(capabilities)
+    if auto_language.on(capabilities) and not wish:  # owner 2027-01-01: the AI hears the language itself (auto_language.py)
+        letters = next((kind for kind, cap in read_script.CAPS.items() if cap in (capabilities or ())), "")
+        rule = auto_language.rule(capabilities, letters)
+    else:
+        rule = _chosen_letters_rule(wish or locale, capabilities) or _reply_language_rule_base(wish or locale, words)
     if romanized_language.names_a_language(words):
         # Chat-quality run 2026-11-29: "translate into Telugu" / "poem in Telugu" came back in English letters.
         rule += ("A translation or a text the person asks for IN A NAMED LANGUAGE is written in that language's own "
@@ -2434,7 +2439,7 @@ class UniversalAIAssistantService:
             + _CACHE_MARK  # everything above is the same every turn (for this app version) -> cached
             + ai_choice.cards_block(chat_cards)
             + advice_memory.prompt_block(ledger)
-            + _reply_language_rule(locale, self.own_words(message), capabilities) +
+            + _reply_language_rule(locale, self.own_words(message), capabilities) + auto_language.json_keys(capabilities) +
             f"Known user location: {clean_location or 'none (ask if the request needs it)'}\n"
             + kit_pages.prompt_block(self.own_words(message), compact_history)
             + one_setup.prompt_block(capabilities)
@@ -2558,7 +2563,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page", "lang", "lang_wish") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2587,6 +2592,8 @@ class UniversalAIAssistantService:
         try:
             if not isinstance(data, dict):
                 return None
+            heard = auto_language.told(data) if auto_language.on(capabilities) else {}
+            locale = heard.get("lang") or locale  # every fixed line below follows the language of the answer
             domain = str(data.get("domain", "UNKNOWN") or "UNKNOWN").upper().strip()
             if domain not in self.ALLOWED_DOMAINS:
                 domain = "UNKNOWN"
@@ -2610,7 +2617,7 @@ class UniversalAIAssistantService:
             data = one_setup.filled(data, capabilities)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
-                        "entities": entities, "to_pay": True}
+                        "entities": entities, "to_pay": True, **heard}
             if (one_setup.place(data.get("go_page"), capabilities) and not one_setup.said_open(self.own_words(clean)) and "shop_talk" in tuple(chat_cards or ())
                     and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
@@ -2630,7 +2637,7 @@ class UniversalAIAssistantService:
                 # It took a question for "where is it" and left the answer out: the shop's books answer, else it answers once more.
                 if "shop_talk" in tuple(chat_cards or ()) and "seller_mode" in (capabilities or ()):
                     return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk", "confidence": confidence,
-                            "entities": entities, "chat_card": "shop_talk"}
+                            "entities": entities, "chat_card": "shop_talk", **heard}
                 again = self._decision_json(prompt + "\nThey did NOT ask where a page is: answer the question itself in reply, without \"where\".", clean, clean_location,
                                             cache_upto=cache_upto)
                 if isinstance(again, dict) and str(again.get("reply") or "").strip(" .…"):
@@ -2654,10 +2661,10 @@ class UniversalAIAssistantService:
                 ai_choice.settle_skill(picked, data, entities, chat_cards)
                 if picked["chat_card"] == "shop_talk":
                     return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "shop_talk",
-                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk", **buying}
+                            "confidence": confidence, "entities": entities, "chat_card": "shop_talk", **buying, **heard}
             if exact_sums.chosen(data, capabilities, self.attachment_facts_of(clean)):  # the calculator answers (exact_sums.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "exact_sums", "confidence": confidence,
-                        "entities": entities, "sums": True}
+                        "entities": entities, "sums": True, **heard}
             if not reply:
                 return None
             # What the AI itself chose (make / length / cards / refusal) -- the ONLY thing that starts a tool.
@@ -2978,6 +2985,7 @@ class UniversalAIAssistantService:
                 **({"deep": True} if deep_turn else {}),
                 **({"corrected": True} if data.get("corrected") is True else {}),
                 **{key: value for key, value in chose.items() if value},
+                **heard,
             }
         except Exception:
             # Previously silent -- this made every AI-call failure (bad API
