@@ -504,6 +504,14 @@ def _silent_shops(n: Night, s: Sheet) -> None:
         s.about(f"shop:{r['business_id']}", f"{shop}, ఆర్డర్లు చూడలేదు", ("call_shop",), "shopretention", r["business_id"])
 
 
+def _sale_stops(n: Night, s: Sheet) -> None:
+    """What the buy-and-sell CEO found and put right (commerce_chief.py), the last day."""
+    rows = n.rows("SELECT trouble, how, solved_at FROM chief_troubles WHERE found_at >= ? OR solved_at = ''", (n.ago(1),))
+    if rows:
+        still = sum(not r["solved_at"] for r in rows)
+        s.add(f"అమ్మకాల్లో ఆగినవి {len(rows)}, సరైనవి {len(rows) - still}, ఇంకా ఆగి ఉన్నవి {still}")
+
+
 def _posts(n: Night, s: Sheet) -> None:
     since = (n.now.astimezone(IST).date() - timedelta(days=7)).isoformat()
     for r in n.rows("SELECT page, COUNT(*) AS n FROM company_proposals WHERE kind = 'post' AND state = 'yes' AND day >= ? GROUP BY page", (since,)):
@@ -542,7 +550,7 @@ READS: Dict[str, tuple] = {
     "social": (("పోస్టులు", _posts),),
     "audit": (("హెచ్చరికలు", _alerts), ("చాట్ జవాబులు", _checked), ("AI తెలియనివి", _gaps), ("పేజీ సలహాలు", _pages), ("ఆర్డర్లు", _orders),
               ("ఆర్డర్ సమస్యలు", _unhappy), ("AI కాల్స్", _ai_failures)),
-    "care": (("సపోర్ట్", _support), ("ఆర్డర్ కేర్", _care_cases), ("చూడని ఆర్డర్లు", _silent_shops)),
+    "care": (("సపోర్ట్", _support), ("ఆర్డర్ కేర్", _care_cases), ("చూడని ఆర్డర్లు", _silent_shops), ("అమ్మకాల CEO", _sale_stops)),
     "ceo": (("వాడినవాళ్లు", _people), ("మిగతా రిపోర్టులు", _others)),
 }
 
