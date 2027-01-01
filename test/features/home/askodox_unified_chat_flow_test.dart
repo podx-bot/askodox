@@ -2669,22 +2669,24 @@ void main() {
     expect(find.text('Connect'), findsNothing);
   });
 
-  testWidgets('Telugu chosen for the replies keeps Telugu replies and result labels, whatever language is typed', (tester) async {
+  testWidgets('the server heard Telugu in words no table knows: what is drawn with the answer is Telugu, the next question too', (tester) async {
     final h = _Harness(
       matches: _FakeMatchRepository([
         const UniversalMatchResult(dealId: '91', matches: [_onlineMatch]),
       ]),
+      assistant: _Assistant((message) => {
+            'reply': 'Sare, mixer grinder chupistunnanu.', 'domain': 'PRODUCT', 'transactional': true, 'action': 'search_products', 'confidence': 0.9,
+            'entities': {'subject': 'mixer grinder'}, 'search_ready': true, 'search_subject': 'mixer grinder', 'source': 'universal_ai', 'reply_language': 'te',
+          }),
     );
-    await h.pump(tester, locale: 'te');
-    ProviderScope.containerOf(tester.element(find.byType(AskodoxPrimaryHomeScreen)))
-        .read(askodoxLanguageLockProvider.notifier)
-        .state = 'te';
-    await h.send(tester, 'I want to buy a mixer grinder in Vijayawada');
-
-    expect(h.assistant.requests.single['locale'], 'te');
-    expect(find.textContaining('సరిచూసిన షాపు దగ్గర్లో ఇంకా దొరకలేదు'), findsOneWidget);
-    expect(find.text('దగ్గర దొరకలేదు -- ఆన్‌లైన్ ఎంపికలు'), findsOneWidget);
-    expect(find.text('తెరవండి'), findsOneWidget);
+    await h.pump(tester, locale: 'en');
+    await h.send(tester, 'mixxi konali');
+    expect(h.assistant.requests.single['locale'], 'en');
+    expect(h.assistant.requests.single['capabilities'], isNot(contains('lang_lock')));
+    expect(find.text('తెరవండి'), findsWidgets);
+    expect(find.text('Open'), findsNothing);
+    await h.send(tester, 'ok');
+    expect(h.assistant.requests.last['locale'], 'te');
   });
 
   // Owner rule 2026-10-12 (the UI language never forces the reply) + his phone test 2026-12-15: a Telugu app with an

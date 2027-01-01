@@ -65,25 +65,26 @@ void main() {
         reason: 'plain English is never mistaken for a romanized language');
     expect(askodoxRomanizedLanguage('kya'), isNull, reason: 'one marker is not enough');
   });
-  test('explicit Telugu lock survives bad English STT until explicitly released', () async {
-    SharedPreferences.setMockInitialValues({});
+  test('what the server heard is the chat\'s language, also for words no table knows; an older version\'s lock is gone', () async {
+    SharedPreferences.setMockInitialValues({
+      'askodox.conversation.language.lock.v1': 'en',
+      'askodox.conversation.language.v1': 'en',
+    });
     final c = ProviderContainer();
     addTearDown(c.dispose);
+    c.read(appSettingsProvider.notifier).setLocale(const Locale('en'));
     final notifier = c.read(askodoxConversationLanguageProvider.notifier);
-
-    await notifier.observe('telugu lo chapandi lock');
-    expect(c.read(askodoxLanguageLockProvider), 'te');
+    await notifier.observe('frize konali'); // owner 2027-01-01: answered in English, for no table has the word
+    expect(c.read(askodoxReplyLanguageProvider), 'en', reason: 'only the first guess');
+    await notifier.heard('te');
     expect(c.read(askodoxReplyLanguageProvider), 'te');
-
-    await notifier.observe('This is a long English speech recognition mistake from the microphone');
+    await notifier.observe('dep frezee');
+    expect(c.read(askodoxReplyLanguageProvider), 'te', reason: 'a product name keeps it');
+    await notifier.heard('');
     expect(c.read(askodoxReplyLanguageProvider), 'te');
-
-    await notifier.observe('reply in English');
-    expect(c.read(askodoxLanguageLockProvider), 'en');
-    expect(c.read(askodoxReplyLanguageProvider), 'en');
-
-    await notifier.observe('back to automatic');
-    expect(c.read(askodoxLanguageLockProvider), isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.containsKey('askodox.conversation.language.lock.v1'), isFalse);
+    expect(prefs.getString('askodox.conversation.language.v1'), 'te');
   });
 
   test('Tenglish request is treated as explicit Telugu-family conversation preference', () {
@@ -91,25 +92,19 @@ void main() {
     expect(askodoxExplicitLanguageSwitch('telugu english mix lo cheppu'), 'te');
   });
 
-  test('header language choice is an explicit lock: replies, header and STT text agree', () async {
+  test('the language picked for the screens never ties the answers', () async {
     SharedPreferences.setMockInitialValues({});
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final notifier = c.read(askodoxConversationLanguageProvider.notifier);
-    await notifier.observe('telugu lo cheppu');
-    expect(c.read(askodoxReplyLanguageProvider), 'te', reason: 'explicit Telugu lock (PR #166)');
-    // A bad English STT transcript never overrides the Telugu lock.
-    await notifier.observe('I would like to see the cheapest options available near me');
-    expect(c.read(askodoxReplyLanguageProvider), 'te');
-    // Choosing English in the header is explicit too: the lock moves with it.
-    await notifier.lockTo('en');
-    expect(c.read(askodoxReplyLanguageProvider), 'en');
-    expect(c.read(askodoxLanguageLockProvider), 'en');
-    // "Automatic" releases the lock; the detected language takes over again.
-    await notifier.lockTo('auto');
-    expect(c.read(askodoxLanguageLockProvider), isNull);
     await notifier.observe('నాకు TV కావాలి');
-    expect(c.read(askodoxReplyLanguageProvider), 'te');
+    c.read(appSettingsProvider.notifier).setLocale(const Locale('en'));
+    notifier.screensChanged();
+    expect(c.read(askodoxReplyLanguageProvider), 'en', reason: 'nothing said since');
+    await notifier.observe('నాకు TV కావాలి');
+    expect(c.read(askodoxReplyLanguageProvider), 'te', reason: 'they speak Telugu, the buttons are English');
+    await notifier.observe('I would like to see the cheapest options available near me');
+    expect(c.read(askodoxReplyLanguageProvider), 'en');
   });
 
   test('APK 1316: Telugu speech gets Telugu replies even when the app UI language is English (no lock)', () async {
@@ -125,10 +120,8 @@ void main() {
     expect(c.read(askodoxReplyLanguageProvider), 'te', reason: 'a short Latin answer keeps the language');
     await notifier.observe('Can you please show me the cheapest options nearby');
     expect(c.read(askodoxReplyLanguageProvider), 'en', reason: 'a real English sentence switches');
-    // An explicit lock still wins over what is observed.
-    await notifier.lockTo('hi');
     await notifier.observe('నాకు బిల్ పేమెంట్ చేయాలి');
-    expect(c.read(askodoxReplyLanguageProvider), 'hi');
+    expect(c.read(askodoxReplyLanguageProvider), 'te', reason: 'and back with the next words');
   });
 
   test('phone test 2026-12-15: a Telugu app + an English question = everything in English, then Telugu again', () async {
@@ -152,6 +145,5 @@ void main() {
     expect(askodoxAnswerLanguage([english, 'వీటిలో ఏది మంచిది?'], current: 'en'), 'te');
     expect(askodoxAnswerLanguage(['mujhe AC chahiye'], current: 'te'), 'hi');
     expect(askodoxAnswerLanguage(['500'], current: 'te'), 'te', reason: 'nothing shown: the language in use');
-    expect(askodoxAnswerLanguage([english], current: 'te', locked: true), 'te', reason: 'a chosen language wins');
   });
 }
