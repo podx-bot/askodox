@@ -240,6 +240,14 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "drop", "description": "The shop keeper does not want what is waiting.", "input_schema": {"type": "object", "properties": {}}},
     {"name": "leave", "description": "Their words are not about anything you look after.", "input_schema": {"type": "object", "properties": {}}},
 ]
+# Given only when this phone has the page (owner 2027-01-01, real-model check: on the My Business side "fill my shop" came here and
+# was answered with "which items?", the very typing the shop-ready agent is there to spare them).
+FILL_SHOP = {"name": "fill_shop", "description": "They want ASKODOX ITSELF to put in the items, rates or details of their shop, all of them or whatever is empty, without "
+             "naming each one (\"నా షాప్ అంతా నింపు\", \"అన్ని రేట్లు నువ్వే పెట్టు\", \"I cannot type each item\", \"fill the empty rates\"; also when the shop has no items yet). ASKODOX's own list for "
+             "their kind of shop opens, with rates to agree to. Use it at once: never ask which items they sell and never say you cannot. Not this: items or rates they name "
+             "themselves (\"chicken 240\"), all rates up or down by a percent.",
+             "input_schema": {"type": "object", "properties": {"say": {"type": "string", "description": "One short warm line in their language: you are opening it, they look "
+                                                               "at the rates and say yes. No figures."}}, "required": ["say"]}}
 
 
 class ToolError(Exception):
@@ -298,6 +306,7 @@ class Desk:
         self.reads = reads  # TalkStore: supplier bills read from a photo and not entered yet
         self.reach = reach  # offers, the shop link and the customer list (shop_reach.py)
         self.eyes = eyes  # the shop's cameras (shop_eyes.py)
+        self.fills = False  # this phone has the page that fills the whole shop (shop_ready.py)
         self.found: dict[str, dict[str, Any]] = {}  # camera work named in this turn
         self.photos: dict[str, dict[str, Any]] = {}
         self.now = today or (lambda: datetime.now(IST))
@@ -1682,7 +1691,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
         data = ask(system=SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script."),
                                     "today": today.strftime("%Y-%m-%d, %A"),
                                     "days": ", ".join((today + timedelta(days=n)).strftime("%A %Y-%m-%d") for n in range(1, 9)), "look": look, "waiting": held} + note,
-                   tools=TOOLS, messages=messages)
+                   tools=[*TOOLS, FILL_SHOP] if desk.fills else TOOLS, messages=messages)
         calls += 1
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
         uses = [b for b in blocks if b.get("type") == "tool_use"]
@@ -1708,6 +1717,12 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
             try:
                 if name == "leave":
                     return None
+                if name == "fill_shop" and desk.fills:
+                    line = _own_language(re.sub(r"[*_#`]+", "", str(given.get("say") or "")).strip()[:240], language)
+                    if not line or re.search(r"\d", line):  # a rate is only said by the page that made it
+                        line = ("మీ షాప్ ఐటమ్స్, రేట్లు నేనే నింపుతాను. చూసి సరే అనండి.", "आपकी दुकान का सामान और दाम मैं भर देता हूँ। देखकर हाँ कहिए।",
+                                "I will fill in the items and rates of your shop. Look at them and say yes.")[at]
+                    return {**done(line), "page": "shop_ready"}
                 if name == "propose":
                     changes = desk.with_rates([desk.check(c, language) for c in given.get("changes") or [] if isinstance(c, dict)])
                     if not changes:

@@ -226,6 +226,26 @@ def test_other_work_leaves_the_talk(shop):
     assert st.turn({}, "బాకీలు", shop.desk("app-phone-9300000099"), ask=Brain()) is None, "no shop, no talk"
 
 
+def test_fill_my_shop_opens_the_page_that_does_it(shop):
+    """Real-model check 2027-01-01: on the My Business side "fill my shop" was answered with "which items?"."""
+    given = []
+
+    def brain(blocks):
+        def ask(*, system, tools, messages):
+            given.append([t["name"] for t in tools])
+            return {"content": blocks}
+        return ask
+
+    desk = shop.desk()
+    st.turn({}, "నా షాప్ అంతా నింపు", desk, ask=brain([use("leave")]))
+    assert "fill_shop" not in given[-1], "a phone without the page is not promised one"
+    desk.fills = True
+    done = st.turn({}, "నా షాప్ అంతా నింపు", desk, ask=brain([use("fill_shop", say="మీ షాప్ అంతా నేనే నింపుతాను, చూడండి.")]))
+    assert "fill_shop" in given[-1] and done["page"] == "shop_ready" and done["reply"] == "మీ షాప్ అంతా నేనే నింపుతాను, చూడండి." and not done["wrote"]
+    made_up = st.turn({}, "నా షాప్ అంతా నింపు", desk, ask=brain([use("fill_shop", say="చికెన్ ₹240 పెట్టాను.")]))
+    assert "240" not in made_up["reply"] and made_up["page"] == "shop_ready"
+
+
 def test_staff_see_and_do_only_what_their_role_allows(shop):
     shop.owes("రమేష్", "9300000041", 5)
     with shop.store._tx() as conn:
@@ -614,8 +634,19 @@ def test_in_the_chat_for_testers_and_the_cards_come_back_when_it_fails(tmp_path,
         monkeypatch.setattr(service, "write_text", lambda *_a, **_k: json.dumps({"action": intent}), raising=False)
         bar = client.post(f"/api/pos/businesses/{made.json()['id']}/ask", headers=head, json={"text": "ఈ రోజు అమ్మకం ఎంత?", "page": "chat", "lang": "te"})
         assert bar.status_code == 200 and bar.json()["intent"] == "unknown", bar.text
+    # "fill my shop" too: the items page is not it (real-model check 2027-01-01)
+    monkeypatch.setattr(service, "write_text", lambda *_a, **_k: json.dumps({"action": "fill_shop"}), raising=False)
+    bar = client.post(f"/api/pos/businesses/{made.json()['id']}/ask", headers=head, json={"text": "నా షాప్ అంతా నింపు", "page": "chat", "lang": "te"}).json()
+    assert bar == {"intent": "unknown", "reply": "", "open": None}
     client.app.state.container.shop_talk_store.save(OWNER, {**client.app.state.container.shop_talk_store.get(OWNER), "hint": None})
     assert client.get("/api/pos/businesses", headers=head).json()["businesses"][0]["shop_talk"] is True
+    # "fill my shop": the app opens the page, so no card is named beside it
+    brain.rounds.append([use("fill_shop", say="మీ షాప్ అంతా నేనే నింపుతాను.")])
+    fill = client.post("/api/in-app/assistant", headers=head, json={"message": "నా షాప్ అంతా నింపు", "locale": "te", "history": [],
+                                                                    "capabilities": [*CAPS, "app_actions", "auto_open", "phase1_only", "shop_ready"]}).json()
+    assert fill["app_action"]["route"] == "/my-shop/ready" and not fill["chat_card"] and fill["reply"] == "మీ షాప్ అంతా నేనే నింపుతాను." and fill["source"] in known
+    brain.rounds.append([say("ఎవరూ బాకీ లేరు.")])
+    got = chat("బాకీలు చూపించు")
     # the next words follow the talk: no routing
     routed = len(asked)
     brain.rounds.append([say("స్టాక్‌లో ఇంకా ఏ ఐటమ్ లేదు.")])

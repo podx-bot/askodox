@@ -77,6 +77,12 @@ def main() -> int:
                 print(f"FAIL {word}: {[(i['name'], i['price_paise'] / 100) for i in hit[:3]]}")
     in_app_assistant._has_shop = lambda request, user: True
     test_runs.who_tests = lambda *_a: (None, True)  # as on the owner's own phone: the shop talk is on
+    for words, want in SAY:  # the app asks the shop's own bar first when "my shop" stands in the words: it must hand these on
+        if want:
+            out = client.post(f"/api/pos/businesses/{shop}/ask", headers=head, json={"text": words, "page": "chat", "lang": "te"}).json()
+            right = not out.get("open") and not out.get("reply")
+            bad += not right
+            print(f"{'ok  ' if right else 'FAIL'} [bar] {words} -> {out.get('intent')} / {out.get('open') or '-'}")
     for side in ("seller_mode", "buyer_mode"):
         for words, want in SAY:
             out = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "te", "history": [], "capabilities": [
