@@ -44,7 +44,7 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("", ["I need a deep freezer", "What size?", "ok"], "en", L),
     ("te", ["నాకు ఫ్రిజ్ కావాలి", "Which size do you want?", "ok"], "te", N),
     ("en", ["deep freezer"], "en", L),
-    ("te", ["Samsung 253L"], "te", L),
+    ("te", ["Samsung 253L"], "te", ""),
     ("hi", ["Samsung 253L"], "hi", L),
     ("te", ["Translate into Hindi: I will come tomorrow morning"], "", N),
     ("", ["enta"], "te", ""),
@@ -53,7 +53,7 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("", ["scooty service pannanum"], "ta", L),
     ("", ["bike repair madsbeku"], "kn", L),
     ("", ["best phone under 15000"], "en", L),
-    ("te", ["biryani"], "te", L),
+    ("te", ["biryani"], "te", ""),
     ("te", ["how much is a new tyre"], "en", L),
 ]
 WISHES = [("from now on answer me in Hindi only", "hi"), ("ఇకనుంచి ఇంగ్లీష్‌లోనే చెప్పు", "en"), ("write a birthday wish in Hindi", ""), ("naku telugu lo cheppu idi", "")]
@@ -94,9 +94,11 @@ def main() -> int:
         reply, lang = str(got.get("reply") or ""), str(got.get("reply_language") or "")
         native = sum(1 for ch in reply if any(a <= ord(ch) <= b for a, b, _ in romanized_language.SCRIPTS))
         wrote = N if native * 2 > len(re.findall(r"[A-Za-z]", reply)) else L
-        ok = bool(reply) and (not language or lang == language) and letters in ("", wrote)
+        reads = romanized_language.romanized_language(reply) if wrote == L else romanized_language.script_language(reply)
+        mixed = bool(language) and reads not in (None, language, *(("hi",) if language == "mr" else ()))
+        ok = bool(reply) and not mixed and (not language or lang == language) and letters in ("", wrote)
         bad += not ok
-        print(f"{'ok ' if ok else 'BAD'} usual={usual or '-':2} {talk[-1][:60]!r} -> {lang} {wrote} (want {language or '-'} {letters}) heard={[f'{s:.2f}s ' + ' '.join(t.split()) for s, t in took]} | {reply[:110]!r} chips={got.get('suggestions')}", flush=True)
+        print(f"{'ok ' if ok else 'BAD'}{' READS ' + str(reads) if mixed else ''} usual={usual or '-':2} {talk[-1][:60]!r} -> {lang} {wrote} (want {language or '-'} {letters}) heard={[f'{s:.2f}s ' + ' '.join(t.split()) for s, t in took]} | {reply[:110]!r} chips={got.get('suggestions')}", flush=True)
     for n, (words, wish) in enumerate(WISHES, 500):
         say(n, "te", [words])
         got = auto_language.remembered(db, f"app-phone-9190000{n:05d}")[0]

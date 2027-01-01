@@ -27,6 +27,8 @@ def test_the_usual_language_is_learned_from_what_the_ai_heard(tmp_path):
         al.learn(db, "u1", "hi", "mujhe yeh chahiye")
     assert al.remembered(db, "u1")[1] == "hi", "they moved to another language"
     assert al.remembered(db, "u2") == ("", "", False)
+    al.learn(db, "u4", "hi", "मुझे फ्रिज लेना है")
+    assert al.remembered(db, "u4")[1] == "hi", "words in their own script count too"
     al.learn(db, "", "te", "frize konali")
     al.learn(db, "u3", "klingon", "frize konali")
     assert al.remembered(db, "u3") == ("", "", False)
@@ -85,6 +87,9 @@ def test_who_listens_and_what_comes_of_it():
     for words in ("ok", "yes thank you", "7", "", "నాకు ఫ్రిజ్ కావాలి"):
         assert al.listener(quiet, words, []) is None, words
     assert al.listener(type("No", (), {})(), "frize konali", []) is None
+    explains = _Service('The message "mujhe purana phone bechna h" is Hindi written in Roman script, not Urdu')
+    assert al.listener(explains, "mujhe purana phone bechna h", []).language() == "hi"
+    assert al.listener(_Service('{"shows": "mr", "wish": ""}'), "मला फ्रिज हवा आहे", [], known="te").language() == "mr", "one script, two languages: somebody listens"
     late = al.Hearing(lambda _: time.sleep(0.4) or '{"shows": "te"}', "frize konali", [])
     assert late.language(0.05) == "" and late.language(2) == "te", "an answer never waits for ever"
     wish = al.listener(_Service('{"shows": "te", "wish": "hi"}'), "ఇకనుంచి హిందీలో చెప్పు telugu kadu", [], known="te")
@@ -98,6 +103,13 @@ def test_letters_stay_when_a_name_is_typed_in_a_talk_in_telugu_letters():
     rule = svc._reply_language_rule("te", "dep frezee", [al.KEEP_LETTERS])
     assert "own native script, as they wrote before" in rule
     assert "READ ONLY" in svc._reply_language_rule("te", "x", [al.KEEP_LETTERS, "read_native"]), "their own choice first"
+
+
+def test_the_letters_are_read_by_code_not_by_the_model():
+    assert "WRITTEN IN ENGLISH LETTERS" in svc._reply_language_rule("te", "dep frezee", []) and "look at the letters" not in svc._reply_language_rule("te", "dep frezee", [])
+    assert "own native script" in svc._reply_language_rule("ta", "எனக்கு ஃபேன் வேண்டும்", [])
+    assert "in Tamil in English letters" in svc._language_reminder("ta", "fan venum", []) and "in Telugu in its own script" in svc._language_reminder("te", "fan", [al.KEEP_LETTERS])
+    assert "suggestion in English;" in svc._language_reminder("en", "show me a fan", []) and svc._language_reminder("te", "translate into Hindi: come", []) == ""
 
 
 def test_another_language_than_the_first_guess_drops_the_early_answer():

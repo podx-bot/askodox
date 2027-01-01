@@ -32,6 +32,11 @@ _SHARED = {"hi": ("mr",), "bn": ("as",)}  # one script, two languages
 _BARE = {"ok", "okay", "k", "yes", "no", "hi", "hii", "hello", "hey", "thanks", "thank", "you", "hmm", "good", "super", "bye"}
 
 
+def words_of(text: Any) -> list[str]:
+    """Words of two letters and more, in any script (a Telugu or Hindi word is letters AND signs; no numbers)."""
+    return [w for w in re.findall(r"[^\s.,!?;:()\[\]{}\"'`/\\|_+=*&#@₹-]{2,}", str(text or "").lower()) if not w[0].isdigit()]
+
+
 def code(value: Any) -> str:
     """'te-IN' / 'Telugu' / 'TE' -> 'te'; anything else -> ''."""
     text = str(value or "").strip().lower()
@@ -70,7 +75,7 @@ def most(codes: list[str]) -> str:
 def learn(db: str, user: str, spoken: str, words: str, wish: Any = None) -> None:
     """What these words showed, as the AI heard it ('' = nothing). One word says nothing about a person either."""
     wish = AUTO if str(wish or "").strip().lower() == AUTO else code(wish)
-    spoken = code(spoken) if len(re.findall(r"[^\W\d_]{2,}", str(words or ""))) >= 2 else ""
+    spoken = code(spoken) if len(words_of(words)) >= 2 else ""
     if not user or not (spoken or wish):
         return
     try:
@@ -112,7 +117,7 @@ def of_talk(history: Iterable[Mapping[str, Any]]) -> str:
 
 def wrote_native(history: Iterable[Mapping[str, Any]]) -> bool:
     """Their last words before these were in an Indian script: a product name typed now does not change the letters they read."""
-    said = [str(t.get("text") or "") for t in history or [] if str(t.get("role") or "") == "user" and re.search(r"[^\W\d_]{2}", str(t.get("text") or ""))]
+    said = [str(t.get("text") or "") for t in history or [] if str(t.get("role") or "") == "user" and words_of(t.get("text"))]
     return bool(said) and romanized_language.script_language(said[-1]) is not None
 
 
@@ -129,12 +134,13 @@ def keep(db: str, user: str, history: Iterable[Mapping[str, Any]], phone: str, e
 
 # ------------------------------------------------------------------------------------------------------- who listens
 _LISTEN = """In which language is this person in India speaking? People type Telugu, Hindi, Tamil and the others in English letters, misspelt and cut short, mixed
-with English product words. Judge the words around the product name: one verb or ending is enough ("fan konali" Telugu, "fan lagana" Hindi, "fan vangalam" Tamil,
-"fan beku" Kannada, "fan vanganam" Malayalam, "fan lagbe" Bengali, "fan pahije" Marathi, "fan joie" Gujarati, "fan chahida" Punjabi). Every language is its own: never
-Telugu by habit.
+with English product words. Judge the words around the product name; one verb or its ending is enough:
+Telugu -ali, -andi, -undi, -unna (fan konali, pettali) | Hindi -na hai, -na h, chahiye (fan lagana hai) | Tamil -num, -anum, vendum (fan venum, podanum) | Kannada -beku,
+-beku always, ide (fan beku, hakbeku) | Malayalam -anam, venam (fan venam, idanam) | Bengali -bo, lagbe, korbo (fan lagbe) | Marathi pahije, -aycha, aahe (fan pahije) |
+Gujarati joie, -vu che (fan joie che) | Punjabi chahida, -na e (fan chahida). Every language is its own: never Telugu by habit.
 {before}THE MESSAGE: {words}
 
-Return ONLY JSON: {{"shows": "", "wish": ""}}
+Your whole reply is this one JSON, no other word before or after it: {{"shows": "", "wish": ""}}
 shows = {codes}; en only for words that really are English speech ("show me a fan", "how much"); none when it is just a product, brand, model or place name (also
 misspelt, also with a size: "celing fen", "Bajaj 1200mm"), a number, ok or yes: anybody could have typed that.
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "".
@@ -153,6 +159,9 @@ def _told(raw: Any) -> dict[str, str]:
         data = json.loads(found.group(0)) if found else {}
     except ValueError:
         data = {}
+    if not found:  # it explained instead ("... is Hindi written in Roman script"): the language it names first
+        at = {c: where for c, name in NAMES.items() if (where := str(raw or "").find(f"is {name}")) >= 0}
+        data = {"shows": min(at, key=at.get)} if at else {}  # type: ignore[arg-type]
     wish = str(data.get("wish") or "").strip().lower()
     return {"shows": code(data.get("shows")), "wish": AUTO if wish == AUTO else code(wish)}
 
@@ -191,7 +200,7 @@ def listener(service: Any, words: str, history: Any, *, wished: str = "", known:
     ask = getattr(service, "_call_claude", None)
     if ask is None or not getattr(service, "anthropic_api_key", ""):
         return None
-    said = re.findall(r"[^\W\d_]{2,}", str(words or "").lower())
+    said = words_of(words)
     if not said or all(w in _BARE for w in said):
         return None
     if not romanized_language.names_a_language(words) and (wished or settled(words, known)):

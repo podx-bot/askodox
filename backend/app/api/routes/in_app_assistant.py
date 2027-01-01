@@ -421,7 +421,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=lambda: _user_memory(request))
     sure = auto_language.settled(user_words, keep if theirs else "")
     hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
-    locale = wish or sure or keep
+    locale = wish or sure or typed_script or keep
     if hearing is not None and not theirs:
         locale = hearing.language() or locale  # nobody we know: first hear them, then everything below is in their language
     letters = read_script.choice(db_path, reader, user_words, history)

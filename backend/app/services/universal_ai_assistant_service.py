@@ -132,6 +132,19 @@ def _reply_language_rule(locale: str, words: str | None = None, capabilities: An
     return rule
 
 
+def _language_reminder(locale: str, words: str, capabilities: Any) -> str:
+    """One line right before the person's words: Tamil was answered in Telugu, for the examples far above are Telugu (real model 2027-01-01)."""
+    from app.services import read_script, romanized_language
+    name = _LANGUAGE_NAMES.get(auto_language.code(locale))
+    if not name or romanized_language.names_a_language(words):
+        return ""
+    caps = capabilities or ()
+    native = (read_script.CAPS[read_script.NATIVE] in caps or auto_language.KEEP_LETTERS in caps or romanized_language.script_language(words) is not None
+              or not re.search(r"[A-Za-z]{2}", str(words or "")))
+    letters = "" if name == "English" else " in its own script" if native and read_script.CAPS[read_script.LATIN] not in caps else " in English letters"
+    return f"Write reply, next_question and every suggestion in {name}{letters}; say nothing about languages or letters.\n"
+
+
 def _chosen_letters_rule(locale: str, capabilities: Any) -> str:
     """The letters this person chose to READ (read_script.py); "" = no choice, the letters they typed decide."""
     from app.services import read_script
@@ -163,12 +176,23 @@ def _reply_language_rule_base(locale: str, words: str | None = None) -> str:
     name = _LANGUAGE_NAMES.get(code)
     if not name:
         return "Locale hint: auto\n"
-    if code != "en" and _typed_in_latin(words or "") and not romanized_language.names_a_language(words or ""):
+    # Which language it is, is known by now (auto_language.py); the letters are read off the words themselves. Told to look at the letters
+    # itself, the model wrote that down in its answer ("the message is in English letters, so ...", real model 2027-01-01).
+    typed = str(words or "")
+    spoken_words = (f"WORDS: the {name} people really speak at home -- an English word only when they use it themselves (phone, mixie, bill), never a "
+                    "label or idea translated from English ('my pick', 'fermentation' = the batter rises); every word must be a real word. Never state a "
+                    "detail they did not give (family size, daily use) as if they had, and never end on an empty line like 'the decision is yours'.\n")
+    if code != "en" and re.search(r"[A-Za-z]{2}", typed) and not romanized_language.names_a_language(typed) and romanized_language.script_language(typed) is None:
         return (
-            f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS (the person typed {name} in English letters, "
-            f"so answer the same way: never native script, not even for headings or bullet text). Keep this for EVERY "
-            "turn, including short answers like yes / ok / go / ?. Only a clear request to change language or script "
-            "changes this. Keep brand names, product names and source titles as they are.\n"
+            f"Reply language: {name} ({code}), WRITTEN IN ENGLISH LETTERS, the way people text {name}: never native script, not even for headings, bullets "
+            "or chips. Keep this for EVERY turn, including short answers like yes / ok / go / ?. Only a clear request to change language or script changes "
+            "this. Keep brand names, product names and source titles as they are. " + spoken_words
+        )
+    if code != "en" and romanized_language.script_language(typed) is not None and not romanized_language.names_a_language(typed):
+        return (
+            f"Reply language: {name} ({code}), in {name}'s own native script for EVERY turn, headings, bullets and chips too, even when a photo label, "
+            "document or web text in this turn is in English. Only a clear request to change language changes this. Keep brand names, product names and "
+            "source titles as they are. " + spoken_words
         )
     if code == "en":
         return (f"Reply language: {name} ({code}). Write reply in {name} for EVERY turn, including short answers like "
@@ -2459,6 +2483,7 @@ class UniversalAIAssistantService:
             )
             + runtime_block + "\n"
             + grounding_block
+            + _language_reminder(locale, self.own_words(message), capabilities)
             + f"Current user message: {clean}"
             )
             mark = text.index(_CACHE_MARK)
