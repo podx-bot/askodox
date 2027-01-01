@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/providers/backend_providers.dart' show appConfigProvider, authSessionProvider;
 import '../../../core/share/small_photo.dart';
@@ -19,6 +20,7 @@ import '../../../shared/widgets/net_picture.dart';
 import '../../../core/i18n/app_words.dart';
 import '../../item_page/item_page_seller.dart' show AskodoxItemPageRow;
 import '../../item_page/neat_photo.dart';
+import '../../shop_ready/no_price.dart';
 import '../../turn_view/turn_view.dart' show AskodoxTurnRow;
 
 /// An item's own photo: the public address of the shop page, the same as on the customer's menu, so it is kept on the phone and
@@ -373,6 +375,68 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
     }
   }
 
+  Widget _photoButton(String key, IconData icon, String label, VoidCallback onTap) => OutlinedButton(
+        key: Key(key),
+        style: OutlinedButton.styleFrom(
+            minimumSize: const Size(0, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        onPressed: _busy ? null : onTap,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(label)]),
+        ),
+      );
+
+  /// No selling price stands: said so, with the two ways to one.
+  List<Widget> _noPrice(bool te, AskodoxJson p) => [
+        Text(
+            p['ask_price'] == true
+                ? askodoxWords(te, 'కొనేవాళ్ళు ఈ ధర అడుగుతారు', 'Customers ask you this price')
+                : p['buy_only'] == true
+                    ? askodoxWords(te, 'మీరు కొనే ఐటమ్ ఇది, అమ్మే ధర లేదు', 'You buy this item; it has no selling price')
+                    : askodoxWords(te, 'ఈ ఐటమ్‌కి ఇంకా ధర లేదు', 'This item has no price yet'),
+            key: const Key('askodoxPosNoPrice'),
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          if (askodoxNeedsPrice(p))
+            FilledButton(
+              key: const Key('askodoxPosNoPriceFill'),
+              onPressed: _busy
+                  ? null
+                  : () {
+                      final go = GoRouter.of(context);
+                      widget.onSaved();
+                      go.push('/pos/${widget.businessId}/ready');
+                    },
+              child: Text(askodoxWords(te, 'నువ్వే నింపు', 'You fill it')),
+            ),
+          OutlinedButton(
+            key: const Key('askodoxPosNoPriceOwn'),
+            onPressed: _busy ? null : _ownPrice,
+            child: Text(askodoxWords(te, 'ధర నేను రాస్తా', 'I will write the price')),
+          ),
+        ]),
+        const SizedBox(height: 10),
+      ];
+
+  Future<void> _ownPrice() async {
+    final paise = await askodoxAskNewPrice(context, 0);
+    if (paise == null || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(askodoxPosRepositoryProvider).updateProduct(widget.businessId, '${widget.product['id']}', {'price_paise': paise});
+      if (!mounted) return;
+      askodoxPosSnack(context, askodoxWords(askodoxPosTe(context), 'సేవ్ అయింది ✓', 'Saved ✓'));
+      widget.onSaved();
+    } on AskodoxPosException catch (e) {
+      if (mounted) askodoxPosSnack(context, e.message(askodoxPosTe(context)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final te = askodoxPosTe(context);
@@ -385,43 +449,46 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: photo.isEmpty ? none : AskodoxNetPicture(photo, width: 64, height: 64, fallback: none, waiting: none),
+          // Three equal buttons beside the picture (owner's phone 2027-01-01: one under another they filled half the screen).
+          SizedBox(
+            height: 104,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 104,
+                  child: photo.isEmpty ? none : AskodoxNetPicture(photo, width: 104, height: 104, fallback: none, waiting: none),
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Wrap(spacing: 6, runSpacing: 4, children: [
-                OutlinedButton.icon(
-                  key: const Key('askodoxPosPhotoCamera'),
-                  onPressed: _busy ? null : () => _photo('camera'),
-                  icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                  label: Text(askodoxWords(te, 'ఫోటో తీయండి', 'Take photo')),
-                ),
-                OutlinedButton.icon(
-                  key: const Key('askodoxPosPhotoGallery'),
-                  onPressed: _busy ? null : () => _photo('gallery'),
-                  icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: Text(askodoxWords(te, 'గ్యాలరీ', 'Gallery')),
-                ),
-                // Owner 2026-11-19: AI studio photo (clothes -> worn by a model; anything else -> a clean shop photo).
-                OutlinedButton.icon(
-                  key: const Key('askodoxPosPhotoStudio'),
-                  onPressed: _busy ? null : _studio,
-                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                  label: Text(askodoxWords(te, 'AI స్టూడియో ఫోటో', 'AI studio photo')),
-                ),
-              ]),
-            ),
-          ]),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Expanded(
+                          child: _photoButton('askodoxPosPhotoCamera', Icons.photo_camera_outlined, askodoxWords(te, 'ఫోటో తీయండి', 'Take photo'),
+                              () => _photo('camera'))),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: _photoButton('askodoxPosPhotoGallery', Icons.photo_library_outlined, askodoxWords(te, 'గ్యాలరీ', 'Gallery'),
+                              () => _photo('gallery'))),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  // Owner 2026-11-19: AI studio photo (clothes -> worn by a model; anything else -> a clean shop photo).
+                  Expanded(
+                      child: _photoButton(
+                          'askodoxPosPhotoStudio', Icons.auto_awesome_outlined, askodoxWords(te, 'AI స్టూడియో ఫోటో', 'AI studio photo'), _studio)),
+                ]),
+              ),
+            ]),
+          ),
           AskodoxTurnRow(businessId: widget.businessId, product: p),
           AskodoxItemPageRow(businessId: widget.businessId, product: p, onSaved: widget.onSaved),
           const Divider(height: 22),
+          if (askodoxPosInt(p['price_paise']) <= 0) ..._noPrice(te, p),
+          // Worked out from a price: nothing to say here until one stands (kept rates are still shown).
+          if (askodoxPosInt(p['price_paise']) > 0 || _rows.isNotEmpty) ...[
           Text(askodoxWords(te, 'పరిమాణం బట్టి ధర', 'Rate by quantity'), style: const TextStyle(fontWeight: FontWeight.w800)),
           RadioGroup<bool>(
             groupValue: _sameRate,
@@ -516,6 +583,7 @@ class _AskodoxPosRatesCardState extends ConsumerState<AskodoxPosRatesCard> {
               onPressed: _busy ? null : _save,
               child: Text(askodoxWords(te, 'ధరలు సేవ్', 'Save rates')),
             ),
+          ],
           ),
         ]),
       ),

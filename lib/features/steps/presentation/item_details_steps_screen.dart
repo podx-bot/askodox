@@ -13,6 +13,7 @@ import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_tiles.dart' show AskodoxPosRatesCard;
 import '../../selling/data/catalogue_repository.dart';
+import '../../shop_ready/no_price.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -1122,7 +1123,9 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
       key: const Key('askodoxItemDetailsSteps'),
       title: title,
       // a bought item with no selling price (owner 2026-11-26): never "₹0"
-      sub: p['buy_only'] == true ? name : '$name · ${askodoxPaise(askodoxPosInt(p['price_paise']))} / ${askodoxUnitWord('${p['unit'] ?? ''}', te)}',
+      sub: p['buy_only'] == true
+          ? name
+          : '$name · ${askodoxItemRate(p, te)}${askodoxPosInt(p['price_paise']) > 0 ? ' / ${askodoxUnitWord('${p['unit'] ?? ''}', te)}' : ''}',
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         // Nothing missing = nothing said (a big 0 only puzzled people).

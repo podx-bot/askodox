@@ -8,9 +8,9 @@ import '../../../core/async/shown_at_once.dart';
 import '../../../core/flags/askodox_release_phase.dart' show askodoxRouteShownNow;
 import '../../business/presentation/biz_menu.dart' show askodoxBizMenuProvider, askodoxMenuSections, askodoxSectionOf;
 import '../../pos/data/pos_repository.dart';
-import '../../pos/domain/pos_money.dart' show askodoxPaise;
 import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/pos_common.dart';
+import '../../shop_ready/no_price.dart';
 import 'step_kit.dart';
 import '../../../core/i18n/app_words.dart';
 import 'package:podx/shared/widgets/page_loading.dart';
@@ -73,6 +73,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
         ? const <AskodoxJson>[]
         : items.where((it) => '${it['name']}'.toLowerCase().contains(q) || '${it['item_no'] ?? ''}' == q).take(30).toList();
     final sections = askodoxMenuSections(items);
+    final unpriced = items.where(askodoxNeedsPrice).length;
     return AskodoxStepScaffold(
       key: const Key('askodoxBizMenuSteps'),
       title: title,
@@ -110,10 +111,21 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
                         key: Key('askodoxBizMenuStepsFound-${it['id']}'),
                         name: '${it['name']}',
                         sub: _sectionLabel(askodoxSectionOf(it), te),
-                        amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
+                        amount: askodoxItemRate(it, te),
                         onTap: () => context.push('/biz/$id/menu/item/${it['id']}'),
                       ),
-                  ] else
+                  ] else ...[
+                    if (unpriced > 0)
+                      AskodoxStepPersonRow(
+                        key: const Key('askodoxBizMenuStepsUnpriced'),
+                        name: te
+                            ? '${askodoxHowMany(unpriced, 'ఐటమ్‌కి', 'ఐటమ్స్‌కి')} ధర లేదు'
+                            : askodoxFill('Items without a price: {0}', [unpriced]),
+                        sub: askodoxWords(te, 'నొక్కండి, నేనే నింపుతాను', 'Tap, I will fill them in'),
+                        amount: '›',
+                        amountColor: askodoxStepWarn,
+                        onTap: () => context.push('/pos/$id/ready'),
+                      ),
                     for (final s in sections)
                       AskodoxStepPersonRow(
                         key: Key('askodoxBizMenuStepsSection-$s'),
@@ -125,6 +137,7 @@ class _BizMenuState extends ConsumerState<AskodoxBizMenuStepsScreen> {
                         amount: '${items.where((it) => askodoxSectionOf(it) == s).length}',
                         onTap: () => context.push('/biz/$id/menu/section/${Uri.encodeComponent(s.isEmpty ? '-' : s)}'),
                       ),
+                  ],
                 ]),
         ),
       ]),
@@ -261,7 +274,7 @@ class _BizSectionState extends ConsumerState<AskodoxBizSectionStepsScreen> {
                     te ? 'ఈ రోజు ${askodoxPosInt(it['sold_today'])} అమ్మాం' : askodoxFill('{0} sold today', [askodoxPosInt(it['sold_today'])]),
                   if (!_isOn(it)) askodoxWords(te, 'ఈ రోజు లేదు', 'Not available today'),
                 ].where((x) => x.isNotEmpty).join(' · '),
-                amount: askodoxPaise(askodoxPosInt(it['price_paise'])),
+                amount: askodoxItemRate(it, te),
                 amountColor: _isOn(it) ? askodoxStepInk : askodoxStepMuted,
                 action: Switch(
                   key: Key('askodoxMenuItemOn-${it['id']}'),

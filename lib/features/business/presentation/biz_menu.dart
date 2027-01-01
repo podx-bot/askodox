@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../pos/data/pos_repository.dart';
-import '../../pos/domain/pos_money.dart' show askodoxPaise, askodoxParsePaise;
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_tiles.dart' show askodoxPosPhotoUrl;
 import '../../../shared/widgets/net_picture.dart';
+import '../../shop_ready/no_price.dart';
 import 'biz_hub.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -115,28 +115,8 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
   }
 
   Future<void> _price(AskodoxJson it) async {
-    final te = askodoxPosTe(context);
-    final c = TextEditingController(text: (askodoxPosInt(it['price_paise']) / 100).toStringAsFixed(0));
-    final value = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(askodoxWords(te, 'కొత్త ధర', 'New price')),
-        content: TextField(
-          key: const Key('askodoxItemPriceBox'),
-          controller: c,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(prefixText: '₹ '),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(askodoxWords(te, 'వద్దు', 'Cancel'))),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(askodoxWords(te, 'సేవ్', 'Save'))),
-        ],
-      ),
-    );
-    c.dispose();
-    final paise = askodoxParsePaise(value ?? '');
-    if (paise != null && paise > 0) await _change({'price_paise': paise});
+    final paise = await askodoxAskNewPrice(context, askodoxPosInt(it['price_paise']));
+    if (paise != null && mounted) await _change({'price_paise': paise});
   }
 
   Future<void> _food() async {
@@ -209,7 +189,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
               ),
               const SizedBox(height: 10),
               AskodoxBizStrip(cells: [
-                (askodoxWords(te, 'ధర', 'Price'), askodoxPaise(askodoxPosInt(it['price_paise'])), AskodoxLook.adapt(const Color(0xFF2B1A0B))),
+                (askodoxWords(te, 'ధర', 'Price'), askodoxItemRate(it, te), AskodoxLook.adapt(const Color(0xFF2B1A0B))),
                 (askodoxWords(te, 'ఈ రోజు', 'Today'), te ? '${askodoxPosInt(it['sold_today'])} అమ్మాం' : askodoxFill('{0} sold', [askodoxPosInt(it['sold_today'])]),
                     AskodoxLook.adapt(const Color(0xFF2B8251))),
                 (askodoxWords(te, 'స్థితి', 'Status'), it['available'] == true ? (askodoxWords(te, 'ఉంది', 'On')) : (askodoxWords(te, 'లేదు', 'Off')),
@@ -232,7 +212,7 @@ class _AskodoxBizItemScreenState extends ConsumerState<AskodoxBizItemScreen> {
                     key: const Key('askodoxItemPrice'),
                     icon: Icons.sell_outlined,
                     title: askodoxWords(te, 'ధర', 'Price'),
-                    sub: askodoxPaise(askodoxPosInt(it['price_paise'])),
+                    sub: askodoxItemRate(it, te),
                     tone: askodoxBizTones['orange']!,
                     minHeight: 78,
                     onTap: () => _price(it),

@@ -91,6 +91,14 @@ def main() -> int:
             right = (key == "shop_ready") == want
             bad += not right
             print(f"{'ok  ' if right else 'FAIL'} [{side}] {words} -> {key or '-'} / {out.get('chat_card') or ''} | {str(out.get('reply') or '')[:110]!r}")
+    for side in ("seller_mode", "buyer_mode"):  # a phone set to English, as the owner's was on 2027-01-01 when the items list opened instead
+        for words, want in SAY:
+            out = client.post("/api/in-app/assistant", headers=head, json={"message": words, "locale": "en", "history": [], "capabilities": [
+                side if c == "seller_mode" else c for c in CAPS] + ["shop_ready", "open_by_id", "lang_lock"]}).json()
+            key = (out.get("app_action") or {}).get("key") or ""
+            right = (key == "shop_ready") == want
+            bad += not right
+            print(f"{'ok  ' if right else 'FAIL'} [en {side}] {words} -> {key or '-'} / {out.get('chat_card') or ''} | {str(out.get('reply') or '')[:110]!r}")
     print(f"{bad} wrong")
     return 1 if bad > 2 else 0
 
