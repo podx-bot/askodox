@@ -188,7 +188,6 @@ def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, st
     return {"key": "where_" + page.replace(".", "_"), "route": route, "label": page_name(page, language), "stay": "yes"} if route else None
 
 
-@functools.lru_cache(maxsize=4)
 # Two ways of saying it ("this is a job" / "this is a page") pulled the AI to the Items list (real model 2027-01-01): now the fill page is
 # one of the pages, and the choice is only which page.
 FILL_PAGE = "s.fill"
@@ -203,6 +202,7 @@ def filled(data: dict[str, Any], capabilities: Any) -> dict[str, Any]:
     return {**data, "go_page": "", "where": "", "chat_card": "", "app_action": "shop_ready"}
 
 
+@functools.lru_cache(maxsize=4)
 def page_list(side: str = "shop") -> str:
     """Every page by side and group, for the AI; the side the person stands on comes first."""
     lines, titles = [], {"shop": "My Business side (నా బిజినెస్)", "me": "Me side (నేను)"}
