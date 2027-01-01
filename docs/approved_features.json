@@ -2052,8 +2052,7 @@
       ],
       "ui": {
         "keys": [
-          "askodoxCareTicket-",
-          "askodoxCareCopy-"
+          "askodoxCareOpen"
         ],
         "symbols": [
           "AskodoxOrderCareCard"
