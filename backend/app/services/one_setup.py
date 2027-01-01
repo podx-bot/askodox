@@ -189,6 +189,20 @@ def button(page: str, language: str, capabilities: Any) -> Optional[dict[str, st
 
 
 @functools.lru_cache(maxsize=4)
+# Two ways of saying it ("this is a job" / "this is a page") pulled the AI to the Items list (real model 2027-01-01): now the fill page is
+# one of the pages, and the choice is only which page.
+FILL_PAGE = "s.fill"
+_FILL_LINE = (f"Filling the shop: {FILL_PAGE} = Fill my shop (షాప్ అంతా నింపు): ASKODOX itself puts in every item, rate and detail. Words about FILLING (నింపు, fill, "
+              "put them all yourself) = this page, never the Items list; s.menu only shows the list.\n")
+
+
+def filled(data: dict[str, Any], capabilities: Any) -> dict[str, Any]:
+    """The fill page is opened by its own button (chat action ``shop_ready``), not by the page list of the app."""
+    if "shop_ready" not in (capabilities or ()) or FILL_PAGE not in (str(data.get(k) or "").strip().lower() for k in ("go_page", "where")):
+        return data
+    return {**data, "go_page": "", "where": "", "chat_card": "", "app_action": "shop_ready"}
+
+
 def page_list(side: str = "shop") -> str:
     """Every page by side and group, for the AI; the side the person stands on comes first."""
     lines, titles = [], {"shop": "My Business side (నా బిజినెస్)", "me": "Me side (నేను)"}
@@ -204,10 +218,10 @@ def where_block(capabilities: Any) -> str:
     """Routing prompt: which page they are looking for. The same every turn, so it is cached."""
     if not on(capabilities):
         return ""
+    may_fill = "shop_ready" in (capabilities or ())
     fills = ("WHOLE SHOP FILLED: when they want ASKODOX to put in all the items / rates / details of their shop by itself (\"నా షాప్ అంతా నింపు\", \"fill my shop\", "
-             "\"put every item and rate yourself\"), that is a job with a page of its own, and this line comes before every other rule about their own shop: app_action shop_ready, chat_card \"\" (never shop_talk, which takes only "
-             "items and rates they name themselves), never go_page, never \"where\". FILL beats PAGE, on the Me side too: \"ఐటమ్ పేజీలో అన్నీ నువ్వే నింపు\", \"fill everything on the item page yourself\" = "
-             "this, because the page is only the place where it is filled. Never ask which items they sell.\n" if "shop_ready" in (capabilities or ()) else "")
+             "\"put every item and rate yourself\"), that is a page of its own: \"go_page\": \"s.fill\", action open_page, chat_card \"\" (never shop_talk, which takes only items and "
+             "rates they name themselves), on the Me side too, also when they name the items page as the place to fill. Never ask which items they sell.\n" if may_fill else "")
     return fills + ("OPEN A PAGE: when their words tell ASKODOX to open a page of the app or to take them there (open, go to, take me to, తెరువు, ఓపెన్ చెయ్యి, పేజీకి వెళ్ళు, పేజీకి తీసుకెళ్ళు, खोलो, "
             "पेज पर ले चलो; in any letters and any spelling: \"teruvu\", \"taruvu\", \"terava\", \"open cheyi\", \"page ki vellu\"), return \"go_page\": \"<page id from the list below>\" with action open_page, no "
             "app_action, no \"where\", chat_card \"\", and one short line. ASKODOX opens it at once: never answer such words with taps or with how to get there. "
@@ -221,7 +235,7 @@ def where_block(capabilities: Any) -> str:
             "the page of the thing itself (salary = Salary & advance, not the staff list; for a shop owner \"my dues\" = what customers owe). Not this: where goods, a rack or a person of the shop are (\"5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?\"), "
             "sending or making something (\"send my shop link\"), and "
             "a kept bill or reminder of what THEY have to pay (that is to_pay). No page in the list fits = leave where out and say "
-            "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + page_list(_side(capabilities))
+            "honestly that you are not sure where it is; never make a page up.\n" % {"shop": "My Business", "me": "Me"}[_side(capabilities)]) + (_FILL_LINE if may_fill else "") + page_list(_side(capabilities))
 
 
 _OPENS = {"te": "“{b}” తెరుస్తున్నాను.", "hi": "“{b}” खोल रहा हूँ।", "en": "Opening “{b}”."}

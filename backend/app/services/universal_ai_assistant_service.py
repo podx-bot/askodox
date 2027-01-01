@@ -2607,6 +2607,7 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            data = one_setup.filled(data, capabilities)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True}

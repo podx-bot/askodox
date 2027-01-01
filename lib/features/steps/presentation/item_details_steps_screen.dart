@@ -498,6 +498,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
 
   String _onlineWords(int? online, AskodoxJson p, bool te) {
     final unit = askodoxUnitWord('${p['unit'] ?? ''}', te);
+    if (online == null && askodoxPosInt(p['price_paise']) <= 0) return askodoxItemRate(p, te);
     final shop = askodoxPaise(askodoxPosInt(p['price_paise']));
     return online == null ? (te ? 'షాప్ ధరే ($shop / $unit)' : askodoxFill('same as the shop ({0} / {1})', [shop, unit])) : '${askodoxPaise(online)} / $unit';
   }
@@ -532,8 +533,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                   value: same,
                   onChanged: (v) => setInner(() => same = v),
                   title: Text(te
-                      ? 'షాప్ ధరే ఆన్‌లైన్‌లో కూడా (${askodoxPaise(askodoxPosInt(p['price_paise']))})'
-                      : askodoxFill('Same as the shop price ({0})', [askodoxPaise(askodoxPosInt(p['price_paise']))])),
+                      ? 'షాప్ ధరే ఆన్‌లైన్‌లో కూడా (${askodoxItemRate(p, te)})'
+                      : askodoxFill('Same as the shop price ({0})', [askodoxItemRate(p, te)])),
                 ),
                 if (!same)
                   TextFormField(
