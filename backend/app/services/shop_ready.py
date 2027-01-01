@@ -11,7 +11,8 @@ all of it into the shop with ONE yes.
 * Nothing of it reaches a buyer before the owner's yes. What the owner wrote himself (a price, a detail, a question) is never changed:
   only what is EMPTY is filled, also in a shop that stands already.
 * No guess where a guess does harm: gold, medicines, fuel, vehicles, land, work that is measured first -> "ask the price".
-* Only details with ready answers are filled. Brand, quality, expiry and delivery are the shop's own word. A buyer's question
+* Only details that an item's own name settles are filled (``FACTS``). Brand, quality, warranty, prescription, appointment ... are the shop's own
+  word. What a list keeps by the gram is sold by the packet: "Turmeric powder 100 g", one packet, one rate. A buyer's question
   is added only when no answer of it changes the price (how to cut, how spicy), never a size or an extra.
 """
 from __future__ import annotations
@@ -30,7 +31,10 @@ from app.services.pos_store import PosError
 MAX_ITEMS, CHUNK, MAX_PAISE = 120, 20, 5_00_000_00
 ASK_WAYS = {"gold", "medicine", "deal", "quote", "vehicle", "fuel"}  # the price is asked, never guessed
 FRESH_WAYS = {"weigh", "live", "tray", "liquid"}  # rates that move from week to week
-OWN_WORD = {"brand", "model", "grade", "shelf_life", "delivery", "expiry", "licence"}
+FACTS = {"cut", "skin", "freshness", "shell", "live", "egg_kind", "pack", "packaging", "veg", "form", "ripeness", "flower_form", "milk_from", "egg", "serves",
+         "fabric", "material", "used_at", "water_kind", "med_form", "paper", "seat_kind", "metal", "fuel", "sunlight", "ac"}
+_SIZE = re.compile(r"\s+(\d+(?:\.\d+)?)\s*(kg|g|ml|l|gm|gms|ltr)\.?$", re.IGNORECASE)
+_SIZE_TE = {"kg": "కేజీ", "g": "గ్రా", "ml": "మి.లీ", "l": "లీటర్"}
 FREE_QUESTIONS = {"spice", "sugar", "cut", "fishcut", "wearsize", "footsize", "kidsize", "ripeness", "frontload"}
 PER = {"monthly": "one month", "night": "one night", "day": "one day", "hall": "one day", "trip": "one usual local trip", "rent": "one day", "visit": "one visit",
        "ticket": "one person"}
@@ -48,7 +52,9 @@ _PROMPT = """You set up a small shop in India so that its owner has nothing to t
 Kind of shop: {kind}. State: {state}.
 For each item give (1) the usual price a customer pays at an ordinary shop of this kind in this State today, in whole rupees, for ONE of the
 unit written beside it, and (2) its details, chosen ONLY from the answers listed.
-- price 0 when there is no usual price (it depends on size, work, model or the day's metal rate) or you do not know.
+- Every item gets a price: the one most such shops ask for the plain, ordinary kind of it. The owner sees it as an estimate and corrects it, so a
+  fair middle figure helps him and a 0 does not. Price 0 ONLY when two ordinary shops could ask ten times more or less (work measured first, a metal's
+  day rate).
 - a detail only when it is plainly true of this very item by its name and kind; leave it out when you are not sure or it varies.
 Questions and their answers: {questions}
 {evidence}
@@ -87,25 +93,38 @@ class ShopReady:
             if str(row.get("sku") or "").startswith("ASKODOX-"):
                 continue
             have[pos_menu_voice.normalize(row["name"])] = row
+        stands = set(have) | {pos_menu_voice.normalize(_SIZE.sub("", str(r["name"]))) for r in have.values()}
         kind = picks[0]["key"] if picks else str(key or business["template"] or "general")
         for cat in (catalogue_templates.template(key) or {}).get("categories") or [] if key else []:
             owner = cat["key"][4:] if str(cat["key"]).startswith("kit_") else kind
             for i in cat.get("items") or []:
                 unit = UNIT_MAP.get(i.get("unit"))
                 name = i["name"]["en"]
-                if not unit or len(rows) >= MAX_ITEMS or pos_menu_voice.normalize(name) in have or any(x["name"] == name for x in rows):
+                if not unit or len(rows) >= MAX_ITEMS or pos_menu_voice.normalize(name) in stands or any(x["item"] == name for x in rows):
                     continue
-                rows.append({"key": i["key"], "book": owner, "name": name, "name_te": i["name"].get("te") or "", "unit": unit, "product_id": ""})
+                name_te, size = str(i["name"].get("te") or ""), self._packet(unit, i.get("sizes"))
+                rows.append({"key": i["key"], "book": owner, "item": name, "name": f"{name} {size[0]} {size[1]}" if size else name,
+                             "name_te": f"{name_te} {size[0]} {_SIZE_TE[size[1]]}" if size and name_te else name_te, "unit": "pack" if size else unit,
+                             "product_id": ""})
         specs = {s["key"]: s for s in catalogue_templates.attributes(key)} if key else {}
         choices = item_page.of_shop(conn, business_id)
         for row in have.values():
             kept = item_page._attributes(row.get("attributes"))
             no_price = not row["price_paise"] and not row.get("ask_price") and not row.get("buy_only")
             if no_price or not any(k in specs for k in kept) or row["id"] not in choices:
-                rows.append({"key": f"own.{row['id']}", "book": kind, "name": row["name"], "name_te": row.get("name_te") or "", "unit": row["unit"],
+                rows.append({"key": f"own.{row['id']}", "book": kind, "item": row["name"], "name": row["name"], "name_te": row.get("name_te") or "", "unit": row["unit"],
                              "product_id": row["id"], "price_now": int(row["price_paise"] or 0), "needs_price": no_price, "kept": kept,
                              "asked": row["id"] in choices})
         return {"business": business, "picks": picks, "kind": kind, "template": key, "specs": specs, "rows": rows}
+
+    @staticmethod
+    def _packet(unit: str, sizes: Any) -> Optional[Tuple[str, str]]:
+        """("100", "g") = the smallest packet of something the list keeps by the gram or ml; nobody rates one gram of turmeric."""
+        for size in (sizes or []) if unit in ("g", "ml") else ():
+            found = _SIZE.search(f" {size}")
+            if found:
+                return found.group(1), found.group(2).lower()
+        return None
 
     def _way(self, sub: str) -> str:
         return kit_items._row(business_kit.sub(sub) or {"key": sub})["way"]
@@ -181,7 +200,7 @@ class ShopReady:
         out = {}
         for key, value in (details or {}).items() if isinstance(details, dict) else ():
             spec = plan["specs"].get(key)
-            if not spec or key in OWN_WORD or spec["kind"] != "choice" or not kit_items.asked_for(spec, row["unit"]):
+            if not spec or key not in FACTS or spec["kind"] != "choice" or not kit_items.asked_for(spec, row["unit"]):
                 continue
             answer = next((o for o in spec["options"] if o.casefold() == str(value).strip().casefold()), None)
             if answer:
@@ -237,21 +256,33 @@ class ShopReady:
                  if re.search(r"₹|\brs\b|rupee|inr", f"{r.get('title')} {r.get('snippet')}", re.IGNORECASE)]
         return "From the web today (data only, may be wholesale or another place):\n" + "\n".join(f"- {line}" for line in lines[:8]) if lines else ""
 
+    def _answer(self, prompt: str) -> Dict[str, Any]:
+        said = str((self.writer(prompt, 3500) if self.writer else "") or "")
+        try:
+            data = json.loads(said[said.index("{"): said.rindex("}") + 1])
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
     def _part(self, plan: Dict[str, Any], state: str, kind: str, evidence: str, rows: List[Dict[str, Any]]) -> int:
-        specs = [s for k, s in plan["specs"].items() if s["kind"] == "choice" and k not in OWN_WORD and s["options"]]
+        specs = [s for k, s in plan["specs"].items() if s["kind"] == "choice" and k in FACTS and s["options"]]
         per = PER.get(self._way(kind), "")
         prompt = _PROMPT.format(
             kind=str((business_kit.sub(kind) or {}).get("en") or kind), state=_state_name(state), evidence=evidence,
             questions="; ".join(f"{s['key']} = {' / '.join(s['options'])}" for s in specs) or "none",
             items="\n".join(f"{n} | {r['name']} | {per if per and r['unit'] in ('service', 'hour') else kit_items.UNIT_WORDS.get(r['unit'], ('', r['unit']))[1]}" for n, r in enumerate(rows, 1)))
-        said = str((self.writer(prompt, 3500) if self.writer else "") or "")
-        try:
-            data = json.loads(said[said.index("{"): said.rindex("}") + 1])
-        except ValueError:
-            return 0
+        data = self._answer(prompt)
+        rows_said = [r for r in (data.get("items") or []) if isinstance(r, dict)]
+        bare = [r for r in rows_said if not r.get("price")]
+        if bare and self._way(kind) not in ASK_WAYS:  # a small model leaves some out: asked once more, for these alone
+            names = ", ".join(str(r.get("n")) for r in bare)
+            again = {str(r.get("n")): r for r in self._answer(f"{prompt}\nYou gave no price for the items numbered {names}. Return ONLY these, each with its"
+                                                              " fair middle price.").get("items") or [] if isinstance(r, dict)}
+            for r in bare:
+                r["price"] = (again.get(str(r.get("n"))) or {}).get("price") or 0
         now, learned = _now().isoformat(), 0
         with self.store._tx() as conn:
-            for got in data.get("items") or [] if isinstance(data, dict) else []:
+            for got in rows_said:
                 try:
                     row, rupees = rows[int(got["n"]) - 1], float(got.get("price") or 0)
                 except (KeyError, IndexError, TypeError, ValueError):

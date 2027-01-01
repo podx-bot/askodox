@@ -76,7 +76,7 @@ def test_every_kind_of_shop_gets_its_list(store, monkeypatch):
         asks = agent._way(sub) in shop_ready.ASK_WAYS
         for i in seen["items"]:
             assert i["ask_price"] == asks and (i["price_paise"] == 0) == asks, (sub, i)
-            assert not {q["id"] for q in i["questions"]} - shop_ready.FREE_QUESTIONS and not set(i["details"]) & shop_ready.OWN_WORD
+            assert not {q["id"] for q in i["questions"]} - shop_ready.FREE_QUESTIONS and set(i["details"]) <= shop_ready.FACTS
         out = agent.put(shop, OWNER, {"items": [{"key": i["key"], "price_paise": i["price_paise"]} for i in seen["items"][:2]]})
         assert len(out["added"]) == len(seen["items"][:2]) and not out["left"], (sub, out["left"][:3])
     assert not empty
@@ -139,3 +139,32 @@ def test_three_other_shops_are_better_than_a_guess(store, monkeypatch):
         store.add_product(_shop(store, "chicken", user), user, {"name": name, "unit": "kg", "price_paise": rupees * 100})
     _, seen = _ready(store, _shop(store, "chicken"), monkeypatch, _model())
     assert seen["items"][0]["price_paise"] == 29_000 and seen["items"][0]["from"] == "shops"
+
+
+def test_what_a_list_keeps_by_the_gram_is_a_packet_and_comes_once(store, monkeypatch):
+    shop = _shop(store, "kirana")
+    agent, seen = _ready(store, shop, monkeypatch, _model(rupees=40))
+    by = {i["name"]: i for i in seen["items"]}
+    assert by["Turmeric powder 100 g"]["unit"] == "pack" and by["Turmeric powder 100 g"]["name_te"].endswith("100 గ్రా")
+    assert by["Shampoo 180 ml"]["unit"] == "pack" and by["Sugar"]["unit"] == "kg"
+    assert not [i for i in seen["items"] if i["unit"] in ("g", "ml")]
+    agent.put(shop, OWNER, {"items": [{"key": i["key"], "price_paise": i["price_paise"]} for i in seen["items"]]})
+    assert agent.look(shop, OWNER)["new"] == 0  # the 100 g packet is that item: it is not offered again
+
+
+def test_an_item_left_without_a_price_is_asked_once_more(store, monkeypatch):
+    asked = []
+
+    def write(prompt, size):
+        asked.append(prompt)
+        rows = re.findall(r"^(\d+) \| (.+?) \| (.+)$", prompt, re.M)
+        return json.dumps({"items": [{"n": int(n), "price": 90 if "gave no price" in prompt or n != "1" else 0, "details": {}} for n, _, _ in rows]})
+    shop = _shop(store, "vegetables")
+    _, seen = _ready(store, shop, monkeypatch, write)
+    assert len(asked) == 2 and all(i["price_paise"] == 9_000 for i in seen["items"])
+
+
+def test_only_facts_of_the_name_never_the_shops_own_word(store, monkeypatch):
+    shop = _shop(store, "medical_shop")
+    _, seen = _ready(store, shop, monkeypatch, _model(details={"prescription": "Not needed", "med_form": "Tablet"}))
+    assert not any("prescription" in i["details"] or i["price_paise"] for i in seen["items"])

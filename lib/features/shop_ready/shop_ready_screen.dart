@@ -90,7 +90,10 @@ class _ShopReadyState extends ConsumerState<AskodoxShopReadyScreen> {
         for (final f in askodoxPosList(i['facts'])) '${(f['value'] as Map?)?[_te ? 'te' : 'en'] ?? ''}',
       ].where((s) => s.isNotEmpty).toList();
 
-  String _sub(AskodoxJson i) => [askodoxUnitWord('${i['unit']}', _te), ..._facts(i)].join(' · ');
+  /// "1 kg": how much of it the rate is for.
+  String _unit(AskodoxJson i) => '${const {'kg', 'l', 'm', 'dozen'}.contains(i['unit']) ? '1 ' : ''}${askodoxUnitWord('${i['unit']}', _te)}';
+
+  String _sub(AskodoxJson i) => [_unit(i), ..._facts(i)].join(' · ');
 
   Future<void> _edit(AskodoxJson i) async {
     final te = _te;
