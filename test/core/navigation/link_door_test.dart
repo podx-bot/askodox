@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/app.dart';
 import 'package:podx/config/router/app_router.dart';
+import 'package:podx/core/api/api_client.dart';
 import 'package:podx/core/api/api_models.dart';
 import 'package:podx/core/auth/auth_models.dart';
 import 'package:podx/core/auth/phone_auth.dart';
