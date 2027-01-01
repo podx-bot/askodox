@@ -986,7 +986,7 @@ class OrderCare:
             ticket = care_ticket.record(conn, case_id)
             if ticket:
                 out["ticket"] = {**{k: ticket[k] for k in ("no", "received_at", "told_at", "seen_at", "our_day", "law_day")}, "left": care_ticket.days_left(ticket["received_at"], self._now()),
-                                 "said": [{**w, "words": mask_sensitive(w["words"])} for w in ticket["said"]], "steps": [{"at": x["at"], "te": mask_sensitive(x["te"])} for x in ticket["steps"]]}
+                                 "said": [{**w, "words": mask_sensitive(w["words"])} for w in ticket["said"]], "steps": [{"at": x["at"], "told": mask_sensitive(x["te"])} for x in ticket["steps"]]}
             if order:
                 bill = _row(conn, "SELECT number, totals FROM pos_invoices WHERE id = ?", (order.get("invoice_id") or "",)) or {}
                 out["order"] = {"no": order["id"][-5:], "kind": order["kind"], "stage": order["stage"], "placed_at": order["placed_at"], "promise_by": order.get("promise_by") or "",
