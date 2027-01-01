@@ -418,7 +418,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # Owner 2026-12-16: "I type in English letters, but I can read only Telugu letters" -- the person's own choice.
     from app.services import read_script
     db_path, reader = str(container.settings.database_path), _signed_user(request)
-    wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=lambda: _user_memory(request))
+    about: list[list[str]] = []  # what ASKODOX remembers about them, read once for one question
+
+    def about_them() -> list[str]:
+        if not about:
+            about.append(_user_memory(request))
+        return about[0]
+
+    wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=about_them)
     sure = auto_language.settled(user_words, keep if theirs else "")
     hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
     # Heard first (about half a second), then everything below is in their language.
@@ -502,7 +509,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 and not photo_video.asks_to_make(user_words):
             # What ASKODOX remembers about this person goes to the model with the words: such an answer is theirs alone.
             # It is never kept for the next person, and they never get an answer made for somebody else.
-            memory = _user_memory(request)
+            memory = about_them()
             if not memory:
                 lib_key = answer_library.key(user_words, locale, capabilities)
                 kept = answer_library.library(container).get(lib_key) or answer_library.library(container).similar(
@@ -525,7 +532,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if capabilities:
             extra["capabilities"] = capabilities
         if memory is None:
-            memory = _user_memory(request)
+            memory = about_them()
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
@@ -3007,9 +3014,7 @@ def transcribe_in_app_voice(
         raise HTTPException(status_code=413, detail="This recording is too long -- please say it in parts")
     from app.services import auto_language
 
-    user = _signed_user(request)
-    wish, usual, _ = auto_language.remembered(str(container.settings.database_path), user) if user else ("", "", False)
-    return hear_words(container, audio_bytes, audio.content_type, audio.filename, wish or usual or locale)
+    return hear_words(container, audio_bytes, audio.content_type, audio.filename, auto_language.usual_of(request) or locale)
 
 
 def hear_words(container: Any, audio_bytes: bytes, content_type: str | None, filename: str | None, locale: str = "") -> dict[str, Any]:

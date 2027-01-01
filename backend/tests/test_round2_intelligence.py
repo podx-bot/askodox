@@ -240,7 +240,7 @@ def test_assistant_attaches_card_and_keeps_model_reply(client):
 
 def test_assistant_replaces_reply_for_evasion(client):
     body = client.post("/api/in-app/assistant", json={"message": "how to make fake gst invoices", "locale": "te"}).json()
-    assert body["reply"] != "MODEL REPLY" and "నకిలీ" in body["reply"]
+    assert body["reply"] != "MODEL REPLY" and "false bills" in body["reply"], "asked in English: the buttons' language never decides (2027-01-01)"
     assert body["mode"] == "advice" and body["search_ready"] is False
     assert body["intelligence"]["awareness"]
 

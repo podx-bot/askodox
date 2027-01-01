@@ -68,6 +68,19 @@ def remembered(db: str, user: str) -> tuple[str, str, bool]:
     return code(row[0]), most(recent), True
 
 
+def usual_of(request: Any) -> str:
+    """For the mic: what the signed-in caller asked for or usually speaks; '' for a guest. Never raises."""
+    try:
+        from app.services.session_tokens import verify_token
+
+        settings, header = request.app.state.container.settings, str(request.headers.get("authorization") or "")
+        user = str(verify_token(header[7:].strip(), settings.session_token_secret) or "") if header.lower().startswith("bearer ") else ""
+        wish, usual, _ = remembered(str(settings.database_path), user)
+        return wish or usual
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def most(codes: list[str]) -> str:
     """The one spoken most; of two alike, the later one."""
     return max(reversed(codes), key=codes.count) if codes else ""
