@@ -10,6 +10,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -47,6 +48,13 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("hi", ["Samsung 253L"], "hi", L),
     ("te", ["Translate into Hindi: I will come tomorrow morning"], "", N),
     ("", ["enta"], "te", ""),
+    ("", ["bathroom tap leak avthundi"], "te", L),
+    ("", ["ghar ke liye sofa dekhna tha"], "hi", L),
+    ("", ["scooty service pannanum"], "ta", L),
+    ("", ["bike repair madsbeku"], "kn", L),
+    ("", ["best phone under 15000"], "en", L),
+    ("te", ["biryani"], "te", L),
+    ("te", ["how much is a new tyre"], "en", L),
 ]
 WISHES = [("from now on answer me in Hindi only", "hi"), ("ఇకనుంచి ఇంగ్లీష్‌లోనే చెప్పు", "en"), ("write a birthday wish in Hindi", ""), ("naku telugu lo cheppu idi", "")]
 
@@ -59,15 +67,17 @@ def main() -> int:
     from server import app, container
 
     client, db = TestClient(app), str(container.settings.database_path)
-    brain, heard = container.universal_ai_assistant_service, []
-    real = brain.decide
+    took, real = [], auto_language.Hearing.__init__
 
-    def decide(*args, **kwargs):
-        got = real(*args, **kwargs)
-        heard.append(dict(got or {}))
-        return got
+    def listening(self, ask, *args, **kwargs):
+        def timed(prompt):
+            began = time.monotonic()
+            got = ask(prompt)
+            took.append((time.monotonic() - began, got))
+            return got
+        real(self, timed, *args, **kwargs)
 
-    brain.decide = decide
+    auto_language.Hearing.__init__ = listening
 
     def say(n: int, usual: str, talk: list[str]) -> dict:
         user = f"app-phone-9190000{n:05d}"
@@ -79,16 +89,17 @@ def main() -> int:
 
     bad = 0
     for n, (usual, talk, language, letters) in enumerate(CASES):
+        took.clear()
         got = say(n, usual, talk)
         reply, lang = str(got.get("reply") or ""), str(got.get("reply_language") or "")
         native = sum(1 for ch in reply if any(a <= ord(ch) <= b for a, b, _ in romanized_language.SCRIPTS))
         wrote = N if native * 2 > len(re.findall(r"[A-Za-z]", reply)) else L
         ok = bool(reply) and (not language or lang == language) and letters in ("", wrote)
         bad += not ok
-        print(f"{'ok ' if ok else 'BAD'} usual={usual or '-':2} {talk[-1][:60]!r} -> {lang} {wrote} (want {language or '-'} {letters}) | {reply[:110]!r} chips={got.get('suggestions')}", flush=True)
+        print(f"{'ok ' if ok else 'BAD'} usual={usual or '-':2} {talk[-1][:60]!r} -> {lang} {wrote} (want {language or '-'} {letters}) heard={[f'{s:.2f}s ' + ' '.join(t.split()) for s, t in took]} | {reply[:110]!r} chips={got.get('suggestions')}", flush=True)
     for n, (words, wish) in enumerate(WISHES, 500):
         say(n, "te", [words])
-        got = str((heard[-1] if heard else {}).get("lang_wish") or "") or auto_language.remembered(db, f"app-phone-9190000{n:05d}")[0]
+        got = auto_language.remembered(db, f"app-phone-9190000{n:05d}")[0]
         ok = got == wish
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} wish {words!r} -> {got!r} (want {wish!r})", flush=True)

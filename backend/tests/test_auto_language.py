@@ -2,6 +2,9 @@
 mode, then everybody can speak in the language they want." The AI hears the language; code only remembers it. Made-up people only."""
 from __future__ import annotations
 
+import json
+import time
+
 import httpx
 
 from app.services import auto_language as al
@@ -33,7 +36,7 @@ def test_a_wish_in_words_is_kept_until_they_say_otherwise(tmp_path):
     db = str(tmp_path / "a.db")
     al.learn(db, "u1", "hi", "from now on answer in Hindi", "hi")
     al.learn(db, "u1", "te", "naku idi ardham kaledu")
-    assert al.remembered(db, "u1")[0] == "hi" and al.keep(db, "u1", [], "en") == ("hi", "hi")
+    assert al.remembered(db, "u1")[0] == "hi" and al.keep(db, "u1", [], "en") == ("hi", "hi", True)
     al.learn(db, "u1", "te", "nenu matlade bhashalo cheppu", "auto")
     assert al.remembered(db, "u1")[0] == ""
 
@@ -41,28 +44,83 @@ def test_a_wish_in_words_is_kept_until_they_say_otherwise(tmp_path):
 def test_what_to_keep_when_the_words_show_none(tmp_path):
     db = str(tmp_path / "a.db")
     talk = [{"role": "user", "text": "నాకు ఫ్రిజ్ కావాలి"}, {"role": "assistant", "text": "Which size do you want?"}, {"role": "user", "text": "ok"}]
-    assert al.keep(db, "u1", talk, "en") == ("", "te"), "this talk, never our own English answer"
-    assert al.keep(db, "u1", [], "hi") == ("", "hi"), "nothing known: the phone"
-    assert al.keep(db, "u1", [], "en", earlier=lambda: ["Food: chicken", "చికెన్ రేటు ఎంత", "నా షాప్ లింక్"]) == ("", "te"), "what they asked before this was kept"
+    assert al.keep(db, "u1", talk, "en") == ("", "te", True), "this talk, never our own English answer"
+    assert al.keep(db, "u1", [], "hi") == ("", "hi", False), "nothing known: the phone"
+    assert al.keep(db, "u1", [], "en", earlier=lambda: ["Food: chicken", "చికెన్ రేటు ఎంత", "నా షాప్ లింక్"]) == ("", "te", True), "what they asked before this was kept"
     al.learn(db, "u1", "ta", "fridge vaanganum")
-    assert al.keep(db, "u1", [], "en", earlier=lambda: 1 / 0) == ("", "ta"), "known: nothing else is read"
-    assert al.keep(db, "", [], "te-IN") == ("", "te") and al.keep(db, "", [], "") == ("", "")
+    assert al.keep(db, "u1", [], "en", earlier=lambda: 1 / 0) == ("", "ta", True), "known: nothing else is read"
+    assert al.keep(db, "", [], "te-IN") == ("", "te", False) and al.keep(db, "", [], "") == ("", "", False)
 
 
-def test_the_rule_the_ai_gets():
-    caps = [al.CAPABILITY + "te"]
-    rule = svc._reply_language_rule("en", "dep frezee", caps)
-    assert "answer in Telugu" in rule and "no setting" in rule and "LETTERS: the same as theirs" in rule
-    assert "READ ONLY" in svc._reply_language_rule("en", "x", [*caps, "read_native"]) and "cannot read the native" in svc._reply_language_rule("en", "x", [*caps, "read_latin"])
-    assert "IN A NAMED LANGUAGE" in svc._reply_language_rule("en", "translate this into Telugu", caps)
-    assert "earlier messages" in svc._reply_language_rule("", "x", [al.CAPABILITY])
-    wished = svc._reply_language_rule("te", "naku kavali", [*caps, al.WISH + "hi"])
-    assert "Hindi" in wished and "no setting" not in wished
-    now = al.json_keys(caps)
-    assert "VERY FIRST two keys" in now and '"none" -> "lang" is Telugu' in now and al.json_keys([]) == ""
-    assert '"lang" is Hindi, whatever' in al.json_keys([*caps, al.WISH + "hi"])
-    assert al.told({"shows": "none", "lang": "Telugu", "lang_wish": "AUTO"}) == {"lang": "te", "lang_wish": "auto"}
-    assert al.told({"shows": "te", "lang": "xx"}) == {"shows": "te"} and al.told(None) == {}
+def test_what_code_is_sure_of_needs_no_ai():
+    assert al.settled("నాకు ఫ్రిజ్ కావాలి") == "te" and al.settled("naku fridge kavali, entha avutundi cheppandi") == "te"
+    assert al.settled("I want to buy a fridge for a family of four") == "en"
+    for unsure in ("frize konali", "dep frezee", "Samsung 253L", "ok", "fridge vanganam", "मुझे फ्रिज लेना है"):
+        assert al.settled(unsure) == "", unsure
+    assert al.settled("मला फ्रिज हवा आहे", "mr") == "mr" and al.settled("मुझे फ्रिज लेना है", "hi") == "hi", "two languages, one script: theirs"
+
+
+class _Service:
+    anthropic_api_key = "k"
+
+    def __init__(self, *answers, slow=0.0):
+        self.answers, self.slow, self.asked = list(answers), slow, []
+
+    def _call_claude(self, prompt, **_):
+        self.asked.append(prompt)
+        time.sleep(self.slow)
+        got = self.answers.pop(0)
+        if isinstance(got, Exception):
+            raise got
+        return got
+
+
+def test_who_listens_and_what_comes_of_it():
+    ai = _Service('{"shows": "te", "wish": ""}', '```json\n{"shows": "none", "wish": ""}\n```', "sorry", RuntimeError("down"))
+    heard = al.listener(ai, "frize konali", [{"role": "user", "text": "hello"}, {"role": "assistant", "text": "Hi there"}])
+    assert heard.language() == "te" and "frize konali" in ai.asked[0] and "- hello" in ai.asked[0] and "Hi there" not in ai.asked[0]
+    for _ in range(3):  # a product name, nonsense, nobody there: keep what we have
+        assert al.listener(ai, "dep frezee", []).language() == ""
+    quiet = _Service()
+    for words in ("ok", "yes thank you", "7", "", "నాకు ఫ్రిజ్ కావాలి"):
+        assert al.listener(quiet, words, []) is None, words
+    assert al.listener(type("No", (), {})(), "frize konali", []) is None
+    late = al.Hearing(lambda _: time.sleep(0.4) or '{"shows": "te"}', "frize konali", [])
+    assert late.language(0.05) == "" and late.language(2) == "te", "an answer never waits for ever"
+    wish = al.listener(_Service('{"shows": "te", "wish": "hi"}'), "ఇకనుంచి హిందీలో చెప్పు telugu kadu", [], known="te")
+    assert wish.language() == "hi"
+    kept = al.listener(_Service('{"shows": "te", "wish": ""}'), "idi telugu lo raasi ivvu", [], wished="hi")
+    assert kept.language() == "", "the older wish stays"
+    assert al.listener(_Service('{"shows": "te", "wish": "auto"}'), "nenu matlade language lo cheppu, telugu", [], wished="hi").language() == "te"
+
+
+def test_letters_stay_when_a_name_is_typed_in_a_talk_in_telugu_letters():
+    rule = svc._reply_language_rule("te", "dep frezee", [al.KEEP_LETTERS])
+    assert "own native script, as they wrote before" in rule
+    assert "READ ONLY" in svc._reply_language_rule("te", "x", [al.KEEP_LETTERS, "read_native"]), "their own choice first"
+
+
+def test_another_language_than_the_first_guess_drops_the_early_answer():
+    """The brain itself: the early answer in the guessed language is never shown."""
+    seen = []
+
+    class Brain(svc.UniversalAIAssistantService):
+        def _plan(self, clean, history):
+            return {}
+
+        def _call_claude(self, prompt, *, on_text=None, **_):
+            seen.append("Telugu (te)" in prompt)
+            raw = json.dumps({"reply": "Sare, ye size kavali?" if seen[-1] else "Which size?", "domain": "PRODUCT", "transactional": False, "action": "ask",
+                              "confidence": 0.9, "entities": {}})
+            if on_text is not None:
+                on_text(raw)
+            return raw
+
+    brain, shown = Brain(None, api_key="", model="", anthropic_api_key="k"), []
+    heard = al.Hearing(lambda _: '{"shows": "te", "wish": ""}', "frize konali", [])
+    got = brain.decide("frize konali", locale="en", hearing=heard, on_text=shown.append)
+    assert got["reply"] == "Sare, ye size kavali?" and True in seen
+    assert "Which size?" not in "".join(str(t) for t in shown if t)
 
 
 def test_the_chip_for_the_other_letters_also_for_words_no_table_knows():
@@ -71,19 +129,25 @@ def test_the_chip_for_the_other_letters_also_for_words_no_table_knows():
     assert read_script.offer("show me a fridge", "en", "Here you go.", heard="en") == ""
 
 
-def _chat(monkeypatch, tmp_path, answers):
+def _chat(monkeypatch, tmp_path, heard, answers):
     from fastapi.testclient import TestClient
 
     from app.services.session_tokens import issue_token
     from server import app, container
 
-    seen = []
+    seen, brain = [], container.universal_ai_assistant_service
 
     def decide(message, **kwargs):
-        seen.append((kwargs.get("locale"), [c for c in kwargs.get("capabilities") or [] if c.startswith((al.CAPABILITY, al.WISH))]))
-        return {"domain": "GENERAL", "transactional": False, "action": "chat", "confidence": 0.9, "entities": {}, "mode": "chat", **answers[len(seen) - 1]}
+        seen.append(kwargs.get("locale"))
+        return {"domain": "GENERAL", "transactional": False, "action": "chat", "confidence": 0.9, "entities": {}, "mode": "chat", "reply": answers[len(seen) - 1]}
 
-    monkeypatch.setattr(container.universal_ai_assistant_service, "decide", decide, raising=False)
+    def listen(prompt, **_):
+        words = prompt.partition("THE MESSAGE: ")[2].partition("\n")[0]
+        return json.dumps(next(({"shows": h[0], "wish": h[1]} for said, h in heard.items() if said in words), {"shows": "none"}))
+
+    monkeypatch.setattr(brain, "decide", decide, raising=False)
+    monkeypatch.setattr(brain, "anthropic_api_key", "k", raising=False)
+    monkeypatch.setattr(brain, "_call_claude", listen, raising=False)
     user = f"app-phone-91{abs(hash(str(tmp_path))) % 10**10:010d}"
     head = {"Authorization": "Bearer " + issue_token(user, container.settings.session_token_secret)}
     client = TestClient(app)
@@ -96,28 +160,28 @@ def _chat(monkeypatch, tmp_path, answers):
 
 
 def test_his_two_messages_through_the_whole_chat(monkeypatch, tmp_path):
-    say, seen = _chat(monkeypatch, tmp_path, [
-        {"reply": "Sare, ye size frize kavali meeku?", "lang": "te", "shows": "te"}, {"reply": "Deep freezer a? Enni litres kavali?", "lang": "te"},
-        {"reply": "Which size do you need?", "lang": "en", "shows": "en"}, {"reply": "ठीक है", "lang": "hi", "lang_wish": "hi"}, {"reply": "ठीक है, बताइए", "lang": "hi"}])
+    say, seen = _chat(monkeypatch, tmp_path, {"frize konali": ("te", ""), "only in Hindi": ("en", "hi"), "washing machine kavali": ("te", "")}, [
+        "Sare, ye size frize kavali meeku?", "Deep freezer a? Enni litres kavali?", "Which size do you need?", "ठीक है", "ठीक है, बताइए"])
     first = say("frize konali")
-    assert first["reply_language"] == "te" and first["suggestions"][0] == read_script.CHIPS["te"]
-    assert seen[0] == ("en", ["auto_language:en"])
+    assert seen[0] == "te" and first["reply_language"] == "te", "somebody new is heard before anything is written"
+    assert first["suggestions"][0] == read_script.CHIPS["te"]
     second = say("dep frezee")  # a new chat: the buttons are English, he is not
-    assert seen[1] == ("te", ["auto_language:te"]) and second["reply_language"] == "te"
+    assert seen[1] == "te" and second["reply_language"] == "te"
     third = say("I need a washing machine for a family of four")
-    assert third["reply_language"] == "en"
-    say("from now on answer me in Hindi")
+    assert seen[2] == "en" and third["reply_language"] == "en"
+    fourth = say("from now on tell me only in Hindi")
+    assert fourth["reply_language"] == "hi"
     fifth = say("naku washing machine kavali")
-    assert seen[4] == ("hi", ["auto_language:hi", "language_wish:hi"]) and fifth["reply_language"] == "hi"
+    assert seen[4] == "hi" and fifth["reply_language"] == "hi"
 
 
 def test_a_product_name_typed_in_a_talk_in_telugu_letters_keeps_those_letters(monkeypatch, tmp_path):
     from server import container
 
-    say, _ = _chat(monkeypatch, tmp_path, [{"reply": "డీప్ ఫ్రీజర్ ఎన్ని లీటర్లు కావాలి?", "lang": "te"}])
+    say, _ = _chat(monkeypatch, tmp_path, {}, ["డీప్ ఫ్రీజర్ ఎన్ని లీటర్లు కావాలి?"])
     monkeypatch.setattr(container.universal_ai_assistant_service, "write_text", lambda *a, **k: 1 / 0, raising=False)
     told = say("dep frezee", [{"role": "user", "text": "నాకు ఫ్రిజ్ కావాలి"}, {"role": "assistant", "text": "ఎంత పెద్దది?"}])
-    assert told["reply"].startswith("డీప్")
+    assert told["reply"].startswith("డీప్") and told["reply_language"] == "te"
 
 
 # ------------------------------------------------------------------------------------------------------------ the mic

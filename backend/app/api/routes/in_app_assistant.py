@@ -418,18 +418,25 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # Owner 2026-12-16: "I type in English letters, but I can read only Telugu letters" -- the person's own choice.
     from app.services import read_script
     db_path, reader = str(container.settings.database_path), _signed_user(request)
-    heard = ""  # what the AI says it is
-    wish, keep = auto_language.keep(db_path, reader, history, payload.locale, earlier=lambda: _user_memory(request))
-    locale = wish or romanized_language.reply_locale(keep, user_words)
+    wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=lambda: _user_memory(request))
+    sure = auto_language.settled(user_words, keep if theirs else "")
+    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
+    locale = wish or sure or keep
+    if hearing is not None and not theirs:
+        locale = hearing.language() or locale  # nobody we know: first hear them, then everything below is in their language
     letters = read_script.choice(db_path, reader, user_words, history)
     if read_script.tapped(user_words):
         read_script.save(db_path, reader, letters)
         # the chip is one fixed sentence: the talk so far says which language it is about
         keep = locale = read_script.language_of(user_words if letters == read_script.NATIVE else "", keep) or locale
-    capabilities = [c for c in capabilities if c != "lang_lock" and not c.startswith((auto_language.CAPABILITY, auto_language.WISH))]
-    capabilities += [auto_language.CAPABILITY + keep, *([auto_language.WISH + wish] if wish else [])]
+    capabilities = [c for c in capabilities if c not in ("lang_lock", auto_language.KEEP_LETTERS)]
     if letters:
         capabilities.append(read_script.CAPS[letters])
+    elif not sure and auto_language.wrote_native(history):
+        capabilities.append(auto_language.KEEP_LETTERS)
+    if (letters != read_script.NATIVE and sure and not typed_script and not romanized_language.names_a_language(user_words)
+            and romanized_language.romanized_language(user_words)):
+        capabilities.append("romanized_reply")
     work = payload.work
     shop_here = page.business_id if page is not None else work.shop if work is not None else ""
     from app.services import poster_shop, work_now
@@ -544,16 +551,17 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
 
-        def think() -> Any:
-            nonlocal locale, heard
-            got = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
-            if isinstance(got, dict):
-                heard, shows, wished = auto_language.code(got.pop("lang", "")), got.pop("shows", ""), got.pop("lang_wish", "")
-                auto_language.learn(db_path, reader, shows, user_words, wished)
-                locale = heard or locale
-            return got
+        if hearing is not None and _accepts(service.decide, "hearing"):
+            extra["hearing"] = hearing
 
+        def think() -> Any:
+            nonlocal locale
+            got = service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
+            locale = (hearing.language() if hearing is not None else "") or locale  # from here on everything is in what was heard
+            return got
         decision = think()
+        spoke = hearing.result() if hearing is not None else {}
+        auto_language.learn(db_path, reader, sure or spoke.get("shows", ""), user_words, spoke.get("wish"))
 
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
@@ -703,7 +711,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         # ... and a question in Telugu script is never answered in English letters (owner test 2026-12-17)
         if isinstance(decision.get("reply"), str) and not romanized_language.names_a_language(user_words):
             decision = {**decision, "reply": read_script.to_native(service, user_words, locale, decision["reply"])}
-    elif isinstance(decision.get("reply"), str) and (auto_language.shown(user_words) or not auto_language.wrote_native(history)):
+    elif isinstance(decision.get("reply"), str) and auto_language.KEEP_LETTERS not in capabilities:
         # Typed in English letters but answered in a native script (the model ignored the SCRIPT RULE, or a fixed
         # Telugu header was added by _own_shop_order above): one rewrite in English letters, only then.
         decision = {**decision, "reply": script_match.rewrite(service, user_words, decision["reply"])}
@@ -711,7 +719,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     if not letters and "suggestions" in capabilities and not any(
             romanized_language.romanized_language(t["text"]) for t in history if t["role"] != "user"):
         # ONE offer, under the first such answer of a chat, until the person has chosen.
-        chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""), heard=heard)
+        chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""),
+                                 heard=(hearing.language() if hearing is not None else "") or sure)
         if chip:
             others = [c for c in decision.get("suggestions") or [] if c != chip]
             decision = {**decision, "suggestions": [chip, *others][:5]}

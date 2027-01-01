@@ -3,27 +3,33 @@
 Owner 2027-01-01, on his phone: "frize konali" (Telugu: I want to buy a fridge) and "dep frezee" were answered in English. "In Claude the
 language changes by itself; put it in that mode, then everybody can speak in the language they want."
 
-Before, a word table or the language picked in the menu decided before the AI ever read the words. Now the AI decides, in the same call
-that writes the answer: it is told only which language to keep when the words themselves do not show one. What it found is remembered as
-this person's usual language (codes of their last turns, never their words), so the next chat starts right; a wish said in words ("always
-answer in Hindi") is kept until they say otherwise. The table and the phone's language are only the last resort, and the first guess for the
-parts that run before the AI.
+Before, a word table or the language picked in the menu decided. Now an AI hears it: one very small call of its own (``Hearing``), beside the
+others, only for words code cannot be sure of (an Indian script, a clear table hit and a whole English sentence need none). It was first asked
+of the big answering call itself; that one has forty thousand words to follow and forgot this one (real model: 20 of 32 right).
+
+What was heard is remembered as the person's usual language (codes of their last turns, never their words), so words that show none
+("dep frezee", "Samsung 253L", "ok") keep it, in a new chat too; a wish said in words ("always answer in Hindi") is kept until they say
+otherwise. The phone's language is the last resort.
 """
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
+import threading
 from contextlib import closing
 from typing import Any, Iterable, Mapping
 
 from app.services import romanized_language
 
-CAPABILITY = "auto_language:"  # + the language to keep when the words show none
-WISH = "language_wish:"  # + the language they asked for, for every answer
+KEEP_LETTERS = "keep_letters"  # told to the writer: a name or a number typed in a talk in Telugu letters does not change the letters
 NAMES = {"en": "English", "te": "Telugu", "hi": "Hindi", "ta": "Tamil", "kn": "Kannada", "ml": "Malayalam", "bn": "Bengali", "mr": "Marathi",
          "gu": "Gujarati", "pa": "Punjabi", "or": "Odia", "ur": "Urdu", "as": "Assamese", "mni": "Manipuri", "sat": "Santali"}
 TURNS_KEPT = 12
 AUTO = "auto"
+WAIT = 2.5  # seconds an answer may wait to know its language
+_SHARED = {"hi": ("mr",), "bn": ("as",)}  # one script, two languages
+_BARE = {"ok", "okay", "k", "yes", "no", "hi", "hii", "hello", "hey", "thanks", "thank", "you", "hmm", "good", "super", "bye"}
 
 
 def code(value: Any) -> str:
@@ -78,14 +84,25 @@ def learn(db: str, user: str, spoken: str, words: str, wish: Any = None) -> None
         pass
 
 
-# ------------------------------------------------------------------------------------------------- before the AI reads
+# -------------------------------------------------------------------------------------------------------- what code knows
 def shown(text: str) -> str:
-    """The language these words show by themselves; '' for 'ok', a number, a product name."""
+    """The language these words show by themselves, as far as a table knows; '' for 'ok', a number, a product name."""
     found = romanized_language.detect(text)
     if found:
         return found
     words = re.findall(r"[a-z]+", str(text or "").lower())
     return "en" if len(words) >= 5 and sum(w in romanized_language.ENGLISH for w in words) * 2 >= len(words) else ""
+
+
+def settled(text: str, known: str = "") -> str:
+    """Only what needs no AI: an Indian script, a clear table hit, a whole English sentence. '' = somebody has to listen."""
+    script = romanized_language.script_language(text)
+    if script:
+        return known if known in _SHARED.get(script, ()) else script if script not in _SHARED or known == script else ""
+    points = sorted(romanized_language.scores(text).values(), reverse=True)
+    if points and points[0] >= 5 and (len(points) == 1 or points[0] >= points[1] + 2):
+        return romanized_language.romanized_language(text) or ""
+    return "en" if not points and shown(text) == "en" else ""
 
 
 def of_talk(history: Iterable[Mapping[str, Any]]) -> str:
@@ -99,76 +116,84 @@ def wrote_native(history: Iterable[Mapping[str, Any]]) -> bool:
     return bool(said) and romanized_language.script_language(said[-1]) is not None
 
 
-def keep(db: str, user: str, history: Iterable[Mapping[str, Any]], phone: str, earlier: Any = None) -> tuple[str, str]:
-    """(their wish, the language to keep when the words show none): this talk, their usual one, what they asked ASKODOX before, the phone.
-    ``earlier`` = gives lines they wrote before this was kept; asked only for somebody nothing is known about."""
+def keep(db: str, user: str, history: Iterable[Mapping[str, Any]], phone: str, earlier: Any = None) -> tuple[str, str, bool]:
+    """(their wish, the language to keep when the words show none, do we know it from THEM): this talk, their usual one, what they asked
+    ASKODOX before, the phone. ``earlier`` = gives lines they wrote before this was kept; asked only for somebody nothing is known about."""
     wish, usual, known = remembered(db, user)
     here = of_talk(history)
     if not (wish or here or usual or known) and user and callable(earlier):
         usual = most([found for line in reversed(list(earlier() or [])) if (found := romanized_language.detect(str(line)))])
-    return wish, wish or here or usual or code(phone)
+    mine = wish or here or usual
+    return wish, mine or code(phone), bool(mine)
 
 
-# ------------------------------------------------------------------------------------------------------- told to the AI
-def _after(prefix: str, capabilities: Any) -> str | None:
-    return next((str(c)[len(prefix):] for c in capabilities or () if str(c).startswith(prefix)), None)
+# ------------------------------------------------------------------------------------------------------- who listens
+_LISTEN = """In which language is this person in India speaking? People type Telugu, Hindi, Tamil and the others in English letters, misspelt and cut short, mixed
+with English product words. Judge the words around the product name: one verb or ending is enough ("fan konali" Telugu, "fan lagana" Hindi, "fan vangalam" Tamil,
+"fan beku" Kannada, "fan vanganam" Malayalam, "fan lagbe" Bengali, "fan pahije" Marathi, "fan joie" Gujarati, "fan chahida" Punjabi). Every language is its own: never
+Telugu by habit.
+{before}THE MESSAGE: {words}
+
+Return ONLY JSON: {{"shows": "", "wish": ""}}
+shows = {codes}; en only for words that really are English speech ("show me a fan", "how much"); none when it is just a product, brand, model or place name (also
+misspelt, also with a size: "celing fen", "Bajaj 1200mm"), a number, ok or yes: anybody could have typed that.
+wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "".
+Asking for one text, one translation or one answer in a language is no wish."""
 
 
-def on(capabilities: Any) -> bool:
-    return _after(CAPABILITY, capabilities) is not None
+def _prompt(words: str, history: Iterable[Mapping[str, Any]]) -> str:
+    said = [" ".join(str(t.get("text") or "").split())[:160] for t in history or [] if str(t.get("role") or "") == "user"][-3:]
+    before = "THEY WROTE BEFORE (only to understand, the answer is about the message):\n" + "\n".join(f"- {t}" for t in said if t) + "\n" if any(said) else ""
+    return _LISTEN.format(before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
 
 
-def wish_of(capabilities: Any) -> str:
-    return code(_after(WISH, capabilities))
+def _told(raw: Any) -> dict[str, str]:
+    found = re.search(r"\{.*\}", str(raw or ""), re.S)
+    try:
+        data = json.loads(found.group(0)) if found else {}
+    except ValueError:
+        data = {}
+    wish = str(data.get("wish") or "").strip().lower()
+    return {"shows": code(data.get("shows")), "wish": AUTO if wish == AUTO else code(wish)}
 
 
-def rule(capabilities: Any, letters: str = "") -> str:
-    """The rule for every writer of an answer. ``letters`` = native / latin when they chose what they can read."""
-    name = NAMES.get(_after(CAPABILITY, capabilities) or "", "")
-    keep_line = f"answer in {name}" if name else "keep the language of their earlier messages; with none, plain English"
-    if letters == "native":
-        script = ("LETTERS: ALWAYS that language's own native script, also when they type in English letters: they type that way but can READ ONLY the "
-                  "native script (their own choice). Headings, steps and every chip too.\n")
-    elif letters == "latin":
-        script = ("LETTERS: an Indian language is ALWAYS WRITTEN IN ENGLISH LETTERS (their own choice: they cannot read the native script); no "
-                  "native-script character anywhere, headings and chips included.\n")
-    else:
-        script = ("LETTERS: the same as theirs. Typed in English letters -> that language in English letters, with no native-script character anywhere, "
-                  "headings, bullets and chips too. Typed or spoken in its own script -> that script, also when a photo, document or web text here is in "
-                  f"English. No words of their own (a photo, a tap) -> {(name or 'their language') + chr(39)}s own script, unless they typed in English "
-                  "letters before. When the latest message shows no language by itself, the letters of their earlier messages stay too.\n")
-    return (
-        "LANGUAGE OF YOUR ANSWER -- you hear it, as a person hears which language somebody speaks; there is no setting for it. Read their latest "
-        "message first the way a person in India would mean it. Telugu, Hindi, Tamil, Kannada or any other Indian language typed in ENGLISH LETTERS, "
-        "misspelt, cut short, or mixed with English product words is THAT language, never English, and every one of them is its own, not Telugu by habit: "
-        "'fan konali' / 'kavali' is Telugu, 'fan lagwana hai' Hindi, 'fan venum' Tamil, 'nanage fan beku' Kannada, 'oru fan venam' Malayalam, 'amar ekta fan "
-        "lagbe' Bengali, 'mala fan pahije' Marathi, 'mane fan joie che' Gujarati, 'mainu fan chahida' Punjabi. A real sentence in English is English. When the "
-        "latest message does not show it by itself (a product, brand or place name, also a misspelt one or one with a size; one English word; a number; ok / "
-        f"yes), {keep_line}. When they change language you change with them in the same answer, and say nothing about it. An earlier answer of yours in "
-        "another language never decides.\n" + script +
-        "WORDS: the language people really speak at home -- an English word only when they use it themselves (phone, mixie, bill), never a label or idea "
-        "translated from English; every word must be a real word. Brand names, product names, links and the exact words written on a button stay as they "
-        "are. Never state a detail they did not give (family size, daily use) as if they had, and never end on an empty line like 'the decision is yours'.\n")
+class Hearing:
+    """The small call, on its way beside everything else. Never raises; no answer in time = the words showed nothing."""
+
+    def __init__(self, ask: Any, words: str, history: Any, wished: str = "") -> None:
+        from app.services.ai_usage_meter import carry
+
+        self.wished, self.heard = wished, {}  # type: str, dict[str, str]
+        prompt = _prompt(words, history)
+
+        def listen() -> None:
+            try:
+                self.heard = _told(ask(prompt))
+            except Exception:  # noqa: BLE001
+                self.heard = {}
+
+        self._thread = threading.Thread(target=carry(listen), name="hearing", daemon=True)
+        self._thread.start()
+
+    def result(self, wait: float = WAIT) -> dict[str, str]:
+        self._thread.join(wait)
+        return self.heard
+
+    def language(self, wait: float = WAIT) -> str:
+        """What to answer in because of these words: a wish said now, else what they show ('' = keep). An older wish stays over what they show."""
+        heard = self.result(wait)
+        wish = heard.get("wish") or ""
+        return wish if wish and wish != AUTO else "" if self.wished and wish != AUTO else heard.get("shows") or ""
 
 
-def json_keys(capabilities: Any) -> str:
-    """For the one call that answers in JSON, right before the person's words: a rule far above them was forgotten for "dep frezee"."""
-    if not on(capabilities):
-        return ""
-    name = NAMES.get(_after(CAPABILITY, capabilities) or "", "")
-    wish = NAMES.get(wish_of(capabilities), "")
-    then = (f"\"lang\" is {wish}, whatever they show" if wish else
-            f"\"none\" -> \"lang\" is {name}, also when the thing they named is an English word" if name else
-            "\"none\" -> \"lang\" is the language of their earlier messages, else English")
-    return ("LANGUAGE NOW -- the VERY FIRST two keys of your JSON, before reply, in this order: \"shows\" = the language the words of the current message show "
-            "by themselves (a code of: " + ", ".join(NAMES) + "), or \"none\" when they are only a product / brand / model / place name (also misspelt, also with "
-            f"a size), a number, ok / yes; then \"lang\" = the language you answer in: {then}; otherwise the one they show. reply, next_question and every chip "
-            "are in \"lang\". One more key, \"lang_wish\", ONLY when they ask you to answer in one language from now on, whatever they write (its code), or to "
-            f"follow what they speak again (\"{AUTO}\"); asking for one text or one translation in a language is not that. Else leave lang_wish out.\n")
-
-
-def told(data: Any) -> dict[str, str]:
-    """``shows`` / ``lang`` / ``lang_wish`` of the AI's JSON, cleaned. ``shows`` = '' when the words showed none (or nobody said)."""
-    data = data if isinstance(data, dict) else {}
-    wish = str(data.get("lang_wish") or "").strip().lower()
-    return {k: v for k, v in (("shows", code(data.get("shows"))), ("lang", code(data.get("lang"))), ("lang_wish", AUTO if wish == AUTO else code(wish))) if v}
+def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "") -> Hearing | None:
+    """Starts to listen when code cannot be sure; None = nothing to hear, or nobody to ask."""
+    ask = getattr(service, "_call_claude", None)
+    if ask is None or not getattr(service, "anthropic_api_key", ""):
+        return None
+    said = re.findall(r"[^\W\d_]{2,}", str(words or "").lower())
+    if not said or all(w in _BARE for w in said):
+        return None
+    if not romanized_language.names_a_language(words) and (wished or settled(words, known)):
+        return None
+    return Hearing(lambda prompt: ask(prompt, max_tokens=60, timeout=5.0), words, history, wished)
