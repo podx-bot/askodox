@@ -1,79 +1,101 @@
 00:00 +0: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
-lib/features/pos/presentation/pos_tiles.dart:451:79: Error: Can't find ']' to match '['.
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                                                              ^
-lib/features/shop_ready/no_price.dart:11:24: Error: Type 'AskodoxJson' not found.
-bool askodoxNeedsPrice(AskodoxJson item) =>
-                       ^^^^^^^^^^^
-lib/features/shop_ready/no_price.dart:15:24: Error: Type 'AskodoxJson' not found.
-String askodoxItemRate(AskodoxJson item, bool te) {
-                       ^^^^^^^^^^^
-lib/features/pos/presentation/pos_tiles.dart:586:11: Error: Expected an identifier, but got ']'.
-Try inserting an identifier before ']'.
-          ],
-          ^
-lib/features/pos/presentation/pos_tiles.dart:586:11: Error: Expected ')' before this.
-          ],
-          ^
-lib/features/pos/presentation/pos_tiles.dart:579:16: Error: Too many positional arguments: 0 allowed, but 1 found.
-Try removing the extra positional arguments.
-          Align(
-               ^
-/opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/packages/flutter/lib/src/widgets/basic.dart:2483:9: Context: Found this candidate, but the arguments don't match.
-  const Align({
-        ^^^^^
-lib/features/shop_ready/no_price.dart:11:24: Error: 'AskodoxJson' isn't a type.
-bool askodoxNeedsPrice(AskodoxJson item) =>
-                       ^^^^^^^^^^^
-lib/features/shop_ready/no_price.dart:12:5: Error: Method not found: 'askodoxPosInt'.
-    askodoxPosInt(item['price_paise']) <= 0 && item['ask_price'] != true && item['buy_only'] != true;
-    ^^^^^^^^^^^^^
-lib/features/shop_ready/no_price.dart:15:24: Error: 'AskodoxJson' isn't a type.
-String askodoxItemRate(AskodoxJson item, bool te) {
-                       ^^^^^^^^^^^
-lib/features/shop_ready/no_price.dart:16:17: Error: Method not found: 'askodoxPosInt'.
-  final paise = askodoxPosInt(item['price_paise']);
-                ^^^^^^^^^^^^^
-00:00 +0 -1: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart [E]
-  Failed to load "/home/runner/work/askodox/askodox/test/look/look_shots_test.dart":
-  Compilation failed for testPath=/home/runner/work/askodox/askodox/test/look/look_shots_test.dart: lib/features/pos/presentation/pos_tiles.dart:451:79: Error: Can't find ']' to match '['.
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                                                                ^
-  lib/features/shop_ready/no_price.dart:11:24: Error: Type 'AskodoxJson' not found.
-  bool askodoxNeedsPrice(AskodoxJson item) =>
-                         ^^^^^^^^^^^
-  lib/features/shop_ready/no_price.dart:15:24: Error: Type 'AskodoxJson' not found.
-  String askodoxItemRate(AskodoxJson item, bool te) {
-                         ^^^^^^^^^^^
-  lib/features/pos/presentation/pos_tiles.dart:586:11: Error: Expected an identifier, but got ']'.
-  Try inserting an identifier before ']'.
-            ],
-            ^
-  lib/features/pos/presentation/pos_tiles.dart:586:11: Error: Expected ')' before this.
-            ],
-            ^
-  lib/features/pos/presentation/pos_tiles.dart:579:16: Error: Too many positional arguments: 0 allowed, but 1 found.
-  Try removing the extra positional arguments.
-            Align(
-                 ^
-  /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/packages/flutter/lib/src/widgets/basic.dart:2483:9: Context: Found this candidate, but the arguments don't match.
-    const Align({
-          ^^^^^
-  lib/features/shop_ready/no_price.dart:11:24: Error: 'AskodoxJson' isn't a type.
-  bool askodoxNeedsPrice(AskodoxJson item) =>
-                         ^^^^^^^^^^^
-  lib/features/shop_ready/no_price.dart:12:5: Error: Method not found: 'askodoxPosInt'.
-      askodoxPosInt(item['price_paise']) <= 0 && item['ask_price'] != true && item['buy_only'] != true;
-      ^^^^^^^^^^^^^
-  lib/features/shop_ready/no_price.dart:15:24: Error: 'AskodoxJson' isn't a type.
-  String askodoxItemRate(AskodoxJson item, bool te) {
-                         ^^^^^^^^^^^
-  lib/features/shop_ready/no_price.dart:16:17: Error: Method not found: 'askodoxPosInt'.
-    final paise = askodoxPosInt(item['price_paise']);
-                  ^^^^^^^^^^^^^
-  .
-00:00 +0 -1: Some tests failed.
-
-Failing tests:
-  /home/runner/work/askodox/askodox/test/look/look_shots_test.dart: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
-exit=1
+00:00 +0: (setUpAll)
+00:00 +0: new-phone
+STAGE new-phone signed in
+STAGE new-phone home
+SHOT new-phone-1-home
+SHOT new-phone-2-menu
+SHOT new-phone-3-chat
+SHOT new-phone-4-settings
+SHOT new-phone-8-history
+SHOT new-phone-5-bills
+SHOT new-phone-6-dues
+SHOT new-phone-7-theme
+SHOT new-phone-9-ready
+SHOT new-phone-a-enter
+SHOT new-phone-b2-item
+SHOT new-phone-b3-item-choices
+SHOT new-phone-b-menu
+SHOT new-phone-c-how
+SHOT new-phone-d-send
+SHOT new-phone-e-cart
+SHOT new-phone-f-track
+SHOT new-phone-g-shop
+SHOT new-phone-h-talk
+SHOT new-phone-9-modes
+00:26 +1: new-small
+STAGE new-small signed in
+STAGE new-small home
+SHOT new-small-1-home
+SHOT new-small-2-menu
+SHOT new-small-3-chat
+SHOT new-small-a-enter
+SHOT new-small-b2-item
+SHOT new-small-b3-item-choices
+SHOT new-small-b-menu
+SHOT new-small-c-how
+SHOT new-small-d-send
+SHOT new-small-e-cart
+SHOT new-small-f-track
+SHOT new-small-g-shop
+SHOT new-small-h-talk
+SHOT new-small-9-modes
+00:49 +2: new-tablet
+STAGE new-tablet signed in
+STAGE new-tablet home
+SHOT new-tablet-1-home
+SHOT new-tablet-3-chat
+SHOT new-tablet-9-modes
+01:11 +3: new-phone-dark
+STAGE new-phone-dark signed in
+STAGE new-phone-dark home
+SHOT new-phone-dark-1-home
+SHOT new-phone-dark-2-menu
+SHOT new-phone-dark-3-chat
+SHOT new-phone-dark-4-settings
+SHOT new-phone-dark-8-history
+SHOT new-phone-dark-5-bills
+SHOT new-phone-dark-6-dues
+SHOT new-phone-dark-7-theme
+SHOT new-phone-dark-9-ready
+SHOT new-phone-dark-a-enter
+SHOT new-phone-dark-b2-item
+SHOT new-phone-dark-b3-item-choices
+SHOT new-phone-dark-b-menu
+SHOT new-phone-dark-c-how
+SHOT new-phone-dark-d-send
+SHOT new-phone-dark-e-cart
+SHOT new-phone-dark-f-track
+SHOT new-phone-dark-g-shop
+SHOT new-phone-dark-h-talk
+SHOT new-phone-dark-9-modes
+01:35 +4: new-tablet-dark
+STAGE new-tablet-dark signed in
+STAGE new-tablet-dark home
+SHOT new-tablet-dark-1-home
+SHOT new-tablet-dark-3-chat
+SHOT new-tablet-dark-9-modes
+01:56 +5: old-phone
+STAGE old-phone signed in
+STAGE old-phone home
+SHOT old-phone-1-home
+SHOT old-phone-2-menu
+SHOT old-phone-3-chat
+SHOT old-phone-4-settings
+SHOT old-phone-8-history
+SHOT old-phone-5-bills
+SHOT old-phone-6-dues
+SHOT old-phone-7-theme
+SHOT old-phone-9-ready
+SHOT old-phone-a-enter
+SHOT old-phone-b-menu
+SHOT old-phone-c-how
+SHOT old-phone-d-send
+SHOT old-phone-e-cart
+SHOT old-phone-f-track
+SHOT old-phone-g-shop
+SHOT old-phone-h-talk
+SHOT old-phone-9-modes
+02:20 +6: (tearDownAll)
+02:20 +6: All tests passed!
+exit=0
