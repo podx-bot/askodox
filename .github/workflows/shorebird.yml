@@ -77,12 +77,12 @@ jobs:
       checks: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Policies, permissions and Play's rules are true to the app
+        run: python3 tool/legal_ready.py --md legal.md || { cat legal.md >> "$GITHUB_STEP_SUMMARY"; exit 1; }
       - name: The tests of this commit are green (waits while they run)
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tool/checks_green.py --commit "$GITHUB_SHA" --wait-minutes 75
-      - name: Policies, permissions and Play's rules are true to the app
-        run: python3 tool/legal_ready.py --md legal.md || { cat legal.md >> "$GITHUB_STEP_SUMMARY"; exit 1; }
 
   # no build, no signing key; never waits for a patch that is being built
   steer:
