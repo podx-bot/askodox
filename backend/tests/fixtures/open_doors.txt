@@ -66,6 +66,7 @@ POST /print/api/me/answer
 POST /print/api/start
 GET /r/{token}
 GET /r/{token}/map
+GET /s/sitemap.xml | the list of shop pages a search engine may find: only what those public pages say
 GET /s/{slug}/o/{token}
 POST /s/{slug}/o/{token}/cancel
 POST /s/{slug}/o/{token}/pack
