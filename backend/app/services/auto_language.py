@@ -204,13 +204,19 @@ class Hearing:
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
         english = [w for w in words_of(words) if w in romanized_language.ENGLISH]
+        table = romanized_language.scores(words)
         prompt = _prompt(words, history, usual)
 
         def listen() -> None:
             try:
                 heard = _told(ask(prompt))
                 # "dep frezee" is no English speech: none of its words is one that English people build sentences with.
-                self.heard = {**heard, "shows": ""} if heard["shows"] == "en" and not english else heard
+                if heard["shows"] == "en" and not english:
+                    heard["shows"] = ""
+                # "plumber ni pampandi" was heard as Tamil: a word only Telugu has is stronger than a guess nothing speaks for.
+                elif heard["shows"] not in ("", "en") and heard["shows"] not in table and len(table) == 1:
+                    heard["shows"] = next(iter(table))
+                self.heard = heard
             except Exception:  # noqa: BLE001
                 self.heard = {}
 

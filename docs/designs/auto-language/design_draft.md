@@ -12,11 +12,16 @@ whatever language they want."
 - The AI itself knew: the checker that reads every tester's answer said "wrong language" at once and wrote the right one under it.
 
 ## What decides now
-1. The AI. In the same call, before the answer, it writes `shows` (the language these words show, or none) and `lang` (the language it
-   answers in). No extra call, no word list.
+1. An AI that only listens: one very small call before the others (0.6 to 0.9 s on the real model). It says which language the words show, what
+   language was written before, what is meant in plain English ("dep frezee" = deep freezer), and whether a wish was said. Code answers by
+   itself only what is certain: an Indian script, a clear table hit, a whole English sentence, "ok".
 2. Words that show none ("dep frezee", "Samsung 253L", "ok", "7") keep: this talk -> their usual language -> what they asked ASKODOX before ->
    the phone.
 3. "From now on answer in Hindi", said in any words, is kept until they say otherwise.
+4. The writer of the answer is told the language and the letters in one plain line right before the words, and gets what was meant.
+
+Tried first and dropped: the big answering call says the language itself. It has forty thousand words to follow and forgot this one: 20 of 32
+right, against 42 of 44 with the small call (`language-check.yml`, real model; what is left: a Malayalam line heard as Tamil).
 
 Kept per person: codes of the last 12 turns and the wish. Never their words. Deleted with the account.
 
