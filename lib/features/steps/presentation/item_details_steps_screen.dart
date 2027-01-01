@@ -13,6 +13,7 @@ import '../../pos/domain/shop_forms.dart';
 import '../../pos/presentation/pos_common.dart';
 import '../../pos/presentation/pos_tiles.dart' show AskodoxPosRatesCard;
 import '../../selling/data/catalogue_repository.dart';
+import '../../shop_ready/no_price.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../../core/i18n/app_words.dart';
@@ -497,6 +498,7 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
 
   String _onlineWords(int? online, AskodoxJson p, bool te) {
     final unit = askodoxUnitWord('${p['unit'] ?? ''}', te);
+    if (online == null && askodoxPosInt(p['price_paise']) <= 0) return askodoxItemRate(p, te);
     final shop = askodoxPaise(askodoxPosInt(p['price_paise']));
     return online == null ? (te ? 'షాప్ ధరే ($shop / $unit)' : askodoxFill('same as the shop ({0} / {1})', [shop, unit])) : '${askodoxPaise(online)} / $unit';
   }
@@ -531,8 +533,8 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
                   value: same,
                   onChanged: (v) => setInner(() => same = v),
                   title: Text(te
-                      ? 'షాప్ ధరే ఆన్‌లైన్‌లో కూడా (${askodoxPaise(askodoxPosInt(p['price_paise']))})'
-                      : askodoxFill('Same as the shop price ({0})', [askodoxPaise(askodoxPosInt(p['price_paise']))])),
+                      ? 'షాప్ ధరే ఆన్‌లైన్‌లో కూడా (${askodoxItemRate(p, te)})'
+                      : askodoxFill('Same as the shop price ({0})', [askodoxItemRate(p, te)])),
                 ),
                 if (!same)
                   TextFormField(
@@ -1122,7 +1124,9 @@ class _ItemDetailsStepsState extends ConsumerState<AskodoxItemDetailsStepsScreen
       key: const Key('askodoxItemDetailsSteps'),
       title: title,
       // a bought item with no selling price (owner 2026-11-26): never "₹0"
-      sub: p['buy_only'] == true ? name : '$name · ${askodoxPaise(askodoxPosInt(p['price_paise']))} / ${askodoxUnitWord('${p['unit'] ?? ''}', te)}',
+      sub: p['buy_only'] == true
+          ? name
+          : '$name · ${askodoxItemRate(p, te)}${askodoxPosInt(p['price_paise']) > 0 ? ' / ${askodoxUnitWord('${p['unit'] ?? ''}', te)}' : ''}',
       more: more,
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 16), children: [
         // Nothing missing = nothing said (a big 0 only puzzled people).

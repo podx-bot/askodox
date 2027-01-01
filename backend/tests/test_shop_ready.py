@@ -204,3 +204,15 @@ def test_a_description_of_the_picture_is_no_word_for_a_buyer(store, monkeypatch)
     assert row["about"] == "కూరకి, పచ్చడికి వాడతారు."
     agent.put(shop, OWNER, {"items": [{"key": row["key"], "about": row["about"]}]})
     assert item_page.setup(store, shop, OWNER, mine)["about"] == row["about"]
+
+
+def test_the_fill_page_is_one_of_the_pages_the_ai_can_name():
+    """Real model 2027-01-01: "fill everything on the item page" opened the Items list, on the owner's own phone too."""
+    from app.services import one_setup
+
+    new = [one_setup.CAPABILITY if hasattr(one_setup, "CAPABILITY") else "one_setup", "shop_ready", "buyer_mode"]
+    assert "s.fill = Fill my shop" in one_setup.where_block(new) and "s.fill" not in one_setup.where_block([c for c in new if c != "shop_ready"])
+    out = one_setup.filled({"go_page": "s.fill", "chat_card": "shop_talk", "action": "open_page"}, new)
+    assert out["app_action"] == "shop_ready" and not out["go_page"] and not out["chat_card"]
+    same = {"go_page": "s.menu"}
+    assert one_setup.filled(same, new) is same and one_setup.filled({"go_page": "s.fill"}, ["one_setup"])["go_page"] == "s.fill"

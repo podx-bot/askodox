@@ -10634,7 +10634,10 @@
           "askodoxShopReady",
           "askodoxShopReadyYes",
           "askodoxBizMenuStepsFill",
-          "askodoxBizMenuStepsReady"
+          "askodoxBizMenuStepsReady",
+          "askodoxBizMenuStepsUnpriced",
+          "askodoxPosNoPriceFill",
+          "askodoxPosNoPriceOwn"
         ],
         "symbols": [
           "AskodoxShopReadyScreen"
@@ -10646,7 +10649,8 @@
           "tests/test_shop_ready.py"
         ],
         "flutter": [
-          "test/features/shop_ready/shop_ready_test.dart"
+          "test/features/shop_ready/shop_ready_test.dart",
+          "test/look/no_price_shots_test.dart"
         ]
       },
       "dependencies": [
@@ -10654,7 +10658,8 @@
       ],
       "status": "approved",
       "history": [
-        "2027-01-01 owner: nobody will upload each product; fill items, rates, quantity, details for the kind of shop; create a special agent for this."
+        "2027-01-01 owner: nobody will upload each product; fill items, rates, quantity, details for the kind of shop; create a special agent for this.",
+        "2027-01-01 owner's phone: an item read \"work it out from ₹0 / kg\": a missing price is said as missing, with the button that fills it."
       ]
     },
     {

@@ -170,7 +170,13 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
               label: widget.onMic != null ? null : shown
                   ? askodoxWords(te, 'చిప్స్ దాచు', 'Hide the choices')
                   : askodoxWords(te, 'ఏం అడగొచ్చో చూపించు', 'Show what I can ask'),
-              child: Material(
+              // The slim tab is easier to hit than it looks: a finger's width before it counts too.
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: widget.slim && !shown && widget.onMic == null ? _tab : null,
+                child: Padding(
+                  padding: EdgeInsets.only(left: widget.slim && !shown && widget.onMic == null ? 14 : 0),
+                  child: Material(
                 color: AskodoxLook.accent,
                 borderRadius: const BorderRadius.horizontal(left: Radius.circular(18)),
                 clipBehavior: Clip.antiAlias,
@@ -179,7 +185,8 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
                   key: const Key('askodoxSideTab'),
                   onTap: _tab,
                   child: SizedBox(
-                    width: widget.onMic != null ? 48 : (widget.slim ? 34 : 48),
+                    // At rest on a page it stays inside the page's own edge: at 34 it lay over the last word of every line (owner's phone 2027-01-01).
+                    width: widget.onMic != null ? 48 : (widget.slim && !shown ? 22 : widget.slim ? 34 : 48),
                     height: AskodoxSideChips.tabHeight,
                     child: Stack(alignment: Alignment.center, children: [
                       // One arrow, turned: a patch cannot bring a new icon.
@@ -214,6 +221,8 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
                       ),
                     ),
                 ]),
+              ),
+                ),
               ),
             ),
           ]),
