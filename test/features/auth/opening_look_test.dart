@@ -50,6 +50,12 @@ void main() {
     for (final (i, digit) in ['4', '8', '2', '9', '1', '5'].indexed) {
       expect(find.descendant(of: find.byKey(Key('askodoxCodeBox-$i')), matching: find.text(digit)), findsOneWidget);
     }
+    // A tap in the middle never splits the code, and a digit after a full one starts the next code.
+    code.selection = const TextSelection.collapsed(offset: 1);
+    expect(code.selection.baseOffset, 6);
+    await tester.enterText(find.byKey(const ValueKey('otp-input')), '4829157');
+    await tester.pump();
+    expect(code.text, '7');
     code.clear();
     await tester.pump();
     expect(find.descendant(of: find.byKey(const Key('askodoxCodeBox-0')), matching: find.text('4')), findsNothing);

@@ -67,7 +67,7 @@ void main() {
     await _settle(tester);
 
     // 3 to 5 three pictures, in the language just chosen
-    expect(find.text('నోటితో అడగండి.\nఇంటికి వస్తుంది.'), findsOneWidget);
+    expect(find.text('నోటితో అడగండి.\nనేను వెతికి చూపిస్తాను.'), findsOneWidget);
     expect(find.byKey(const Key('askodoxOpeningSkip')), findsOneWidget);
     for (var i = 0; i < 3; i++) {
       expect(find.byKey(const Key('askodoxTermsAccept')), findsNothing);
@@ -160,7 +160,12 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('askodoxLanguageBox-ta')));
     await _settle(tester);
-    // Back from the pictures = the language page again (its button now goes on in Tamil).
+    // Back from the second picture = the first one; from there = the language page again (its button now goes on in Tamil).
+    await tester.tap(find.byKey(const Key('askodoxOpeningNext')));
+    await _settle(tester);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.text('சொன்னால் போதும்.\nநான் தேடிக் காட்டுகிறேன்.'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(find.text('தமிழில் தொடரவும்'), findsOneWidget);
@@ -224,8 +229,16 @@ void main() {
     await tester.pump();
     await open(tester, size: const Size(390, 800), kept: kept);
     expect(find.byKey(const Key('askodoxTermsAccept')), findsOneWidget);
-    expect(find.text('हमारे बीच\nछह बातें'), findsOneWidget);
+    expect(find.text('हमारे नियम,\nछह बातों में'), findsOneWidget);
     expect(find.byKey(const ValueKey('mobile-input')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('who took the phone\'s own language starts at the number the next time, not at the pictures', (tester) async {
+    await open(tester, size: const Size(390, 800), kept: {'askodox.opening.v1': 'done'});
+    expect(find.byKey(const ValueKey('mobile-input')), findsOneWidget);
+    expect(_steps(tester), (1, 4));
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });

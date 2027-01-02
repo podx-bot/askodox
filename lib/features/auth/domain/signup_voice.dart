@@ -27,12 +27,12 @@ const askodoxSignupStepLines = <String, (String, String)>{
     'ASKODOX కి స్వాగతం. ఏదైనా కొనండి, ఏదైనా అమ్మండి. బంగారు రంగు బటన్ నొక్కండి.',
   ),
   'language': (
-    'Which language do you speak? Tap it. I will talk to you in it on every page.',
-    'మీరు ఏ భాష మాట్లాడతారు? దాన్ని నొక్కండి. ప్రతి పేజీలో నేను ఆ భాషలోనే మాట్లాడతాను.',
+    'Which language do you speak? Tap it. From now on I will talk to you in it.',
+    'మీరు ఏ భాష మాట్లాడతారు? దాన్ని నొక్కండి. ఇక మీతో ఆ భాషలోనే మాట్లాడతాను.',
   ),
   'look0': (
-    'Say what you need, from chicken to a saree. It comes home.',
-    'చికెన్ నుండి చీర వరకు, ఏం కావాలో నోటితో అడగండి. ఇంటికి వస్తుంది.',
+    'Say what you need, from chicken to a saree. I will find it and show you.',
+    'చికెన్ నుండి చీర వరకు, ఏం కావాలో నోటితో అడగండి. నేను వెతికి చూపిస్తాను.',
   ),
   'look1': (
     'Do you have a shop? ASKODOX takes care of the orders, the bills and the accounts.',
@@ -40,27 +40,27 @@ const askodoxSignupStepLines = <String, (String, String)>{
   ),
   'look2': (
     'Bring your shop to ASKODOX. The whole town can be your customer.',
-    'మీ షాపుని ASKODOX లో చేర్చండి. ఊరంతా మీ కస్టమర్లే.',
+    'మీ షాపుని ASKODOX లో చేర్చండి. ఊరంతా మీ కస్టమర్లు కావచ్చు.',
   ),
   'terms': (
-    'These are our six promises, in short. Read to the end, tick the box, then tap I agree.',
-    'ఇవి మన మధ్య ఆరు మాటలు. చివరి వరకు చదివి, టిక్ పెట్టి, అంగీకరిస్తున్నాను నొక్కండి.',
+    'These are our terms, in six lines. Shall I read them? Tap the speaker. Then go to the end, tick, and tap I agree.',
+    'ఇవి మా నిబంధనలు, ఆరు మాటల్లో. నేను చదివి వినిపించాలంటే పైన స్పీకర్ నొక్కండి. చివరి వరకు చూసి, టిక్ పెట్టి, అంగీకరిస్తున్నాను నొక్కండి.',
   ),
   'number': (
-    'Type your ten-digit mobile number and tap the gold button. A code comes to your phone.',
-    'మీ పది అంకెల ఫోన్ నంబర్ వేసి, కోడ్ పంపు నొక్కండి.',
+    'Type your ten-digit mobile number and tap the gold button. We show your number to nobody without your yes.',
+    'మీ పది అంకెల ఫోన్ నంబర్ వేసి, కోడ్ పంపు నొక్కండి. మీరు సరే అనకుండా మీ నంబర్ ఎవరికీ చూపించం.',
   ),
   'code': (
-    'A six-digit code is coming to your phone. On most phones it fills in by itself; if not, type it here.',
-    'మీ ఫోన్‌కి ఆరు అంకెల కోడ్ వస్తుంది. చాలా ఫోన్లలో అదే నిండుతుంది. రాకపోతే మీరే ఇక్కడ వేయండి.',
+    'A six-digit code is coming by SMS. Type it here. On some phones it goes on by itself.',
+    'SMS లో ఆరు అంకెల కోడ్ వస్తుంది. దాన్ని ఇక్కడ వేయండి. కొన్ని ఫోన్లలో వేయకుండానే ముందుకు వెళ్తుంది.',
   ),
   'name': (
     'Tap the gold mic and say your name. Or type it in the box.',
     'బంగారు రంగు మైక్ నొక్కి, మీ పేరు చెప్పండి. లేదా కింద టైప్ చేయండి.',
   ),
   'side': (
-    'What will you do with ASKODOX? Pick as many as you like, then tap Next.',
-    'ASKODOX తో ఏం చేస్తారు? ఎన్నైనా ఎంచుకోండి. తర్వాత అనే బటన్ నొక్కండి.',
+    'What will you do with ASKODOX? Pick as many as you like, then tap the gold button.',
+    'ASKODOX తో ఏం చేస్తారు? ఎన్నైనా ఎంచుకోండి. ఎంచుకున్నాక, కింద బంగారు రంగు బటన్ నొక్కండి.',
   ),
 };
 

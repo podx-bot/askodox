@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../guide/in_app_guide.dart' show askodoxHushGuide;
 import '../../phone_os/phone_os.dart' show askodoxFreeMicForRecording;
 import '../../../core/ui/ui_switches.dart';
-import '../../../services/voice_endpointing.dart' show askodoxPageMicMax;
+import '../../../services/voice_endpointing.dart' show AskodoxVoiceEndpointer, VoiceEndpointDecision, askodoxPageMicMax;
 import 'askodox_primary_home_screen.dart' show askodoxVoiceTranscriptionServiceProvider;
 import '../../../core/i18n/app_words.dart';
 import '../../../core/i18n/talk_lines.dart';
@@ -36,7 +36,13 @@ String askodoxMicClock(Duration elapsed) {
 /// shows under the stop button, so the person sees it is still listening.
 class AskodoxQuestionMic extends ConsumerStatefulWidget {
   const AskodoxQuestionMic({super.key, required this.onText, this.lang = 'en',
-      this.maxDuration = askodoxPageMicMax, this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase, this.recordingInk, this.big = false});
+      this.maxDuration = askodoxPageMicMax, this.followCentre = true, this.always = false, this.autoStart = false, this.onPhase, this.recordingInk, this.big = false, this.stopWhenQuiet, this.onTrouble});
+
+  /// A short answer (a name): stops by itself after this much quiet once something was said. Null = the person's own tap ends it.
+  final Duration? stopWhenQuiet;
+
+  /// What went wrong, told to the page (which can say it aloud) instead of a passing line at the bottom.
+  final ValueChanged<String>? onTrouble;
 
   /// The one big mic of a page (the name at sign-in): its signs are drawn larger; the button's own size comes from its theme.
   final bool big;
@@ -72,6 +78,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   _MicPhase _phase = _MicPhase.idle;
   Timer? _limit;
   Timer? _tick;
+  Timer? _listen;
   final _clock = Stopwatch();
   late final StateController<int> _targets;
   bool _shown = true;
@@ -99,6 +106,7 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   void dispose() {
     _limit?.cancel();
     _tick?.cancel();
+    _listen?.cancel();
     if (_phase == _MicPhase.recording) {
       _device.invokeMethod<Object?>('cancelVoiceRecording').catchError((_) => null);
     }
@@ -118,6 +126,8 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
   }
 
   void _say(String en, String te) {
+    final page = widget.onTrouble;
+    if (page != null) return page(_te ? te : askodoxInWords(en));
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(SnackBar(content: Text(_te ? te : askodoxInWords(en))));
@@ -178,11 +188,33 @@ class _AskodoxQuestionMicState extends ConsumerState<AskodoxQuestionMic> {
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _phase == _MicPhase.recording) setState(() {});
     });
+    final quiet = widget.stopWhenQuiet;
+    if (quiet == null) return;
+    final ear = AskodoxVoiceEndpointer(
+      calibration: const Duration(milliseconds: 300),
+      silenceAfterSpeech: quiet,
+      noSpeechTimeout: const Duration(seconds: 7),
+      maxDuration: widget.maxDuration,
+      minimumSpeech: const Duration(milliseconds: 250),
+    );
+    _listen?.cancel();
+    _listen = Timer.periodic(const Duration(milliseconds: 150), (timer) async {
+      int? level;
+      try {
+        level = await _device.invokeMethod<int>('voiceRecordingLevel');
+      } catch (_) {
+        level = null;
+      }
+      if (level == null) return timer.cancel(); // no levels on this phone: a tap ends it
+      if (!mounted || !timer.isActive || _phase != _MicPhase.recording) return;
+      if (ear.add(level, _clock.elapsed) != VoiceEndpointDecision.keepRecording) unawaited(_stop());
+    });
   }
 
   Future<void> _stop() async {
     _limit?.cancel();
     _tick?.cancel();
+    _listen?.cancel();
     _clock.stop();
     if (_phase != _MicPhase.recording) return;
     setState(() => _phase = _MicPhase.transcribing);

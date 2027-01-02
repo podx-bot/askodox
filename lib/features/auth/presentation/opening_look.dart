@@ -473,9 +473,12 @@ class AskodoxOpeningLanguages extends StatelessWidget {
 
 /// PAGES 3 to 5: what ASKODOX is for, three pictures: swipe, Next or Skip.
 class AskodoxOpeningSlides extends StatefulWidget {
-  const AskodoxOpeningSlides({super.key, required this.language, required this.onDone, this.onPage, this.onHear, this.show = askodoxAsItIs});
+  const AskodoxOpeningSlides({super.key, required this.language, required this.onDone, this.page = 0, this.onPage, this.onHear, this.show = askodoxAsItIs});
   final String language;
   final VoidCallback onDone;
+
+  /// The picture to stand on (Back goes one picture back).
+  final int page;
   final ValueChanged<int>? onPage;
   final VoidCallback? onHear;
   final Widget Function(Widget button) show;
@@ -491,13 +494,22 @@ class AskodoxOpeningSlides extends StatefulWidget {
 }
 
 class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
-  final _pages = PageController();
-  int _at = 0;
+  late final _pages = PageController(initialPage: widget.page);
+  late int _at = widget.page;
 
   @override
   void initState() {
     super.initState();
     AskodoxAppPictures.instance.warm([for (final p in AskodoxOpeningSlides.pages) p.$2]);
+  }
+
+  @override
+  void didUpdateWidget(covariant AskodoxOpeningSlides old) {
+    super.didUpdateWidget(old);
+    if (widget.page == old.page || widget.page == _at) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _pages.hasClients && widget.page != _at) _pages.jumpToPage(widget.page);
+    });
   }
 
   @override
@@ -626,8 +638,9 @@ class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
 }
 
 /// Six boxes drawn over the ONE real text field (`otp-input`): typing, pasting and the phone's own fill keep working as in any
-/// field, and a screen reader meets one field, not six.
-class AskodoxCodeBoxes extends StatelessWidget {
+/// field, and a screen reader meets one field, not six. The place where the next digit goes is always the lit box: a tap on
+/// another one never puts digits in the middle, and a digit typed after a full (wrong) code starts a new one.
+class AskodoxCodeBoxes extends StatefulWidget {
   const AskodoxCodeBoxes({
     super.key,
     required this.controller,
@@ -644,6 +657,51 @@ class AskodoxCodeBoxes extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
+  State<AskodoxCodeBoxes> createState() => _AskodoxCodeBoxesState();
+}
+
+/// Six digits stand there and more come: the new ones are the new code.
+class _NewCodeFormatter extends TextInputFormatter {
+  const _NewCodeFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (oldValue.text.length != 6 || newValue.text.length <= 6 || !newValue.text.startsWith(oldValue.text)) return newValue;
+    final fresh = newValue.text.substring(6);
+    return TextEditingValue(text: fresh, selection: TextSelection.collapsed(offset: fresh.length));
+  }
+}
+
+class _AskodoxCodeBoxesState extends State<AskodoxCodeBoxes> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_toTheEnd);
+  }
+
+  @override
+  void didUpdateWidget(covariant AskodoxCodeBoxes old) {
+    super.didUpdateWidget(old);
+    if (old.controller == widget.controller) return;
+    old.controller.removeListener(_toTheEnd);
+    widget.controller.addListener(_toTheEnd);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_toTheEnd);
+    super.dispose();
+  }
+
+  void _toTheEnd() {
+    final value = widget.controller.value;
+    final at = value.selection;
+    if (at.isValid && at.isCollapsed && at.baseOffset != value.text.length) {
+      widget.controller.selection = TextSelection.collapsed(offset: value.text.length);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final unseen = AskodoxLook.text.withValues(alpha: 0);
     const none = OutlineInputBorder(borderSide: BorderSide.none);
@@ -655,9 +713,9 @@ class AskodoxCodeBoxes extends StatelessWidget {
           Positioned.fill(
             child: ExcludeSemantics(
               child: AnimatedBuilder(
-                animation: Listenable.merge([controller, focus]),
+                animation: Listenable.merge([widget.controller, widget.focus]),
                 builder: (context, _) {
-                  final code = controller.text;
+                  final code = widget.controller.text;
                   return Row(children: [
                     for (var i = 0; i < 6; i++) ...[
                       if (i > 0) const SizedBox(width: 8),
@@ -670,8 +728,8 @@ class AskodoxCodeBoxes extends StatelessWidget {
                             color: i < code.length ? AskodoxLook.saidTint : AskodoxLook.sheet,
                             borderRadius: BorderRadius.circular(17),
                             border: Border.all(
-                              color: i < code.length || (focus.hasFocus && i == code.length) ? AskodoxLook.accentText : AskodoxLook.line,
-                              width: focus.hasFocus && i == code.length ? 2.5 : 1.5,
+                              color: i < code.length || (widget.focus.hasFocus && i == code.length) ? AskodoxLook.accentText : AskodoxLook.line,
+                              width: widget.focus.hasFocus && i == code.length ? 2.5 : 1.5,
                             ),
                           ),
                           child: Text(i < code.length ? code[i] : '',
@@ -689,19 +747,19 @@ class AskodoxCodeBoxes extends StatelessWidget {
             child: TextSelectionTheme(
               data: TextSelectionThemeData(cursorColor: unseen, selectionColor: unseen, selectionHandleColor: unseen),
               child: Semantics(
-                label: label,
+                label: widget.label,
                 child: TextField(
                   key: const ValueKey('otp-input'),
-                  controller: controller,
-                  focusNode: focus,
-                  enabled: enabled,
+                  controller: widget.controller,
+                  focusNode: widget.focus,
+                  enabled: widget.enabled,
                   keyboardType: TextInputType.number,
                   // No autofillHints.oneTimeCode: that hint makes Google's own SMS-code autofill start its own SMS request (a popup over
                   // the app) -- the same inactive / resumed jump that broke Firebase's session. The code comes from Firebase
                   // auto-retrieval or is typed (6 digits verify at once).
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, const _NewCodeFormatter()],
                   maxLength: 6,
-                  onChanged: onChanged,
+                  onChanged: widget.onChanged,
                   showCursor: false,
                   style: TextStyle(color: unseen, fontSize: 24, height: 1.2),
                   textAlign: TextAlign.center,

@@ -14,6 +14,19 @@ the introduction page on, the OTP, the languages, everything: show me first, the
 4. Name: the big mic first (the person has just signed in, so the mic works), the heard name = yes / change / no; typing stays.
 5. Every line in Telugu, English, Hindi, Tamil, Kannada, Malayalam, Marathi at once (`opening_words_more.dart`), all others through the app words.
 
+## After one fresh review (2027-01-02), binding
+- BACK on the code page leaves, as before (reading the SMS never throws the code away); elsewhere it goes one page, one picture back.
+- The code field's cursor is always at the end, a digit after a full code starts a new one, the keyboard comes back after a wrong code.
+- The pointing hand stands only on what the voice speaks of: not on "Continue in English" while it says "tap your language"; on the mic.
+- `askodox.opening.v1` (this phone): begun = goes on with the terms, done = starts at the number.
+- The name mic stops by itself after quiet, says what went wrong aloud, says the heard name back ("is your name Ravi?"). Nothing speaks into it.
+- The terms' speaker button reads the six lines. The terms are called terms ("మా నిబంధనలు, ఆరు మాటల్లో").
+- Lines say only what is true today: "I will find it" (not "it comes home": that needs a seller near), "can be your customer", no
+  promise that the code fills in by itself.
+- NOT changed: the six lines themselves (legal, the owner's). "Given to nobody" and "all deleted" are shorter than the full policy, which
+  names the companies that help us and records the law makes us keep: the owner decides. The introduction's greeting still says the bill
+  and order pages are being built; they are open since 2026-12-22: part 2.
+
 ## What does NOT change
 The sign-in itself: every key, the Firebase session, the pending code, the traces, the auto check at six digits, no SMS consent prompt, no
 autofill hint on the code box (the six boxes are DRAWN over the one real text field). The terms' own words and the tick that opens only at the end.

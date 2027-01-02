@@ -31,6 +31,7 @@ void main() {
   test('a language without its own list gets the English line, never an empty one', () {
     expect(askodoxOpeningWord('begin', 'en'), 'Let us begin');
     expect(askodoxOpeningWord('begin', 'te'), 'మొదలుపెడదాం');
+    expect(askodoxOpeningWord('resendIn', 'te'), contains('{0}'));
     expect(askodoxOpeningWord('begin', 'hi'), 'शुरू करें');
     expect(askodoxOpeningWord('begin', 'ur'), isNotEmpty);
     expect(askodoxGoOnIn('bn', 'বাংলা'), contains('বাংলা'));

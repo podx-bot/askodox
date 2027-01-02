@@ -32,7 +32,7 @@ import '../../../core/providers/backend_providers.dart';
 import '../../../core/update/askodox_update_service.dart';
 import '../../guide/guide_switch.dart';
 import '../../home/presentation/question_mic.dart';
-import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
+import '../../guide/in_app_guide.dart' show askodoxAnswerSpeakerProvider, askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
 import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertOwnerKey, askodoxPayAlertsSignedIn, askodoxPayVoiceAccountKeys;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
@@ -140,8 +140,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _termsScroll = ScrollController();
   static const _termsKey = 'askodox.terms.accepted.v1';
 
-  /// The first open was begun (a language chosen) and the terms are not accepted yet: closed there, it goes on with the terms.
-  static const _openingKey = 'askodox.opening.begun.v1';
+  /// This PHONE and the first pages: 'begun' = a language was chosen, the terms not yet accepted (closed there, it goes on with the
+  /// terms); 'done' = accepted, so it starts at the number, also for who took the phone's own language.
+  static const _openingKey = 'askodox.opening.v1';
   bool _guideIntroAsked = false;
 
   /// Owner 2026-12-07: every sign-up step says its one line by itself (once), from the very first screen.
@@ -153,6 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// The name as the mic heard it, waiting for the person's yes ('' = nothing heard); what the mic is doing now.
   String _nameHeard = '';
   String _nameMic = 'idle';
+  final _micKey = GlobalKey(debugLabel: 'askodox-name-mic');
 
   String get _stage => askodoxSignupStageOf(pre: _pre, step: _step, page: _slide);
 
@@ -160,7 +162,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget _show(Widget button) => AskodoxShowMe(active: _showMe, radius: 30, child: button);
 
   Future<void> _speakStage(String stage, {bool again = false}) async {
-    if (stage.isEmpty || !askodoxEyeWatchOn || !mounted) return;
+    if (stage.isEmpty || !askodoxEyeWatchOn || !mounted || _nameMic != 'idle') return; // never into an open mic
     if (!again && ref.read(askodoxGuideProvider) != null) return; // the sign-in walkthrough speaks its own steps
     if (!again && askodoxEyeShown && !ref.read(askodoxEyeOnProvider)) return; // sign-up is spoken without the eye too
     final lang = _languageCode;
@@ -171,8 +173,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final said = await ref.read(askodoxGuideSayProvider)(line, lang);
       if (said.isNotEmpty) line = said;
     }
-    if (!mounted) return;
+    if (!mounted || _nameMic != 'idle') return;
     if (!again && _stage != stage) return; // the person already moved on
+    if (again && stage == 'terms') {
+      // Asked for by the speaker button: the terms themselves are read, for who cannot read them.
+      final terms = [_t('termsTitle').replaceAll('\n', ' '), for (var i = 1; i <= 6; i++) _t('terms$i')].join(' ');
+      unawaited(ref.read(askodoxAnswerSpeakerProvider)(terms, lang).then((_) {}, onError: (Object _) {}));
+      return;
+    }
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, lang).catchError((Object _) {}));
     _showMeTimer?.cancel();
     setState(() => _showMe = true);
@@ -309,13 +317,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // Language already chosen on this phone (e.g. after sign-out): start at
       // the number; the language stays one tap away.
       _step = 1;
-      final begun = !widget.signIn && prefs.getBool(_openingKey) == true;
-      _pre = begun ? 3 : 4;
-      _preSkipped = !begun;
+      _pre = 4;
+      _preSkipped = true;
     } else {
       _languageCode = _deviceLanguageCode();
       _usingDeviceLanguage = true;
       ref.read(appSettingsProvider.notifier).useSystemLocale();
+    }
+    final opening = prefs.getString(_openingKey);
+    if (!widget.signIn && opening != null) {
+      _step = 1;
+      _pre = opening == 'begun' ? 3 : 4;
+      _preSkipped = _pre == 4;
     }
     // The app was closed (or Android ended it) while the code was on its way: the SAME Firebase session comes back
     // with the code step, so the code from the SMS still works (owner 2026-12-07).
@@ -499,6 +512,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _error = message;
       _canRetry = retry;
     });
+    if (_pre >= 4 && _step == 2) _focusOtp(); // the field was closed while the code was checked: the keyboard comes back
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(SnackBar(
@@ -531,6 +545,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _firebaseFallbackCode = null;
     _serverFellToFirebase = false;
     _autoResent = false;
+    if (resend) _otp.clear();
     try {
       await _sendOtpSteps(resend: resend);
     } catch (error) {
@@ -940,9 +955,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } catch (_) {}
   }
 
+  Future<void> _keepOpening(String state) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(_openingKey, state);
+    } catch (_) {}
+  }
+
   void _useDeviceLanguage() {
     final code = _deviceLanguageCode();
     ref.read(appSettingsProvider.notifier).useSystemLocale();
+    if (_pre < 4) unawaited(_keepOpening('begun'));
     setState(() {
       _languageCode = code;
       _usingDeviceLanguage = true;
@@ -956,7 +978,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _chooseLanguage(String code) {
     final normalized = AskodoxLanguageCatalog.normalize(code);
     ref.read(appSettingsProvider.notifier).setLocale(Locale(normalized));
-    if (_pre < 4) unawaited(SharedPreferences.getInstance().then((prefs) => prefs.setBool(_openingKey, true)).catchError((Object _) => false));
+    if (_pre < 4) unawaited(_keepOpening('begun'));
     setState(() {
       _languageCode = normalized;
       _usingDeviceLanguage = false;
@@ -1028,6 +1050,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             : AskodoxOpeningSlides(
                 language: _languageCode,
                 show: _show,
+                page: _slide,
                 onPage: (page) => setState(() => _slide = page),
                 onHear: () => unawaited(_speakStage(_stage, again: true)),
                 onDone: () => setState(() => _pre = 3),
@@ -1058,18 +1081,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     ));
   }
 
-  /// Back goes one page back here; on the first page and on the number page it leaves, as it always did.
+  /// Back goes one page (or one picture) back here. On the first page, the number and the code it leaves, as it always did: who goes to
+  /// read the SMS comes back to the same code step (the pending code is kept).
   Widget _backOneStep(Widget page) {
-    final inside = _pre < 4 ? _pre > 0 : (_step == 0 || _step == 2 || _step == 4);
+    final inside = _pre < 4 ? _pre > 0 : (_step == 0 || _step == 4);
     return PopScope(
       canPop: !inside,
       onPopInvokedWithResult: (popped, _) {
-        if (popped || !mounted || _busy) return;
-        if (_pre == 4 && _step == 2) return _changeNumber();
+        if (popped || !mounted) return;
         setState(() {
           _error = null;
-          _slide = 0;
-          if (_pre < 4) {
+          if (_pre == 2 && _slide > 0) {
+            _slide--;
+          } else if (_pre < 4) {
+            _slide = _pre == 3 ? AskodoxOpeningSlides.pages.length - 1 : 0;
             _pre = _pre > 0 ? _pre - 1 : 0;
           } else {
             _step = _step == 0 ? 1 : 3;
@@ -1123,7 +1148,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ],
       ];
 
-  Widget _main(String key, {required Key id, VoidCallback? onTap, String? busy}) => _show(FilledButton(
+  /// The page's main button; [hand] = false where the voice speaks of something else (the mic).
+  Widget _main(String key, {required Key id, VoidCallback? onTap, String? busy, bool hand = true}) => (hand ? _show : askodoxAsItIs)(FilledButton(
         key: id,
         onPressed: _busy ? null : onTap,
         child: _busy && busy != null
@@ -1144,11 +1170,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       chosen: chosen,
       onPick: _chooseLanguage,
       corner: _hear(),
-      button: _show(FilledButton(
+      // No pointing hand here: what is said is "tap your language", and that is a box above.
+      button: FilledButton(
         key: const Key('askodoxLanguageContinue'),
         onPressed: _usingDeviceLanguage ? _useDeviceLanguage : () => _chooseLanguage(chosen),
         child: AskodoxButtonWord(askodoxGoOnIn(chosen, _languageName(chosen))),
-      )),
+      ),
     );
   }
 
@@ -1237,8 +1264,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_termsKey, true);
-      await prefs.remove(_openingKey);
     } catch (_) {}
+    await _keepOpening('done');
     if (!mounted) return;
     setState(() {
       _pre = 4;
@@ -1315,8 +1342,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             Text(
                 switch (_channel) {
                   'whatsapp' || 'whatsapp_template' => _t('sentWhatsapp'),
-                  'firebase' => _t('sentFirebase'),
-                  'sms' => _t('sentSms'),
+                  'firebase' || 'sms' => _t('sentSms'),
                   _ => '',
                 },
                 key: const Key('askodoxOtpChannel'),
@@ -1339,7 +1365,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             TextButton(
               key: const Key('askodoxResendOtp'),
               onPressed: _busy || _resendIn > 0 ? null : () => _sendOtp(resend: true),
-              child: Text(_resendIn > 0 ? '${_t('resendIn')} 0:${_resendIn.toString().padLeft(2, '0')}' : _t('resend')),
+              child: Text(_resendIn > 0 ? _t('resendIn').replaceFirst('{0}', '0:${_resendIn.toString().padLeft(2, '0')}') : _t('resend')),
             ),
           ]),
         ],
@@ -1353,43 +1379,68 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _nameHeard = name.length < 2 ? '' : name;
       if (_nameHeard.isNotEmpty) _name.text = name;
     });
+    // Said back, for who cannot read it. Only what was SAID here; typed words are never read aloud.
+    if (_nameHeard.isEmpty || !askodoxEyeWatchOn) return;
+    unawaited(ref
+        .read(askodoxAnswerSpeakerProvider)(_t('nameAsk').replaceFirst('{0}', name), _languageCode)
+        .then((_) {}, onError: (Object _) {}));
   }
 
   Widget _namePage(bool keyboard) {
     final heard = _nameHeard.isNotEmpty;
     final small = MediaQuery.sizeOf(context).height < 700;
-    // A browser has no such mic; while the keyboard is open the box needs the room.
-    final mic = [
-      if (!kIsWeb && !keyboard) ...[
-        const SizedBox(height: 14),
-        AskodoxOpeningMic(
+    // ONE mic that stays itself wherever it stands (a global key): opening the keyboard or changing places never cuts a word off. A browser
+    // has no such mic; while the keyboard is open the box needs the room.
+    final mic = Offstage(
+      key: const ValueKey('askodoxNameMicBlock'),
+      offstage: keyboard,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: AskodoxOpeningMic(
           small: small,
-          child: AskodoxQuestionMic(
-            key: const Key('askodoxNameMic'),
-            lang: _languageCode,
-            always: true,
-            followCentre: false,
-            big: true,
-            recordingInk: AskodoxLook.onAccent,
-            maxDuration: const Duration(seconds: 15),
-            onPhase: (phase) {
-              if (mounted) setState(() => _nameMic = phase);
-            },
-            onText: _nameSaid,
+          child: AskodoxShowMe(
+            active: _showMe,
+            radius: 60,
+            child: KeyedSubtree(
+              key: const Key('askodoxNameMic'),
+              child: AskodoxQuestionMic(
+                key: _micKey,
+                lang: _languageCode,
+                always: true,
+                followCentre: false,
+                big: true,
+                recordingInk: AskodoxLook.onAccent,
+                maxDuration: const Duration(seconds: 15),
+                stopWhenQuiet: const Duration(milliseconds: 1600),
+                onTrouble: (line) => _announce(line),
+                onPhase: (phase) {
+                  if (!mounted) return;
+                  setState(() {
+                    _nameMic = phase;
+                    if (phase != 'idle') _showMe = false; // it was found: no hand over the running mic
+                  });
+                },
+                onText: _nameSaid,
+              ),
+            ),
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-            _t(switch (_nameMic) {
-              'recording' => 'nameListening',
-              'reading' => 'nameReading',
-              _ => heard && !small ? 'nameHeard' : 'nameTap',
-            }),
-            key: const Key('askodoxNameMicSays'),
-            textAlign: TextAlign.center,
-            style: askodoxOpeningText(AskodoxLook.muted, 17)),
-      ],
-    ];
+      ),
+    );
+    final says = Padding(
+      key: const ValueKey('askodoxNameMicLine'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+          _t(switch (_nameMic) {
+            'recording' => 'nameListening',
+            'reading' => 'nameReading',
+            _ => heard ? 'nameHeard' : 'nameTap',
+          }),
+          key: const Key('askodoxNameMicSays'),
+          textAlign: TextAlign.center,
+          style: askodoxOpeningText(heard ? AskodoxLook.text : AskodoxLook.muted, 18)),
+    );
+    final heardFirst = small && heard; // on a small phone what was heard comes before the mic, above the three answers
     return AskodoxOpeningFrame(
       keyboard: keyboard,
       footer: [
@@ -1410,13 +1461,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             }),
           )
         else
-          _main('next', id: const Key('askodoxNameNext'), onTap: _nameDone),
+          _main('next', id: const Key('askodoxNameNext'), onTap: _nameDone, hand: kIsWeb),
       ],
       children: [
         _top(),
         _title('nameTitle'),
-        // On a small phone what was heard comes before the mic, so the person sees it above the three answers.
-        if (!(small && heard)) ...mic,
+        if (!kIsWeb && !heardFirst) mic,
+        if (!kIsWeb && (!keyboard || heard)) says,
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('name-input'),
@@ -1438,7 +1489,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               hintMaxLines: 2,
               hintStyle: askodoxOpeningText(AskodoxLook.muted, 18)),
         ),
-        if (small && heard) ...mic,
+        if (!kIsWeb && heardFirst) mic,
         ..._trouble(),
         if (!kIsWeb) AskodoxDataNote('voice', telugu: _languageCode == 'te'),
       ],
