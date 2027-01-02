@@ -1,4 +1,5 @@
 """Privacy actions are real: data export and confirmed account deletion."""
+import pytest
 import uuid
 
 from fastapi.testclient import TestClient
@@ -212,3 +213,35 @@ def test_a_deleted_account_leaves_no_home_on_its_orders(tmp_path):
     assert purge(store) == 1
     assert left() == {"over": gone, "coming": gone, "theirs": kept, "came-back": kept}
     assert purge(store) == 0
+
+
+@pytest.mark.parametrize("me", ["app-phone-919000000001", "app-phone-9000000001"])
+def test_an_order_on_a_shops_page_loses_the_home_with_the_account_too(tmp_path, me):
+    """The link page writes "weblink-<10 digits>", the sign-in may have the 91 (2027-01-02)."""
+    import sqlite3
+
+    from app.api.routes.account_privacy import erase_account
+    from app.services.forget_places import purge
+    from app.services.pos_frontdesk import PosFrontDesk
+    from app.services.pos_restaurant import PosRestaurant
+    from app.services.pos_store import PosStore
+
+    db = str(tmp_path / "orders.db")
+    store = PosStore(db)
+    PosFrontDesk(store, PosRestaurant(store))
+    with sqlite3.connect(db) as conn:
+        for key, who, stage in (("over", "weblink-9000000001", "done"), ("coming", "weblink-9000000001", "out_for_delivery"),
+                                ("theirs", "weblink-9000000002", "done")):
+            conn.execute("INSERT INTO pos_desk_orders (id, business_id, source, kind, customer_user, address, items_json, stage, client_txn_id,"
+                         " placed_at, updated_at) VALUES (?, 'b', 'shop_link', 'delivery', ?, '4-12, Temple Street', '[]', ?, ?,"
+                         " datetime('now', '-1 hour'), datetime('now'))", (key, who, stage, key))
+
+    def left():
+        with sqlite3.connect(db) as conn:
+            return {key for key, address in conn.execute("SELECT id, address FROM pos_desk_orders") if address}
+
+    erase_account(db, me)
+    assert left() == {"coming", "theirs"}
+    with sqlite3.connect(db) as conn:
+        conn.execute("UPDATE pos_desk_orders SET stage = 'done' WHERE id = 'coming'")
+    assert purge(store) == 1 and left() == {"theirs"}

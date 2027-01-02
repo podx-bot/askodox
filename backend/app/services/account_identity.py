@@ -62,6 +62,13 @@ def account_of(conn: sqlite3.Connection, phone: Any) -> str:
     return ""
 
 
+def link_customer(user: Any) -> str:
+    """The same person on a shop's link page (shop_links.WEB_CUSTOMER_PREFIX + the 10 digits). Never the id with its
+    first word changed: whoever signed in by Firebase is app-phone-91<number>, the link page writes no 91 (2027-01-02)."""
+    key = indian_key(user) if str(user or "").startswith("app-phone-") else ""
+    return f"weblink-{key}" if key else str(user or "")
+
+
 def foreign_lookalike(phone_number: str) -> bool:
     """A verified foreign number that has 10 digits in all (+960 7xxxxxx) would be taken for an Indian mobile."""
     text = str(phone_number or "").strip()
