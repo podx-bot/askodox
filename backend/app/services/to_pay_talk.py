@@ -188,9 +188,9 @@ def _refuses(reply: str) -> bool:
 
 
 def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
-         before: Optional[list[dict[str, Any]]] = None, way: str = "") -> Optional[dict[str, Any]]:
+         before: Optional[list[dict[str, Any]]] = None, way: str = "", begin: bool = False) -> Optional[dict[str, Any]]:
     """One thing they said -> {"reply", "chips", "state", "wrote"}; None = not for this talk. ``book`` = DueReminders, ``facts`` = what their photo shows, ``way`` = how
-    to reach the page of what is kept (one_setup.way)."""
+    to reach the page of what is kept (one_setup.way), ``begin`` = they want to see what was offered and waits in ``state``."""
     from app.services.shop_talk import _EDIT, _NO, _YES, _own_language
 
     words, at, now = str(words or "").strip()[:1500], _at(language), now.astimezone(IST)
@@ -225,6 +225,8 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
 
     if asked and said in _YES:
         return save()
+    if begin and waiting:  # made ready beside an answer that offered it (prepared.py)
+        return done(question(waiting, at), waits=waiting, asks=True)
     if waiting and said in _YES:
         return done(question(waiting, at), waits=waiting, asks=True)
     if waiting and said in _NO:

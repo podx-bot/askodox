@@ -18,10 +18,11 @@ ordinary answer.
 Asked by the person ("రోజూ 6 కి నీళ్లు గుర్తు చెయ్యి") = straight to step 2, the same words. (Before: a 2,500-token skill draft on a page of its own.)
 
 ## 2. Two parts on the server
-**The offer** (`prepared.py`). One short block in the cached part of the routing prompt (`KINDS` = data rows); the AI may add `prepared` = {kind, about, line, asked}. kind: reminder / to_pay / warranty / list.
-Told: only when the matter is finished; worth keeping for THIS person; exactly one; never what stands in KEPT; never in a sad, urgent, angry, safety or health-emergency talk; then the answer itself ends
-without a question. Code stops it: guest, a page's own bar, no Claude key, a search or a card of this answer, `unsafe` / crisis, a question at the end of the final reply, a running talk, 2 a day, the same kind +
-about in 90 days, a kind refused in the last 30 days, 3 offers in a row refused or passed over = 30 days quiet. The line goes in after every other step, before `[[more]]`, in the letters they read; the
+**The offer.** (V3 after the first real-model run: as a field of the long routing prompt the small model overlooked it, 4 of 11.) The small PLANNER that runs before every answer has one more field,
+`keep` = "" / "asked" / "later": did THEIR words hold a fact that matters to them again. No extra call on an ordinary answer. "later" -> `keep_talk.prepare` runs BESIDE the answer: one small call with one tool per
+kind (remind / warranty / pay / list / nothing), which also writes the one line; dates and times are checked by code, so what is offered is truly ready and "show" needs no AI. It knows what is kept and what was
+offered. Exactly one; `nothing` in a sad, urgent, angry or dangerous talk. "asked" -> the talk below at once, before the long prompt. Code (`prepared.py`) stops it: guest, a page's own bar, no Claude key, a search or a card of this answer, `unsafe` / crisis, a question at the end of the final reply, a running talk, 2 a day, the same kind +
+about in 90 days, a kind refused in the last 30 days, 3 offers in a row refused or passed over = 30 days quiet. The line goes in after every other step, before `[[more]]`, in the letters they read; a long answer is asked to end without a question; the
 "shall I do it fully?" line is left out of that answer. Kept: `prepared_offers` (user, kind, about sealed, day, answer), 90 days, deleted with the account. An answer with an offer is never kept for others.
 **The talk** (`keep_talk.py`, sibling of `to_pay_talk.py`: same shape, same store, its own state key). Starts with the offer's chip, a bare yes right after the offer, `asked`, or when `to_pay_talk.perhaps` found a
 reminder that is not about paying. Tools: `remind`, `warranty`, `list`, `say` (only for something missing), `confirm`, `drop`, `stop`, `where`, `pay` (hands over to the older talk), `leave`. Code finds dates, checks

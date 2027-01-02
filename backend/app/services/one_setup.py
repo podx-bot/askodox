@@ -49,7 +49,7 @@ TELL = (
     "to open it. Only one feature in a reply, only when it truly fits what they are doing now, never in a sad, urgent or "
     "safety talk, never one already offered in this chat, never again after they said no, and never like an advert.\n"
 )
-KEPT = "A reminder, a warranty, a buying list or a day to pay is never told this way: that is the field `prepared`.\n"
+KEPT = "A reminder, a warranty, a buying list or a day to pay is never told this way: ASKODOX itself offers that under your answer.\n"
 
 
 def on(capabilities: Any) -> bool:

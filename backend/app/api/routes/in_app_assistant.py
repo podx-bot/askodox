@@ -414,6 +414,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # app keeps working through its deterministic flow (same as model-down).
     decision = None
     metered = None
+    preparer: _Preparer | None = None  # what could be kept for them, made ready beside the answer
     from app.services import answer_card, auto_language, romanized_language, voice_tags
 
     capabilities = [str(c)[:30] for c in payload.capabilities]
@@ -549,11 +550,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["capabilities"] = capabilities
         if memory is None:
             memory = about_them()
-        # What can be kept for them (prepared.py): for signed-in people in the chat room. What is kept already is theirs alone.
-        keeps = page is None and bool(getattr(service, "anthropic_api_key", "")) and bool(reader)
-        kept_lines = _kept_for(request, reader) if keeps else []
-        if kept_lines:
-            memory, lib_key = [*(memory or []), *kept_lines], None
+        # What can be kept for them (prepared.py): for signed-in people in the chat room.
+        keeps = page is None and bool(reader) and bool(getattr(service, "anthropic_api_key", "")) and _accepts(service.decide, "keep")
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
@@ -589,6 +587,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
 
+        if keeps:
+            preparer = _Preparer(request, service, user_words, str(locale or "te")[:2].lower(), history, capabilities, reader,
+                                 facts=service.attachment_facts_of(payload.message) if FACTS_MARK in payload.message else "")
+            extra["keep"] = preparer.start
+
         def think() -> Any:
             return service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
 
@@ -608,8 +611,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             talked = keep()
             if talked:
                 return talked
-            extra["capabilities"] = [c for c in extra["capabilities"] if c != prepared.CAPABILITY]
             keeps = False
+            extra.pop("keep", None)
             decision = think()
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
@@ -829,8 +832,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
     decision.pop("card", None)
     decision.pop("reply_language", None)
-    ready = decision.pop("prepared", None)
-    if ready and not ready["asked"] and not card and intelligence is None and buying_guide is None:
+    ready = preparer.result() if preparer is not None and not card and intelligence is None and buying_guide is None else None
+    if ready:
         offered = _offer_to_keep(request, reader, service, decision, ready, user_words, locale, letters)
         decision, lib_key = offered or decision, None if offered else lib_key
     if lib_key and answer_library.keepable(decision) and intelligence is None and buying_guide is None:
@@ -1149,7 +1152,7 @@ def _work_talk(request: Request, service: Any, words: str, locale: str | None, h
 
 
 def _to_pay(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False,
-            message: str = "", capabilities: tuple[str, ...] | list[str] = ()) -> AssistantDecision | None:
+            message: str = "", capabilities: tuple[str, ...] | list[str] = (), begin: bool = False) -> AssistantDecision | None:
     """One turn about what they have to pay (keep it, remind, paid), or None: not for it, or it failed and the chat goes on."""
     from datetime import datetime, timezone
 
@@ -1165,10 +1168,10 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
         goes_on = bool(state) and shop_talk.goes_on(state, words, history)
         if started and not goes_on:
             return None
-        done = to_pay_talk.turn(state if goes_on else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
+        done = to_pay_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
                                 language=str(locale or "te")[:2].lower(), now=datetime.now(timezone.utc), before=history,
                                 facts=service.attachment_facts_of(message) if FACTS_MARK in message else "",
-                                way=one_setup.way(one_setup.TO_PAY, str(locale or "te"), capabilities) or one_setup.way(one_setup.TO_PAY, "en", capabilities))
+                                way=one_setup.way(one_setup.TO_PAY, str(locale or "te"), capabilities) or one_setup.way(one_setup.TO_PAY, "en", capabilities), begin=begin)
         print(f"ASKODOX TO PAY: wrote={done['wrote'] if done else 0} waits={bool(done and done['state']['waiting'])} left={done is None}", flush=True)
         kept.save(key, done["state"] if done else None)
     except Exception:
@@ -1181,18 +1184,47 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
                              search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
-def _kept_for(request: Request, user: str) -> list[str]:
-    """For the brain: what ASKODOX keeps for this person, and what was offered before (prepared.py). Never raises."""
-    from datetime import datetime, timezone
+class _Preparer:
+    """Makes ready, beside the answer, what could be kept for them (keep_talk.prepare): started by the plan of the answer, asked for at its end. Never
+    raises, never holds the answer up for more than a moment."""
 
-    from app.api.routes import due_reminders
-    from app.services import prepared
+    def __init__(self, request: Request, service: Any, words: str, language: str, history: list[dict], capabilities: Any, user: str, facts: str = "") -> None:
+        self.request, self.service, self.words, self.language, self.history = request, service, words, language, history
+        self.capabilities, self.user, self.facts = tuple(capabilities), user, facts
+        self.thread: Any = None
+        self.ready: dict | None = None
 
-    try:
-        return prepared.known(due_reminders.service(request.app.state.container).mine(user), _offers(request).rows(user), prepared.today(datetime.now(timezone.utc)))
-    except Exception:
-        logger.warning("prepared: what is kept could not be read", exc_info=True)
-        return []
+    def start(self) -> None:
+        import threading
+        from datetime import datetime, timezone
+
+        from app.services import ai_usage_meter, prepared
+
+        if self.thread is not None or _offers(self.request).resting(self.user, prepared.today(datetime.now(timezone.utc))):
+            return
+        self.thread = threading.Thread(target=ai_usage_meter.carry(self._work), name="askodox-prepare", daemon=True)
+        self.thread.start()
+
+    def _work(self) -> None:
+        from datetime import datetime, timezone
+
+        from app.api.routes import due_reminders
+        from app.services import keep_talk, prepared, shopkeeper_talk
+
+        try:
+            now = datetime.now(timezone.utc)
+            rows = due_reminders.service(self.request.app.state.container).mine(self.user)
+            kept, offered = prepared.known(rows, _offers(self.request).rows(self.user), prepared.today(now))
+            ready = keep_talk.prepare(self.words, self.history, ask=shopkeeper_talk.asker(self.service), language=self.language, now=now, kept=kept, offered=offered, facts=self.facts,
+                                      may=lambda kind: prepared.may(kind, self.capabilities))
+            self.ready = {**ready, "names": [str(r["title"]) for r in rows]} if ready else None
+        except Exception:
+            logger.warning("prepared: not made ready", exc_info=True)
+
+    def result(self) -> dict | None:
+        if self.thread is not None:
+            self.thread.join(3.0)
+        return self.ready
 
 
 def _offers(request: Request) -> Any:
@@ -1219,7 +1251,7 @@ def _offer_to_keep(request: Request, user: str, service: Any, decision: dict, re
         why = "asks"
     try:
         today = prepared.today(datetime.now(timezone.utc))
-        why = why or _offers(request).why_not(user, ready["kind"], ready["about"], today)
+        why = why or _offers(request).why_not(user, ready["kind"], ready["about"], today, ready["names"])
         print(f"ASKODOX PREPARED: kind={ready['kind']} offered={int(not why)} why={why or '-'}", flush=True)
         if why:
             return None
@@ -1230,7 +1262,7 @@ def _offer_to_keep(request: Request, user: str, service: Any, decision: dict, re
             line = script_match.rewrite(service, words, line)
         show, no = prepared.chips(str(locale or "te"))
         row = _offers(request).offered(user, ready["kind"], ready["about"], today)
-        shop_talk_store(request).save(user + shop_talk.KEEP, {"offer": {"kind": ready["kind"], "about": ready["about"], "line": line, "row": row}, "last": line})
+        shop_talk_store(request).save(user + shop_talk.KEEP, {"offer": {"kind": ready["kind"], "about": ready["about"], "line": line, "row": row}, "last": line, "waiting": ready["waiting"]})
         others = [c for c in decision.get("suggestions") or [] if c not in (show, no)]
         return {**decision, "reply": prepared.joined(reply, line), "suggestions": [show, no, *others][:4],
                 "entities": {**(decision.get("entities") or {}), "offered_to_keep": ready["kind"]}}
@@ -1273,7 +1305,8 @@ def _keep(request: Request, service: Any, words: str, locale: str | None, histor
         if begin and begin.get("kind") == "to_pay":
             _offers(request).answer(user, begin.get("row"), "yes")
             kept.save(key, None)
-            return _to_pay(request, service, "Yes, keep that one for me and remind me.", locale, history, message="", capabilities=capabilities)
+            kept.save(user + shop_talk.TO_PAY, {"waiting": state.get("waiting") or [], "last": ""})
+            return _to_pay(request, service, words, locale, history, message="", capabilities=capabilities, begin=True)
         from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
 
         def own(line: str) -> str:
@@ -1281,7 +1314,7 @@ def _keep(request: Request, service: Any, words: str, locale: str | None, histor
                                           "date, name and ** mark. Only the sentence itself:\n" + line, max_tokens=500) or "").strip()
 
         try:
-            done = keep_talk.turn(state if goes_on else {"offer": offer} if begin else {}, words, due_reminders.service(request.app.state.container), family_lists._lists(request), user,
+            done = keep_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), family_lists._lists(request), user,
                                   ask=shopkeeper_talk.asker(service), language=language, now=datetime.now(timezone.utc), before=history,
                                   facts=service.attachment_facts_of(message) if FACTS_MARK in message else "", begin=begin if begin else None,
                                   on_phone=prepared.ON_PHONE in capabilities, list_open=prepared.HOME_LIST in capabilities, own=own)

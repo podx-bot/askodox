@@ -184,6 +184,74 @@ def question(waiting: list[dict[str, Any]], at: int) -> str:
     return out + ("ఇలా ఉంచనా?", "ऐसे रख दूँ?", "Shall I keep it like this?")[at]
 
 
+OFFER = """You work inside ASKODOX, an app used in India. A person talks with ASKODOX about something, and that is being answered by another part. You look at ONE thing only: did THEY
+tell a fact in this talk that matters to them again later, so that ASKODOX should keep it for them? People do not know that ASKODOX can do this. Call exactly one tool.
+
+- `remind`: something at times of the day (tablets), or a day that is coming (exam, interview, doctor, vaccination, function, the next service of a vehicle). Tablets need the times THEY told; none told =
+  `nothing`. For a day that is coming: the evening before at 19:00, and `what` names the day and hour itself ("రేపు 10కి ఇంటర్వ్యూ" the way they would read it that evening). "Come again in three months" after a
+  service today = that day, 09:00. Never a time of your own for medicine.
+- `warranty`: they bought a thing and told how long its warranty is, or the day they bought it.
+- `pay`: MONEY that they themselves must pay on a day they told (EMI, rent, fee). Never for anything else.
+- `list`: the best answer to them is a list of things to buy for cooking or for the home.
+- `nothing`: none of these, it is in KEPT or OFFERED, they only ask in general, it is their shop's or office's work, or there is a death, an illness that is worrying now, pain, anger or danger.
+- `line`: ONE short sentence to them in %(language)s, in the letters THEY write in: you have it ready for them (say what, with the times or the day), and will they look at it once. Warm, plain, never an
+  advert, never that it is saved or set.
+- Days: a weekday they said goes as that word ("monday"), also "today" / "tomorrow"; any other day as YYYY-MM-DD, worked out from NOW.
+NOW: %(now)s
+KEPT: %(kept)s
+OFFERED: %(offered)s"""
+
+
+def _offer_tools(may: Callable[[str], bool]) -> list[dict[str, Any]]:
+    from app.services import to_pay_talk
+
+    line = {"type": "string", "description": "the one sentence to them"}
+    by = {t["name"]: t for t in TOOLS} | {"pay": next(t for t in to_pay_talk.TOOLS if t["name"] == "keep")}
+    out = []
+    for name, kind in (("remind", "reminder"), ("warranty", "warranty"), ("pay", "to_pay")):
+        if may(kind):
+            schema = by[name]["input_schema"]
+            props = {k: v for k, v in schema["properties"].items() if k != "instead_of"}
+            need = [*schema["required"], *(["what", "rupees"] if name == "pay" else []), "line"]
+            out.append({"name": name, "description": by[name]["description"], "input_schema": {**schema, "properties": {**props, "line": line}, "required": need}})
+    if may("list"):
+        out.append({"name": "list", "description": "A list of things to buy, which the answer gives them.", "input_schema": {"type": "object", "required": ["about", "line"], "properties": {
+            "about": {"type": "string", "description": "two to four words naming it, in their language"}, "line": line}}})
+    return [*out, {"name": "nothing", "description": "Nothing to keep.", "input_schema": {"type": "object", "properties": {}}}]
+
+
+def prepare(words: str, before: list[dict[str, Any]], *, ask: Callable[..., dict[str, Any]], language: str, now: datetime, may: Callable[[str], bool], kept: str = "", offered: str = "",
+            facts: str = "") -> Optional[dict[str, Any]]:
+    """Beside the answer: what should be kept for them, made ready -> {"kind", "about", "line", "waiting"}, or None. Nothing is kept here."""
+    from app.services import to_pay_talk
+
+    now = now.astimezone(IST)
+    system = OFFER % {"language": _LANG.get(language, "the language they write in"), "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept or "nothing", "offered": offered or "nothing"}
+    talk = "\n".join(f"{'ASKODOX' if t.get('role') == 'assistant' else 'PERSON'}: {exact_sums.cut(t.get('text'), 400)}" for t in before[-6:] if str(t.get("text") or "").strip())
+    messages: list[dict[str, Any]] = [{"role": "user", "content": (f"THE TALK BEFORE:\n{talk}\n\n" if talk else "") + f"THE PERSON NOW: {exact_sums.with_facts(words[:1500], facts)}"}]
+    for _round in range(2):
+        blocks = [b for b in (ask(system=system, tools=_offer_tools(may), messages=messages, force="any", keep=False).get("content") or []) if isinstance(b, dict)]
+        use = next((b for b in blocks if b.get("type") == "tool_use"), None)
+        given = use.get("input") if use and isinstance(use.get("input"), dict) else {}
+        name, line = (use or {}).get("name"), re.sub(r"[*_#`]+", "", _said(given.get("line"), 300)).strip()
+        if name not in ("remind", "warranty", "pay", "list") or len(line) < 12 or "http" in line:
+            return None
+        try:
+            if name == "list":
+                return {"kind": "list", "about": _said(given.get("about"), 60), "line": line, "waiting": []}
+            if name == "pay":
+                c = to_pay_talk.check(given, now)
+                return {"kind": "to_pay", "about": c["title"], "line": line, "waiting": [c]} if c["amount_paise"] else None
+            c = reminder(given, now) if name == "remind" else warranty(given, now)
+            if name == "warranty" and not (c["bought_on"] or c["until"]):
+                return None
+            return {"kind": c["kind"], "about": c.get("what") or c.get("item") or "", "line": line, "waiting": [c]}
+        except ToolError as error:
+            messages += [{"role": "assistant", "content": blocks},
+                         {"role": "user", "content": [{"type": "tool_result", "tool_use_id": use.get("id"), "content": f"{error} Not told by them = `nothing`.", "is_error": True}]}]
+    return None
+
+
 def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
          before: Optional[list[dict[str, Any]]] = None, begin: Optional[dict[str, Any]] = None, on_phone: bool = False, list_open: bool = True,
          own: Optional[Callable[[str], str]] = None) -> Optional[dict[str, Any]]:
@@ -246,6 +314,8 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
         return done(put(" ".join(out)), wrote=1, page="warranty" if shelf else "reminder" if "reminder" in kinds else "list",
                     keep=[{k: v for k, v in c.items()} for c in waiting if c["kind"] == "warranty"] or None)
 
+    if begin and waiting:  # made ready beside the answer that offered it
+        return done(put(question(waiting, at)), waits=waiting, asks=True)
     if asked and plain in yes:
         return save()
     if waiting and plain in yes:
@@ -259,7 +329,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
     kept_words = "; ".join(f"{k}: {in_short(mine[rid])}" for k, rid in short.items()) or "no reminders"
     stands = ("WAITING FOR THEIR YES: " if asked else "NOT AGREED YET: ") + "; ".join(told(c, 2) for c in waiting) if waiting else "Nothing waits for their yes."
     if begin:
-        stands += f"\nThey want to see what was just offered: {begin['kind']}, {begin['about']}. Make it now from what they told in this talk; what they did not tell you ask."
+        stands += f"\nThey want to see what was just offered: {begin['kind']}, {begin['about']}. Make it now from this talk (a list: everything the answer named, with the quantities)."
     if not on_phone:
         stands += "\nThis phone's app cannot keep a warranty: `leave` for that."
     if not list_open:
