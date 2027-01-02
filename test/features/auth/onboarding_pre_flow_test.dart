@@ -133,8 +133,9 @@ void main() {
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
     ]);
-    await tester.binding.setSurfaceSize(size);
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view.physicalSize = size * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       overrides: [
         apiClientProvider.overrideWithValue(FakeAuthApi()),

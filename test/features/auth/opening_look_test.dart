@@ -27,7 +27,9 @@ void main() {
       for (final p in AskodoxOpeningSlides.pages) p.$2,
     ];
     for (final name in names) {
-      expect(served, contains('"$name"'), reason: name);
+      final word = name.replaceFirst('opening-', '').replaceFirst('-v1.webp', '');
+      expect(served, contains('OPENING_FILES = tuple(f"opening-{name}-v1.webp"'));
+      expect(served.split('OPENING_FILES = ')[1].split('\n').first, contains('"$word"'), reason: name);
       expect(File('backend/app/assets/app_files/$name').existsSync(), isTrue, reason: name);
     }
   });
@@ -56,8 +58,9 @@ void main() {
 
   for (final size in const [Size(320, 520), Size(360, 760), Size(900, 1280), Size(1180, 820)]) {
     testWidgets('first page, languages and pictures fit ${size.width.toInt()} x ${size.height.toInt()} in every language', (tester) async {
-      await tester.binding.setSurfaceSize(size);
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
       for (final language in ['te', 'en', ...askodoxOpeningMore.keys]) {
         await tester.pumpWidget(_page(AskodoxOpeningPreview(key: ValueKey(language), language: language), letters: 1.3));
         await tester.pump(const Duration(milliseconds: 50));

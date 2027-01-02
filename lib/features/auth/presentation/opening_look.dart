@@ -28,7 +28,7 @@ const askodoxOpeningPictures = (
 const _sheetRound = 34.0;
 
 /// Under this height a phone has no room for a picture over the sheet.
-const askodoxOpeningPictureFrom = 560.0;
+const askodoxOpeningPictureFrom = 620.0;
 
 Widget askodoxAsItIs(Widget button) => button;
 
@@ -89,7 +89,19 @@ class AskodoxOpeningTitle extends StatelessWidget {
   Widget build(BuildContext context) => Text(text,
       textAlign: align,
       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
-      style: askodoxOpeningTitle(color ?? AskodoxLook.text, size));
+      style: askodoxOpeningTitle(color ?? AskodoxLook.text, askodoxNarrowPhone(context) ? size * .86 : size));
+}
+
+/// A phone as narrow as the smallest ones sold: long words of Tamil or Malayalam need smaller letters there.
+bool askodoxNarrowPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 340;
+
+/// A button's word: on one line always, never broken in the middle of a word.
+class AskodoxButtonWord extends StatelessWidget {
+  const AskodoxButtonWord(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1, textAlign: TextAlign.center));
 }
 
 /// The drawn logo on its teal tile; with [name] the whole lockup in one line.
@@ -241,7 +253,10 @@ class AskodoxOpeningFrame extends StatelessWidget {
                     if (footer.isNotEmpty)
                       Padding(
                         padding: EdgeInsets.fromLTRB(24, 8, 24, keyboard ? 10 : 20),
-                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: footer),
+                        child: MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.15,
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: footer),
+                        ),
                       ),
                   ]),
                 ),
@@ -299,7 +314,7 @@ class AskodoxOpeningWelcome extends StatelessWidget {
           child: show(FilledButton(
             key: const Key('askodoxOpeningBegin'),
             onPressed: onBegin,
-            child: Text(askodoxOpeningWord('begin', language), textAlign: TextAlign.center),
+            child: AskodoxButtonWord(askodoxOpeningWord('begin', language)),
           )),
         );
         final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome, settle: true, fallback: ColoredBox(color: AskodoxLook.dock));
@@ -369,7 +384,7 @@ class AskodoxOpeningLanguages extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final pad = MediaQuery.paddingOf(context);
-        final picture = box.maxHeight >= askodoxOpeningPictureFrom;
+        final picture = box.maxHeight >= askodoxOpeningPictureFrom && !askodoxNarrowPhone(context);
         final columns = box.maxWidth >= 700 ? 4 : (box.maxWidth >= 520 ? 3 : 2);
         return ColoredBox(
           color: AskodoxLook.bgTop,
@@ -520,22 +535,21 @@ class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
         // The words get the room they need (long languages, big letters); the picture takes the rest, at most two thirds.
         return Column(children: [
           Expanded(
-            child: Stack(fit: StackFit.expand, children: [
+            child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [
               picture,
-              // The picture's lower edge goes over into the page.
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: FractionallySizedBox(
-                  heightFactor: .24,
-                  widthFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [AskodoxLook.dock.withValues(alpha: 0), AskodoxLook.dock, AskodoxLook.dock],
-                          stops: const [0, .94, 1]),
-                    ),
+              // The picture's lower edge goes over into the page (and a little past it: no line where it ends).
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: -2,
+                height: box.maxHeight * .17,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AskodoxLook.dock.withValues(alpha: 0), AskodoxLook.dock, AskodoxLook.dock],
+                        stops: const [0, .93, 1]),
                   ),
                 ),
               ),
@@ -582,7 +596,7 @@ class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
             child: widget.show(FilledButton(
               key: const Key('askodoxOpeningNext'),
               onPressed: _next,
-              child: Text(_w(last ? 'begin' : 'next'), textAlign: TextAlign.center),
+              child: AskodoxButtonWord(_w(last ? 'begin' : 'next')),
             )),
           ),
         ),
@@ -754,7 +768,6 @@ class AskodoxOpeningAnswers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget word(String text) => FittedBox(fit: BoxFit.scaleDown, child: Text(text, maxLines: 1));
     final light = OutlinedButton.styleFrom(
       minimumSize: const Size.fromHeight(60),
       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -765,11 +778,11 @@ class AskodoxOpeningAnswers extends StatelessWidget {
       textStyle: askodoxOpeningText(AskodoxLook.text, 18).copyWith(fontWeight: FontWeight.w700),
     );
     return Row(children: [
-      Expanded(flex: 5, child: FilledButton(key: const Key('askodoxNameYes'), onPressed: onYes, child: word(yes))),
+      Expanded(flex: 5, child: FilledButton(key: const Key('askodoxNameYes'), onPressed: onYes, child: AskodoxButtonWord(yes))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameEdit'), style: light, onPressed: onChange, child: word(change))),
+      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameEdit'), style: light, onPressed: onChange, child: AskodoxButtonWord(change))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameNo'), style: light, onPressed: onNo, child: word(no))),
+      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameNo'), style: light, onPressed: onNo, child: AskodoxButtonWord(no))),
     ]);
   }
 }
@@ -805,7 +818,8 @@ class AskodoxUseTile extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                child: Text(label, textAlign: TextAlign.center, style: askodoxOpeningTitle(AskodoxLook.text, 19)),
+                child: FittedBox(
+                    fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: askodoxOpeningTitle(AskodoxLook.text, 19))),
               ),
             ]),
           ),

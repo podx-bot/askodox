@@ -112,7 +112,7 @@ String askodoxOpeningWord(String key, String language) {
   return askodoxOpeningMore[language]?[key] ?? askodoxInWords(pair.$1);
 }
 
-/// "Continue in <that language>", said in that language; [own] = the language's name in its own letters.
+/// "Continue in Telugu", said in that language itself; [own] = the language's name in its own letters.
 String askodoxGoOnIn(String language, String own) => switch (language) {
       'te' => 'తెలుగులో మాట్లాడు',
       'hi' => 'हिन्दी में आगे बढ़ें',

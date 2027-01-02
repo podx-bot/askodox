@@ -1132,7 +1132,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 const SizedBox(width: 12),
                 Flexible(child: Text(_t(busy))),
               ])
-            : Text(_t(key), textAlign: TextAlign.center),
+            : AskodoxButtonWord(_t(key)),
       ));
 
   Widget _languagePage() {
@@ -1147,7 +1147,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       button: _show(FilledButton(
         key: const Key('askodoxLanguageContinue'),
         onPressed: _usingDeviceLanguage ? _useDeviceLanguage : () => _chooseLanguage(chosen),
-        child: Text(askodoxGoOnIn(chosen, _languageName(chosen)), textAlign: TextAlign.center),
+        child: AskodoxButtonWord(askodoxGoOnIn(chosen, _languageName(chosen))),
       )),
     );
   }
@@ -1186,7 +1186,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           _show(FilledButton(
             key: const Key('askodoxTermsAccept'),
             onPressed: _termsRead && _termsTicked ? _acceptTerms : null,
-            child: Text(_t('termsAccept'), textAlign: TextAlign.center),
+            child: AskodoxButtonWord(_t('termsAccept')),
           )),
         ],
         children: [
@@ -1258,16 +1258,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             key: const ValueKey('askodoxNumberField'),
             child: Semantics(
               label: _t('mobile'),
-              child: TextField(
-                key: const ValueKey('mobile-input'),
-                controller: _mobile,
-                enabled: !_busy,
-                keyboardType: TextInputType.phone,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
-                textDirection: TextDirection.ltr,
-                style: askodoxOpeningTitle(AskodoxLook.text, 24).copyWith(height: 1.3, letterSpacing: .6),
-                onSubmitted: (_) => _busy ? null : _sendOtp(),
+              // The whole number is seen at once, also with the phone's letters set very big.
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.1,
+                child: TextField(
+                  key: const ValueKey('mobile-input'),
+                  controller: _mobile,
+                  enabled: !_busy,
+                  keyboardType: TextInputType.phone,
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
+                  textDirection: TextDirection.ltr,
+                  style: askodoxOpeningTitle(AskodoxLook.text, askodoxNarrowPhone(context) ? 21 : 24).copyWith(height: 1.3, letterSpacing: .6),
+                  onSubmitted: (_) => _busy ? null : _sendOtp(),
+                ),
               ),
             ),
           ),
@@ -1353,6 +1357,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Widget _namePage(bool keyboard) {
     final heard = _nameHeard.isNotEmpty;
+    final small = MediaQuery.sizeOf(context).height < 700;
+    // A browser has no such mic; while the keyboard is open the box needs the room.
+    final mic = [
+      if (!kIsWeb && !keyboard) ...[
+        const SizedBox(height: 14),
+        AskodoxOpeningMic(
+          small: small,
+          child: AskodoxQuestionMic(
+            key: const Key('askodoxNameMic'),
+            lang: _languageCode,
+            always: true,
+            followCentre: false,
+            big: true,
+            recordingInk: AskodoxLook.onAccent,
+            maxDuration: const Duration(seconds: 15),
+            onPhase: (phase) {
+              if (mounted) setState(() => _nameMic = phase);
+            },
+            onText: _nameSaid,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+            _t(switch (_nameMic) {
+              'recording' => 'nameListening',
+              'reading' => 'nameReading',
+              _ => heard && !small ? 'nameHeard' : 'nameTap',
+            }),
+            key: const Key('askodoxNameMicSays'),
+            textAlign: TextAlign.center,
+            style: askodoxOpeningText(AskodoxLook.muted, 17)),
+      ],
+    ];
     return AskodoxOpeningFrame(
       keyboard: keyboard,
       footer: [
@@ -1378,36 +1415,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       children: [
         _top(),
         _title('nameTitle'),
-        // A browser has no such mic; while the keyboard is open the box needs the room.
-        if (!kIsWeb && !keyboard) ...[
-          const SizedBox(height: 14),
-          AskodoxOpeningMic(
-            small: MediaQuery.sizeOf(context).height < 700,
-            child: AskodoxQuestionMic(
-              key: const Key('askodoxNameMic'),
-              lang: _languageCode,
-              always: true,
-              followCentre: false,
-              big: true,
-              recordingInk: AskodoxLook.onAccent,
-              maxDuration: const Duration(seconds: 15),
-              onPhase: (phase) {
-                if (mounted) setState(() => _nameMic = phase);
-              },
-              onText: _nameSaid,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-              _t(switch (_nameMic) {
-                'recording' => 'nameListening',
-                'reading' => 'nameReading',
-                _ => heard ? 'nameHeard' : 'nameTap',
-              }),
-              key: const Key('askodoxNameMicSays'),
-              textAlign: TextAlign.center,
-              style: askodoxOpeningText(AskodoxLook.muted, 17)),
-        ],
+        // On a small phone what was heard comes before the mic, so the person sees it above the three answers.
+        if (!(small && heard)) ...mic,
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('name-input'),
@@ -1429,6 +1438,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               hintMaxLines: 2,
               hintStyle: askodoxOpeningText(AskodoxLook.muted, 18)),
         ),
+        if (small && heard) ...mic,
         ..._trouble(),
         if (!kIsWeb) AskodoxDataNote('voice', telugu: _languageCode == 'te'),
       ],
