@@ -18028,8 +18028,8 @@
     },
     {
       "api": [
-        "POST /api/in-app/assistant",
-        "GET /api/me/due"
+        {"method": "POST", "path": "/api/in-app/assistant", "response_model": "app.api.routes.in_app_assistant:AssistantDecision", "response_keys": ["reply", "suggestions", "keep"]},
+        {"method": "GET", "path": "/api/me/due", "response_keys": ["reminders"]}
       ],
       "dependencies": [],
       "domains": [
