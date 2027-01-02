@@ -87,7 +87,7 @@ class AskodoxPlaceList extends ConsumerWidget {
                               style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
                           if (line.isNotEmpty)
                             Text(line,
-                                maxLines: 1,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(fontSize: 14.5, height: 1.35, color: AskodoxLook.muted)),
                           if (more.isNotEmpty)

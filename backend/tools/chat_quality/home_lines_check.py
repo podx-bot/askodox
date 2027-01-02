@@ -29,7 +29,7 @@ LIVES = [
     ("ill at home", [NEW, '2027-01-01: asked about "maa nannaki sugar undi em tinali" (active)', '2026-12-31: asked about "appu teerchali ela" (active)', "buyer -- walking shoes [active]"], "te", "native", True, ("me", r"షూ|బూట|చెప్పు")),
     ("runs a small clinic", ["owns: Sai Clinic [Clinic]", "buyer -- scooter [completed]"], "te", "native", False, ("shop", r"పేషెంట్|రోగ|అపాయింట్|ఓపీ|OP|టోకెన్|మందు")),
     ("runs a hotel and a chicken shop", ["1. owns: Amaravathi Grand [Meals / restaurant, Hotel / lodge (rooms)]", "2. owns: Chicken and Mutton Shop [Chicken]", "buyer -- scooter [active]"], "te", "native", True,
-     ("shops", r"టేబుల్|టేబల్|రూమ్|రూము|భోజ|మీల్స్|గది")),
+     ("shops", r"టేబ|రూమ|రూము|భోజ|మీల్స్|గది|గదు|బిర్యా")),
     ("a Hindi speaker with a mobile shop", ["owns: Gupta Mobiles [Mobile shop]", "buyer -- scooter [active]"], "hi", "native", True, ("me", r"स्कूट")),
 ]
 
