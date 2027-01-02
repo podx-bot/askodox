@@ -994,8 +994,9 @@ class _EarlyWriter:
     """The thought-through answer, begun the moment the planner calls the turn a real question, beside the routing call
     (owner 2027-01-02: right AND quick). Its words are held until the routing says it is only words; else dropped."""
 
-    def __init__(self, write: Any, streaming: bool) -> None:
+    def __init__(self, write: Any, streaming: bool, photo: bool = False) -> None:
         self.held = _HeldText() if streaming else None
+        self.photo = photo
         self.result: tuple[str, Any] = ("", None)
         self.finished = threading.Event()
         state = {key: getattr(_REQUEST, key, None) for key in ("level", "deep")}
@@ -1020,7 +1021,8 @@ class _EarlyWriter:
 
     def take(self, out: Any) -> tuple[str, Any]:
         chat_stages.send(getattr(_REQUEST, "stage", None), "think")
-        _thought()
+        if not self.photo:
+            _thought()
         if self.held is not None and out is not None:
             self.held.release(out)
         self.finished.wait(160.0)
@@ -1252,7 +1254,7 @@ class UniversalAIAssistantService:
         return cls.auto_strong() and getattr(_REQUEST, "level", "") in {"medium", "hard"}
 
     # Actions whose reply is a step of something else (a question back, a card, a page), never an answer to write again.
-    _NOT_AN_ANSWER = ("clarify", "ask_", "open_", "make_", "show_", "act_on_", "answer_about_", "answer_app_", "offer_", "refuse", "set_",
+    _NOT_AN_ANSWER = ("clarify", "ask_", "open_", "make_", "show_", "act_on_", "answer_app_", "offer_", "refuse", "set_",
                       "search", "find_", "order", "book", "keep", "remind", "skill", "kit_", "shop_", "switch_", "message_", "greet")
 
     def _plain_answer(self, data: dict[str, Any], talked: bool = False) -> bool:
@@ -1365,8 +1367,10 @@ class UniversalAIAssistantService:
             # Written answers think first (owner 2027-01-02), as long as the question needs; "do it fully" takes its time.
             effort = "" if getattr(_REQUEST, "deep", False) else os.environ.get("ANTHROPIC_WRITER_EFFORT", "low").strip().lower()
             return {"output_config": {"effort": effort}} if effort and ("sonnet" in name or "opus" in name) else {}
-        if "sonnet" in name:
+        if "sonnet-5-5" in name:
             return {"thinking": {"type": "between_tools"}}
+        if "sonnet" in name:  # 5.6 refuses "between_tools" (real model, 2027-01-02): it thinks as little as it may
+            return {"output_config": {"effort": "low"}}
         return {}
 
     @classmethod
@@ -1910,7 +1914,7 @@ class UniversalAIAssistantService:
         deep = bool(getattr(_REQUEST, "deep", False))
         think = deep or self.auto_strong()
         _REQUEST.think = think
-        if think:
+        if think and not attachment_facts:  # a long list read from a photo: its sum is still looked at twice
             _thought()
         try:
             text = self._call_claude(prompt, model=self._model_for(getattr(_REQUEST, "level", ""), answer=True),
@@ -2680,6 +2684,8 @@ class UniversalAIAssistantService:
         plan_ms = int((time.monotonic() - plan_started) * 1000)
         guide_early = bool(plan.get("steps")) and not app_language and not self.split_app_context(clean)[2]
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
+        if facts_early and _REQUEST.level == "simple":
+            _REQUEST.level = "medium"  # what stands in their photo is never answered at a glance
         if getattr(_REQUEST, "deep", False):
             plan = {**plan, "level": "hard"}
         careful = self.careful()
@@ -2712,7 +2718,7 @@ class UniversalAIAssistantService:
                                 + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
                                 attachment_facts=facts_early, on_text=out, plain=not advice)
 
-        writer = (_EarlyWriter(think_it_through, streaming=on_text is not None)
+        writer = (_EarlyWriter(think_it_through, streaming=on_text is not None, photo=bool(facts_early))
                   if careful and self.anthropic_api_key and not guide_early and not self.split_app_context(clean)[2]
                   and not askodox_self.is_about_app(said_early) else None)
         prompt, cache_upto = routing_prompt(grounding_block)
