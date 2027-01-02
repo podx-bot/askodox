@@ -71,7 +71,8 @@ def _shape(capabilities: Iterable[str]) -> str:
     caps = set(capabilities or ())
     letters = next((c for c in ("read_native", "read_latin") if c in caps), "")  # an answer in chosen letters is its own
     # ":places" (2026-12-30): answers kept before the chat knew where the pages are now said "open the three lines".
-    return ("card" if "answer_card" in caps else "plain") + (f":{letters}" if letters else "") + (":places" if "one_setup" in caps else "")
+    # ":thought" (2027-01-02): what the small model wrote before questions were thought through is not given again.
+    return ("card" if "answer_card" in caps else "plain") + (f":{letters}" if letters else "") + (":places" if "one_setup" in caps else "") + ":thought"
 
 
 # Capabilities that make an answer depend on who asks (their shop, their side of the app).

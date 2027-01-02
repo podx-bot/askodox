@@ -100,24 +100,6 @@ def _plain_reply_as_decision(text: str) -> dict[str, Any] | None:
     return {"reply": body[:4000], "domain": "GENERAL", "transactional": False, "action": "", "confidence": 0.5}
 
 
-def _needs_strong_model(words: str, locale: str, capabilities=()) -> bool:
-    """A person writing an Indian language in ENGLISH letters (Tenglish / Hinglish...) gets the reasoning model for the
-    routing call too (owner 2026-11-29, 50-question Tenglish sample: the fast model wrote garbled romanised words and
-    misread questions -- "laabham" as a horoscope). Universal, no word list: the detector, the route's romanized
-    capability, or an Indian-language app locale with a Latin-letter message that is not plainly English."""
-    from app.services import romanized_language
-    text = str(words or "")
-    if not text.strip() or romanized_language.script_language(text) is not None:
-        return False
-    if _typed_in_latin(text) or ROMANIZED_REPLY_CAPABILITY in (capabilities or ()):
-        return True
-    code = str(locale or "").strip().lower().split("-")[0].split("_")[0]
-    tokens = re.findall(r"[a-z]+", text.lower())
-    if code in ("", "en") or len(tokens) < 3:
-        return False
-    return sum(1 for t in tokens if t in romanized_language.ENGLISH) < 2
-
-
 def _reply_language_rule(locale: str, words: str | None = None, capabilities: Any = None) -> str:
     """The app sends the CONVERSATION language (the user's Preferred Language,
     or the one they have been using). It is authoritative: a short reply
@@ -1007,6 +989,24 @@ def _lens_keys() -> tuple[str, ...]:
     return explain_lens.KEYS
 
 
+PLAIN_ANSWER_RULES = (
+    "You are ASKODOX, a knowledgeable, honest friend for people in India. The person asked a QUESTION: answer exactly that question, correctly.\n"
+    "- Line 1 is the answer itself. Then only what they need to understand or use it: short, everyday spoken words, one small example "
+    "with numbers when it makes it clear. A small question gets a few lines; only a big subject gets short headings, under about 1,200 characters.\n"
+    "- They write or speak quickly and the words may be misheard or misspelt: read them by the whole conversation. When two readings are really "
+    "possible and the answer would differ, say in a few words which one you took.\n"
+    "- Never answer a different or wider question, never repeat their question, no result cards are shown for this answer. End with a question "
+    "only when its answer would change what you said.\n"
+)
+
+# Owner 2027-01-02: "a wrong answer, an agent that repairs it, the person already put off ... right the first time, like Claude".
+CHECK_FIRST_RULES = (
+    "BEFORE YOU WRITE, check your own answer silently: is it what they asked? Is every fact, rule, rate, date, name and sum right, and right for "
+    "India TODAY (use the live evidence; where it and your memory differ, the newer official source wins)? Does any line contradict another? "
+    "Take out or correct what does not hold. What changes and you could not confirm is said as such in one short phrase, with who can "
+    "confirm it; what you do know is said plainly, without hedging. Never mention this check.\n"
+)
+
 # For the writer of a long answer, when something may be offered under it (prepared.py).
 NO_QUESTION = "\nEnd this answer without a question, and say nothing about reminders: ASKODOX adds that itself.\n"
 
@@ -1017,13 +1017,15 @@ PLANNER_PROMPT = (
     '"redo_question": "", "steps": true|false, "fuller": true|false, "keep": ""|"asked"|"later"}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
-    "a specific app or website is not working, or the user asks to search, check or verify. search = false for "
+    "a specific app or website is not working, a fact about tax, insurance, loans, government schemes, laws or medicines that may have changed in the last "
+    "years (tax on a premium, a limit, an eligibility, a waiting period), or the user asks to search, check or verify. search = false for "
     "greetings, small talk, general knowledge, maths, personal advice that needs no current facts, or a question about "
     "options already shown in the app.\n"
     "query = when search is true: a short ENGLISH web search query naming the REAL subject taken from the whole "
     "conversation and the attachment text (e.g. 'India cab aggregator licence minimum 5 cars rule 2026 notification'), "
     "never the user's literal words like 'check this' or 'is it official'. Empty when search is false.\n"
-    "level = simple for greetings, one-line facts and short replies; medium for how-to steps, fixing an app / phone / "
+    "level = simple for greetings, small talk, a short reply that only continues what the app asked, and everyday buying / finding asks; medium for every real question "
+    "(what is it, how does it work, which one, is it true), how-to steps, fixing an app / phone / "
     "website problem, explaining a document or screenshot, checking news, advice and comparisons; hard for multi-step "
     "problems, money / legal / tax / business decisions, or anything where a wrong answer would really hurt the user.\n"
     "redo = only when the latest message asks you to answer the PREVIOUS question AGAIN: \"deeper\" (more depth / "
@@ -1192,15 +1194,33 @@ class UniversalAIAssistantService:
 
     @staticmethod
     def auto_strong() -> bool:
-        """Owner 2026-12-02 ("Haiku best, run everything on it; deep only with permission"): every answer is written
-        by the fast model (Haiku, ~20x cheaper than Sonnet). A bigger model runs ONLY when the person tapped "think
-        deeper" (``_REQUEST.deep``). ASKODOX_AUTO_STRONG_MODEL=yes brings back the old automatic Sonnet for hard /
-        medium / written answers."""
-        return os.environ.get("ASKODOX_AUTO_STRONG_MODEL", "").strip().lower() in {"1", "yes", "true", "on"}
+        """Owner 2027-01-02 ("leave the cost: answer the way Claude does, the model chosen by itself, right the first time"):
+        the small model reads what the person wants, and every question that is more than small talk is WRITTEN by the
+        reasoning model, thinking first (``_advise``). ASKODOX_AUTO_STRONG_MODEL=no = the small model for everything
+        (owner 2026-12-02, until 2027-01-02)."""
+        return os.environ.get("ASKODOX_AUTO_STRONG_MODEL", "").strip().lower() not in {"0", "no", "false", "off"}
+
+    @classmethod
+    def careful(cls) -> bool:
+        """This turn's answer is thought through by the reasoning model (the planner said medium or hard)."""
+        return cls.auto_strong() and getattr(_REQUEST, "level", "") in {"medium", "hard"}
+
+    # Actions whose reply is a step of something else (a question back, a card, a page), never an answer to write again.
+    _NOT_AN_ANSWER = ("clarify", "ask_", "open_", "make_", "show_", "act_on_", "answer_about_", "answer_app_", "offer_", "refuse", "set_",
+                      "search", "find_", "order", "book", "keep", "remind", "skill", "kit_", "shop_", "switch_", "message_", "greet")
+
+    def _plain_answer(self, data: dict[str, Any]) -> bool:
+        """What the routing call decided is only words: a question to answer or advice, nothing to do, find or open."""
+        action = str(data.get("action") or "").strip().lower()
+        if action in {"advise", "explain_steps"}:
+            return True
+        return (data.get("transactional") is not True and str(data.get("domain") or "GENERAL").upper() in {"GENERAL", "UNKNOWN"}
+                and not action.startswith(self._NOT_AN_ANSWER)
+                and not any(data.get(key) for key in ("make", "chat_card", "info_card", "unsafe", "app_action", "sums", "to_pay", "where", "go_page")))
 
     def _model_for(self, level: str, *, answer: bool = False) -> str:
-        """Fast model (Haiku) for every answer; the hard model only for "think deeper". With ASKODOX_AUTO_STRONG_MODEL:
-        simple -> fast (routing) / reasoning (written answers); medium -> reasoning; hard -> the hard model."""
+        """simple -> fast (routing) / reasoning (written answers); medium -> reasoning; hard -> the hard model. With
+        ASKODOX_AUTO_STRONG_MODEL=no: the fast model for everything but "do it fully"."""
         if getattr(_REQUEST, "deep", False):
             return self.anthropic_hard_model
         if not self.auto_strong():
@@ -1290,8 +1310,8 @@ class UniversalAIAssistantService:
             return {}
         if "haiku" in name:  # the small steps around a bigger job never think (owner 2026-12-16: cut its cost)
             return {"thinking": {"type": "disabled"}}
-        if getattr(_REQUEST, "deep", False):
-            # Think deeper (owner 2026-11-29): the person asked for it -- the long writer keeps its own thinking on.
+        if getattr(_REQUEST, "deep", False) or getattr(_REQUEST, "think", False):
+            # Written answers think first (owner 2027-01-02); think deeper (owner 2026-11-29): the person asked for it -- the long writer keeps its own thinking on.
             return {}
         if "sonnet" in name:
             return {"thinking": {"type": "between_tools"}}
@@ -1740,20 +1760,18 @@ class UniversalAIAssistantService:
                 and not cls._video_offer(text))
 
     def _routed_advice_is_full(self, reply: str, facts: str, late_evidence: bool) -> bool:
-        """True when the routing reply already IS the advice answer: written by the reasoning model (hard turns,
-        ``_decision_json``), long enough to be a whole answer, with no attachment to read and no evidence that arrived
+        """Only with ASKODOX_AUTO_STRONG_MODEL=no: the routing reply already IS the advice answer, long enough to be a whole answer, with no attachment to read and no evidence that arrived
         after it was written. Otherwise the advisor writes it (quality: the fast model never writes advice)."""
-        return (getattr(_REQUEST, "level", "") == "hard" and not getattr(_REQUEST, "deep", False)
+        return (not self.auto_strong() and getattr(_REQUEST, "level", "") == "hard" and not getattr(_REQUEST, "deep", False)
                 and not facts and not late_evidence
                 and len(str(reply or "").strip()) >= self.FULL_ADVICE_CHARS)
 
     FULL_ADVICE_CHARS = 400
 
-    @staticmethod
-    def _self_facts(user_text: str) -> str:
+    def _self_facts(self, user_text: str) -> str:
         """ASKODOX's own facts for a written answer. A bigger job runs on the costly model, where these ~5k tokens are
         paid on every answer: there they go along only when the question is about ASKODOX (owner 2026-12-16)."""
-        if getattr(_REQUEST, "deep", False) and not askodox_self.is_about_app(user_text):
+        if (getattr(_REQUEST, "deep", False) or self.auto_strong()) and not askodox_self.is_about_app(user_text):
             return "You are ASKODOX, an AI assistant app made in India. Never invent what the ASKODOX app can do.\n"
         return askodox_self.prompt_block()
 
@@ -1761,13 +1779,13 @@ class UniversalAIAssistantService:
                 advice_ledger: list[dict[str, Any]] | None = None,
                 capabilities: list[str] | None = None, user_memory: list[str] | None = None,
                 evidence: str = "", lessons: list[str] | None = None, reading: str = "",
-                guide: bool = False, attachment_facts: str = "", on_text: Any = None) -> tuple[str, Any]:
+                guide: bool = False, attachment_facts: str = "", on_text: Any = None, plain: bool = False) -> tuple[str, Any]:
         """A full advisory answer (decision mode): goal, decision-critical
         gaps, reasoning, numbers, risks, alternatives, recommendation, why,
         next steps. Returns ("", None) when no model answered; otherwise the
         answer and the concern it raised (one-time advice memory)."""
         chat_stages.send(getattr(_REQUEST, "stage", None), "think")  # the long writer really starts now
-        prompt = ((GUIDE_ANSWER_RULES + GUIDE_FRIEND_RULES if guide else (
+        prompt = ((GUIDE_ANSWER_RULES + GUIDE_FRIEND_RULES if guide else PLAIN_ANSWER_RULES if plain else (
             "You are ASKODOX's decision advisor for people in India. The user wants ADVICE / a DECISION, not a "
             "list of shops. Think like an experienced, honest advisor.\n"
             "SIZE THE ANSWER TO THE QUESTION FIRST. An everyday question with one clear answer (which size, how many "
@@ -1800,9 +1818,9 @@ class UniversalAIAssistantService:
             + COMPLAINT_FIX_RULES
             + CARE_AND_FORM_RULES
             + OUTSIDE_SERVICES_AND_LEARNING_RULES
-            + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES + "In this advisory answer the verdict "
-               "sentence "
-               "is line 1; what follows shows the working behind it.\n")
+            + ("" if guide else FRIEND_REASONING_RULES + VOICE_BY_NEED_RULES + MYSTERY_REVEAL_RULES + DIY_PICTURE_STEPS_RULES
+               + ("" if plain else "In this advisory answer the verdict sentence is line 1; what follows shows the working behind it.\n"))
+            + (CHECK_FIRST_RULES if self.auto_strong() else "")
             + advice_memory.prompt_block(advice_ledger or [])
             + (ROMANIZED_REPLY_RULES if ROMANIZED_REPLY_CAPABILITY in (capabilities or ()) else "")
             + DRAFT_FIRST_RULES
@@ -1838,9 +1856,14 @@ class UniversalAIAssistantService:
         # every language (owner 2026-11-10); Haiku gave no measurable speed gain (#307).
         gate = _VisibleText(on_text) if on_text is not None else None
         deep = bool(getattr(_REQUEST, "deep", False))
-        text = self._call_claude(prompt, model=self._model_for(getattr(_REQUEST, "level", ""), answer=True),
-                                 max_tokens=12000 if deep else 3072, temperature=0.3,
-                                 timeout=150.0 if deep else 90.0, on_text=gate)
+        think = deep or self.auto_strong()
+        _REQUEST.think = think
+        try:
+            text = self._call_claude(prompt, model=self._model_for(getattr(_REQUEST, "level", ""), answer=True),
+                                     max_tokens=12000 if think else 3072, temperature=0.3,
+                                     timeout=150.0 if think else 90.0, on_text=gate)
+        finally:
+            _REQUEST.think = False
         if gate is not None and text:
             gate.flush()
         streamed = bool(text) and gate is not None and gate.shown
@@ -2549,8 +2572,7 @@ class UniversalAIAssistantService:
         # and routing runs again with the evidence / stronger model as before. Never when the user's own words
         # already need a live lookup (that evidence must be in the routing prompt).
         early: _EarlyRoute | None = None
-        strong_early = self.auto_strong() and _needs_strong_model(said_early, locale, capabilities)
-        if self.anthropic_api_key and not strong_early and not self._needs_lookup(clean):
+        if self.anthropic_api_key and not self._needs_lookup(clean):
             early_prompt, early_cache = routing_prompt("")
             early = _EarlyRoute(self, early_prompt, clean, clean_location, early_cache, streaming=on_text is not None)
         # Speed fix 6 (owner 2026-12-10): when the user's own words already need a live lookup, the search starts
@@ -2602,8 +2624,13 @@ class UniversalAIAssistantService:
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
         if getattr(_REQUEST, "deep", False):
             plan = {**plan, "level": "hard"}
-        _REQUEST.strong = _needs_strong_model(said_early, locale, capabilities)
-        if early is not None and (plan.get("search") or plan.get("level") == "hard"):
+        careful = self.careful()
+        fields_early: _EarlyRoute | None = None
+        if early is not None and careful and not guide_early and plan.get("search"):
+            # The early reading has no live evidence, but its FIELDS say whether this is a question to answer: then the
+            # writer alone needs the evidence, and nothing is read twice.
+            fields_early, early = early, None
+        elif early is not None and (plan.get("search") or (plan.get("level") == "hard" and not careful)):
             early.drop()
             early = None
         if early is not None:
@@ -2651,15 +2678,22 @@ class UniversalAIAssistantService:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
             t0 = time.monotonic()
-            if early is not None:
+            # A question to think about: the small model's words are never shown first and then replaced.
+            quick_text = None if careful else on_text
+            known = fields_early.take(None, timeout=25.0) if fields_early is not None else None
+            if isinstance(known, dict) and self._plain_answer(known):
+                data, streamed_reply = known, None
+                route_ms = int((time.monotonic() - fields_early.started) * 1000)
+                path = "routed_early"
+            elif early is not None:
                 released_at = time.monotonic()
                 streamed_reply = early.stream
-                data = early.take(on_text)
+                data = early.take(quick_text)
                 route_ms = int((time.monotonic() - early.started) * 1000)
                 if streamed_reply is not None and streamed_reply.first_at is not None:
                     first_ms = int((max(streamed_reply.first_at, released_at) - started) * 1000)
             else:
-                streamed_reply = _ReplyStream(on_text) if on_text is not None else None
+                streamed_reply = _ReplyStream(quick_text) if quick_text is not None else None
                 data = self._decision_json(prompt, clean, clean_location, cache_upto=cache_upto, on_text=streamed_reply)
                 route_ms = int((time.monotonic() - t0) * 1000)
                 if streamed_reply is not None and streamed_reply.first_at is not None:
@@ -2864,7 +2898,7 @@ class UniversalAIAssistantService:
                     domain = "GENERAL"
                 if prepared_guide:
                     answer = prepared_guide
-                elif (model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps")
+                elif (not careful and model_action == "explain_steps" and not facts and len(reply) >= 80 and not plan.get("steps")
                       and not getattr(_REQUEST, "deep", False)):  # a bigger job is always written by the strong model
                     # Speed (owner 2026-11-19, 20 s turn): the routing call already wrote this explanation itself and the
                     # person's own words are not a how-to that needs the separate guide writer -- do not write it twice.
@@ -2956,6 +2990,23 @@ class UniversalAIAssistantService:
                     domain = "PRODUCT"
                 reply = self._local_search_reply(locale)
                 suggestions_raw = None
+            elif careful and not page_button and self._plain_answer({**data, "action": model_action, "transactional": transactional, "domain": domain}):
+                # A question: thought through and written by the reasoning model, shown once (owner 2027-01-02).
+                t0 = time.monotonic()
+                written, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
+                                                    user_memory=user_memory, lessons=lessons, reading=reading,
+                                                    evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean)
+                                                    + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
+                                                    attachment_facts=facts, on_text=on_text, plain=True)
+                answer_ms = int((time.monotonic() - t0) * 1000)
+                if written:
+                    reply = written
+                    path += "_thought"
+                    data["advice"] = advice_meta
+                    suggestions_raw = None  # chips were written for a different reply
+                    data["search_ready"] = False
+                    data["next_question"] = None
+                    data["search_subject"] = None
             brain = self.brain_state(data, transactional=transactional, mode=mode, action=action)
             # APK 1305: deterministic conversation-relation layer. The model
             # stays the primary judge; this engine corrects its probabilistic
@@ -3053,7 +3104,8 @@ class UniversalAIAssistantService:
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
             deep_turn = bool(getattr(_REQUEST, "deep", False))
-            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
+            # Every answer is the full one now: "shall I do it fully?" only when the small model wrote it.
+            if not self.auto_strong() and chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
                                                                                          plan.get("fuller")):
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
@@ -3107,29 +3159,18 @@ class UniversalAIAssistantService:
     def _decision_json(self, prompt: str, clean: str, clean_location: str, *, cache_upto: int = 0,
                        on_text: Any = None) -> dict[str, Any] | None:
         """One structured decision from Claude, then Gemini, then OpenAI (None when no model answered).
-        Owner 2026-11-18 (answers in 1-2 s): the routing decision runs on the FAST model unless the planner called the
-        question hard (long written answers -- guide / advice -- still use the reasoning model); the fixed instructions
+        Owner 2026-11-18 (answers in 1-2 s): the routing decision runs on the FAST model; the fixed instructions
         are cached; with ``on_text`` the JSON's "reply" is shown word by word while the rest is written."""
         data: dict[str, Any] | None = None
-        level = getattr(_REQUEST, "level", "")
-        # Owner 2026-11-25 ("chat speed chala important"; deploy log: loan / money questions = planner "hard" -> the
-        # routing JSON on the strongest model took ~10 s, first words ~8 s): the routing decision (and the reply it
-        # carries) uses the reasoning model for hard questions; the strongest model stays for the long written answers
-        # (guide / advice, ``_model_for(answer=True)``).
-        # Owner 2026-12-02: Haiku for every routing call (the reasoning model only when ASKODOX_AUTO_STRONG_MODEL brings
-        # back the old automatic choice). Owner 2026-12-16 ("cut the bigger job's cost"): also after "do it fully" --
-        # the log showed this call alone writing a 24,822-token cache on the costly model (~Rs 9) only to read the
-        # question; the long answer itself (``_advise``) stays on the strong model.
-        if self.auto_strong() and (level == "hard" or getattr(_REQUEST, "strong", False)):
-            brain = self.anthropic_reasoning_model
-        else:
-            brain = self.anthropic_model
+        # The small model always reads (owner 2026-12-16: this call alone cost ~Rs 9 on the costly one, and ~10 s on a hard
+        # question); what it writes is shown only when the turn is no question to think about (``careful``).
+        brain = self.anthropic_model
         # "reply" FIRST (owner 2026-11-22: first words came ~5 s into this call): the app speaks it while the rest of
         # the JSON is still being written.
         claude_text = self._call_claude(prompt + "\nReturn ONLY the JSON object, no markdown. Write the \"reply\" key "
                                         "FIRST, before every other key.", model=brain,
                                         max_tokens=4096, temperature=0.15,
-                                        timeout=25.0 if brain == self.anthropic_model else 40.0,
+                                        timeout=25.0,
                                         on_text=on_text, cache_upto=cache_upto)
         if claude_text:
             try:

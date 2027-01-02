@@ -301,28 +301,28 @@ def _planned(http, plan):
     http.post = post
 
 
-def test_a_plain_turn_routes_once_while_the_planner_runs():
+def test_a_small_turn_routes_once_while_the_planner_runs():
     brain, _, http = _brain(claude=True, decision=_decision(transactional=False, action="chat", domain="GENERAL"))
     _streaming(brain, http, _sse("unused"))
-    _planned(http, {"search": False, "query": "", "level": "medium"})
+    _planned(http, {"search": False, "query": "", "level": "simple"})
     pieces = []
     out = brain.decide("long layer haircut suits my face?", locale="en", on_text=pieces.append)
-    routing = [c for c in http.calls if "Return ONLY the JSON object" in c["prompt"]]
-    assert len(routing) == 1 and routing[0]["model"] == "claude-haiku-5-5"  # one routing call, no repeat
+    assert [c["model"] for c in http.calls if "Return ONLY the JSON object" in c["prompt"]] == ["claude-haiku-5-5"]
     assert _on_screen(pieces) and out["reply"].startswith(_on_screen(pieces)[:10])
 
 
-def test_a_hard_turn_never_shows_the_early_reply_and_routes_with_the_strong_model():
+@pytest.mark.parametrize("level", ["medium", "hard"])
+def test_a_question_is_thought_through_and_shown_once(level):
+    """Owner 2027-01-02: right the first time -- the small model's words are never shown and then replaced."""
     brain, _, http = _brain(claude=True, decision=_decision(transactional=False, action="chat", domain="GENERAL"))
     _streaming(brain, http, _sse("unused"))
-    _planned(http, {"search": False, "query": "", "level": "hard"})
+    _planned(http, {"search": False, "query": "", "level": level})
     pieces = []
-    out = brain.decide("should my shop register as a company or stay a proprietorship for GST?", locale="en",
-                       on_text=pieces.append)
-    routing = [c["model"] for c in http.calls if "Return ONLY the JSON object" in c["prompt"]]
-    assert "claude-sonnet-5-5" in routing, routing  # owner 2026-11-25: reasoning model routes hard turns (speed)
-    assert out["reply"]
-    assert None not in pieces[:1]  # the dropped early reply was never shown, so nothing had to be withdrawn first
+    out = brain.decide("should my shop register as a company or stay a proprietorship for GST?", locale="en", on_text=pieces.append)
+    assert [c["model"] for c in http.calls if "Return ONLY the JSON object" in c["prompt"]] == ["claude-haiku-5-5"]
+    written = [c for c in http.calls if "BEFORE YOU WRITE, check your own answer" in c["prompt"]]
+    assert [c["model"] for c in written] == ["claude-sonnet-5-5"]
+    assert None not in pieces and out["reply"].startswith(_on_screen(pieces)[:10])
 
 
 def test_a_live_search_says_one_hold_line_first(monkeypatch):

@@ -1,4 +1,4 @@
-"""Owner 2026-12-02 ("Haiku best for us, run everything on it; deep only with permission"): every chat answer and
+"""The switch ASKODOX_AUTO_STRONG_MODEL=no (off since 2027-01-02). Owner 2026-12-02 ("Haiku best for us, run everything on it; deep only with permission"): every chat answer and
 every photo read goes to Haiku first. A bigger model runs only after the person taps "think deeper"."""
 import pytest
 
@@ -45,7 +45,7 @@ def _brain(level):
 
 @pytest.fixture(autouse=True)
 def _default_policy(monkeypatch):
-    monkeypatch.delenv("ASKODOX_AUTO_STRONG_MODEL", raising=False)
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "no")
     monkeypatch.delenv("ANTHROPIC_HARD_MODEL", raising=False)
 
 
@@ -90,8 +90,8 @@ def test_a_bigger_job_pays_the_strong_model_once_only_for_the_long_answer():
     svc._REQUEST.deep = False
 
 
-def test_old_switch_brings_back_the_automatic_strong_model(monkeypatch):
-    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "yes")
+def test_without_the_switch_the_model_is_chosen_by_itself(monkeypatch):
+    monkeypatch.delenv("ASKODOX_AUTO_STRONG_MODEL")
     brain = _brain("hard")
     svc._REQUEST.deep = False
     assert brain._model_for("hard", answer=True) == "claude-sonnet-5-5"
@@ -152,3 +152,23 @@ def test_video_still_goes_to_gemini_and_callers_can_skip_haiku():
     assert reader.http.calls == [] and gemini.asked == 1
     reader.analyze_with_prompt([(b"a", "image/jpeg")], "Count.", max_models=1, claude=False)
     assert reader.http.calls == [] and gemini.asked == 2
+
+
+def test_only_words_are_written_again_never_a_card_a_search_or_a_question_back():
+    brain = _brain("medium")
+    base = {"domain": "GENERAL", "transactional": False, "action": "chat"}
+    assert brain._plain_answer(base) and brain._plain_answer({**base, "action": "advise"}) and brain._plain_answer({**base, "action": "explain_term"})
+    for other in ({"transactional": True}, {"domain": "PRODUCT"}, {"action": "clarify_need"}, {"action": "open_page"}, {"action": "answer_app_question"},
+                  {"make": "poster"}, {"chat_card": "skill"}, {"app_action": "money"}, {"unsafe": "x"}):
+        assert not brain._plain_answer({**base, **other}), other
+
+
+def test_the_writer_thinks_first_and_the_reader_does_not(monkeypatch):
+    monkeypatch.delenv("ASKODOX_AUTO_STRONG_MODEL")
+    brain = _brain("medium")
+    sent = []
+    post = brain.http.post
+    brain.http.post = lambda url, **kw: (sent.append(kw["json"]), post(url, **kw))[1]
+    brain.decide("టర్మ్ ఇన్సూరెన్స్ అంటే ఏంటి", locale="te")
+    assert {m["model"]: m.get("thinking") for m in sent} == {"claude-haiku-5-5": {"type": "disabled"}, "claude-sonnet-5-5": None}
+    assert svc._REQUEST.think is False

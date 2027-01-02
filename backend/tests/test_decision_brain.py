@@ -197,6 +197,7 @@ def test_already_searched_state_reaches_the_brain(monkeypatch):
 def test_hard_advice_already_written_by_routing_is_not_written_twice(monkeypatch):
     """Production probe 2026-11-26 ("SIP or FD"): the reasoning model routed the hard turn and wrote the whole advice
     (7.6 s); the advisor then wrote it again (7.3 s) and the answer changed on screen mid-voice. Keep the first."""
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "no")
     svc, _ = _svc(_decision("unused"))
     svc.anthropic_api_key = "a"
     full = "SIP if the money can stay 5+ years; FD if you need it within 3. " * 8
@@ -214,7 +215,8 @@ def test_hard_advice_already_written_by_routing_is_not_written_twice(monkeypatch
     assert out["mode"] == "advice" and out["reply"].startswith("SIP if the money")
 
 
-def test_short_or_fast_model_advice_still_goes_to_the_advisor():
+def test_short_or_fast_model_advice_still_goes_to_the_advisor(monkeypatch):
+    monkeypatch.setenv("ASKODOX_AUTO_STRONG_MODEL", "no")
     svc, _ = _svc(_decision("unused"))
     from app.services import universal_ai_assistant_service as mod
 
@@ -224,6 +226,9 @@ def test_short_or_fast_model_advice_still_goes_to_the_advisor():
     assert not svc._routed_advice_is_full("x" * 500, "photo shows a bill", False)
     assert not svc._routed_advice_is_full("x" * 500, "", True)
     mod._REQUEST.level = "medium"  # routed on the fast model: the advisor writes it
+    assert not svc._routed_advice_is_full("x" * 500, "", False)
+    mod._REQUEST.level = "hard"  # the reasoning model always writes it now (owner 2027-01-02)
+    monkeypatch.delenv("ASKODOX_AUTO_STRONG_MODEL")
     assert not svc._routed_advice_is_full("x" * 500, "", False)
     mod._REQUEST.level = ""
 
