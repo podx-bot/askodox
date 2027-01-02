@@ -234,6 +234,34 @@ def map_file(version: str, name: str):
     return FileResponse(path, media_type=live_map.FILES[name], headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
+@router.get("/api/town-map", include_in_schema=False)
+def town_map():
+    """The toy town for the app's own web view (services/live_map.py): a page that knows nobody."""
+    from fastapi import HTTPException
+    from fastapi.responses import HTMLResponse
+    from app.services import live_map
+
+    if not live_map.town_on():
+        raise HTTPException(status_code=404, detail="Not found")
+    return HTMLResponse(live_map.town_page(), headers={"Content-Security-Policy": live_map.TOWN_CSP, "X-Content-Type-Options": "nosniff",
+                                                       "Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
+
+
+@router.get("/api/town-map/{version}/{name}", include_in_schema=False)
+def town_map_file(version: str, name: str, request: Request):
+    from fastapi import HTTPException
+    from fastapi.responses import Response
+    from app.services import live_map
+
+    small = "gzip" in (request.headers.get("accept-encoding") or "")
+    body = live_map.town_file(version, name, small)
+    if body is None:
+        raise HTTPException(status_code=404, detail="Not found")
+    return Response(body, media_type="text/javascript", headers={
+        "Cache-Control": "public, max-age=31536000, immutable", "Vary": "Accept-Encoding", "X-Content-Type-Options": "nosniff",
+        **({"Content-Encoding": "gzip"} if small else {})})
+
+
 @router.get("/t/{token}/live", include_in_schema=False)
 def track_live(token: str, request: Request):
     """Where the parcel is now, for the map of the open page."""

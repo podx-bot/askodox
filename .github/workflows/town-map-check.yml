@@ -1,0 +1,36 @@
+name: Town map check (real towns)
+
+# Owner 2027-01-02 (docs/designs/toy-town-map): the toy town of the app's delivery page, drawn from the REAL map of six places in a
+# phone-size browser. No server, no keys, nobody's address. Pictures: branch look-town-map.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["backend/app/assets/web_map/town/**", "tool/town_map/**", ".github/workflows/town-map-check.yml"]
+
+permissions:
+  contents: write # pictures of public places go to the branch look-town-map
+
+concurrency:
+  group: town-map-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core
+          pip install -q -r backend/requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - run: python tool/town_map/look.py --real 2>&1 | tee look.log; exit ${PIPESTATUS[0]}
+      - name: Keep the pictures on their own branch
+        if: always()
+        run: |
+          test -d build/town_map || exit 0
+          mkdir /tmp/out && cp -r build/town_map/. look.log /tmp/out/ && cd /tmp/out && git init -q -b look-town-map
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look-town-map
