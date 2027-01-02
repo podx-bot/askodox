@@ -142,6 +142,8 @@ class AssistantDecision(BaseModel):
     switch_mode: str | None = None
     # ... and which of their businesses the app stands in from this answer on (my_places.py); "" = it stays.
     switch_shop: str = ""
+    # What their yes put into the phone's own shelf (a warranty: {id, item, shop, bought_on, until}); the app saves it. Only for apps that send ``keep_on_phone``.
+    keep: list[dict[str, Any]] = Field(default_factory=list)
     # A shop on ASKODOX named by the person: its menu as a card inside the chat (capability ``shop_menu``).
     shop_menu: dict[str, Any] | None = None
     # Shopping mode ON and no ASKODOX shop had it: the reply is from outside ASKODOX (the app labels the results).
@@ -412,6 +414,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     # app keeps working through its deterministic flow (same as model-down).
     decision = None
     metered = None
+    preparer: _Preparer | None = None  # what could be kept for them, made ready beside the answer
     from app.services import answer_card, auto_language, romanized_language, voice_tags
 
     capabilities = [str(c)[:30] for c in payload.capabilities]
@@ -433,7 +436,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=about_them)
     sure = auto_language.settled(user_words, keep if theirs else "")
-    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
+    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "", phone=payload.locale)
     from app.services import romanized_reading
     # Owner 2026-11-29 ("kotta" read as Kottayam): an Indian language in English letters goes to the brain in its own script too, so it
     # reads the MEANING (one Sarvam transliteration call, no word lists); asked beside the hearing.
@@ -491,9 +494,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
+    talked = talked or _keep(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
         return talked
-    from app.services import exact_sums, to_pay_talk
+    from app.services import exact_sums, prepared, to_pay_talk
     # "Add 123 to it" right after a sum goes straight back to the calculator (real model 2026-12-29: once it went to the advisor instead).
     try:
         summed = "" if FACTS_MARK in payload.message else _sums_go_on(request, service, user_words, payload.message, locale, history)
@@ -546,6 +550,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             extra["capabilities"] = capabilities
         if memory is None:
             memory = about_them()
+        # What can be kept for them (prepared.py): for signed-in people in the chat room.
+        keeps = page is None and bool(reader) and bool(getattr(service, "anthropic_api_key", "")) and _accepts(service.decide, "keep")
         if memory and _accepts(service.decide, "user_memory"):
             extra["user_memory"] = memory
         # Self-correction: staff-approved corrections about the same thing go to the brain.
@@ -576,15 +582,39 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         if cards and _accepts(service.decide, "chat_cards"):
             extra["chat_cards"] = cards
         if getattr(service, "anthropic_api_key", ""):
-            extra["capabilities"] = [*capabilities, exact_sums.CAPABILITY, *([to_pay_talk.CAPABILITY] if _signed_user(request) else [])]
+            extra["capabilities"] = [*capabilities, exact_sums.CAPABILITY, *([to_pay_talk.CAPABILITY] if _signed_user(request) else []),
+                                     *([prepared.CAPABILITY] if keeps else [])]
         if on_text is not None and _accepts(service.decide, "on_text"):
             extra["on_text"] = voice_tags.wrap_on_text(on_text) if voice_tags.enabled() else on_text
+
+        if keeps:
+            preparer = _Preparer(request, service, user_words, str(locale or "te")[:2].lower(), history, capabilities, reader,
+                                 facts=service.attachment_facts_of(payload.message) if FACTS_MARK in payload.message else "")
+            extra["keep"] = preparer.start
 
         def think() -> Any:
             return service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
 
         decision = think()
 
+        def keep(begin: dict | None = None) -> AssistantDecision | None:
+            """The keeping talk answers in place of the brain (None: not for it)."""
+            kept = _go_along(_keep(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities, begin=begin), decision)
+            if kept:
+                _release_credits(request, metered) if metered else None
+                if on_text is not None:
+                    on_text(None)
+                    on_text(kept.reply)
+            return kept
+
+        if decision and decision.get("action") == "keep":  # they ask for a reminder, a warranty or a list, or about one that is kept
+            talked = keep()
+            if talked:
+                return talked
+            keeps = False
+            extra.pop("keep", None)
+            preparer.start()  # no wish of theirs after all, but a fact that may be worth keeping
+            decision = think()
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
             _go_along(talked, decision)  # a bill of their home said on the shop's side: the app goes along
@@ -595,13 +625,16 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
             extra["capabilities"] = [c for c in extra["capabilities"] if c != to_pay_talk.CAPABILITY]
             decision = think()
-        elif to_pay_talk.perhaps(decision):
+        elif to_pay_talk.perhaps(decision) and not (preparer is not None and preparer.result()):  # made ready already: offered under the answer
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
             _go_along(talked, decision)
             if talked:
                 if on_text is not None:
                     on_text(None)
                     on_text(talked.reply)
+                return talked
+            talked = keep() if keeps else None  # no money to pay: an ordinary reminder, kept here and not as a skill
+            if talked:
                 return talked
         # What a photo sent with these words shows goes along (owner 2026-12-29: the talk answered about a photo it never got).
         photo_facts = service.attachment_facts_of(payload.message) if "Attachment facts:" in payload.message else ""
@@ -757,6 +790,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
     if not override:
         decision = _with_stock_check(request, container, service, decision, user_words, locale, payload)
+    if preparer is not None and (decision.get("app_action") or {}).get("key") in _KEPT_PAGES and preparer.result():
+        decision = {k: v for k, v in decision.items() if k != "app_action"}  # the offer under the answer is that very thing, made ready
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
     if page is None:
         decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
@@ -800,6 +835,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         decision = {**decision, "reply": answer_card.without_mark(decision.get("reply", ""))}
     decision.pop("card", None)
     decision.pop("reply_language", None)
+    ready = preparer.result() if preparer is not None and not card and intelligence is None and buying_guide is None else None
+    if ready:
+        offered = _offer_to_keep(request, reader, service, decision, ready, user_words, locale, letters)
+        decision, lib_key = offered or decision, None if offered else lib_key
     if lib_key and answer_library.keepable(decision) and intelligence is None and buying_guide is None:
         try:
             answer_library.library(container).save(lib_key, user_words, locale, {**decision, "card": card, "reply_language": str(locale or "")},
@@ -1116,7 +1155,7 @@ def _work_talk(request: Request, service: Any, words: str, locale: str | None, h
 
 
 def _to_pay(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False,
-            message: str = "", capabilities: tuple[str, ...] | list[str] = ()) -> AssistantDecision | None:
+            message: str = "", capabilities: tuple[str, ...] | list[str] = (), begin: bool = False) -> AssistantDecision | None:
     """One turn about what they have to pay (keep it, remind, paid), or None: not for it, or it failed and the chat goes on."""
     from datetime import datetime, timezone
 
@@ -1132,10 +1171,10 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
         goes_on = bool(state) and shop_talk.goes_on(state, words, history)
         if started and not goes_on:
             return None
-        done = to_pay_talk.turn(state if goes_on else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
+        done = to_pay_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), user, ask=shopkeeper_talk.asker(service),
                                 language=str(locale or "te")[:2].lower(), now=datetime.now(timezone.utc), before=history,
                                 facts=service.attachment_facts_of(message) if FACTS_MARK in message else "",
-                                way=one_setup.way(one_setup.TO_PAY, str(locale or "te"), capabilities) or one_setup.way(one_setup.TO_PAY, "en", capabilities))
+                                way=one_setup.way(one_setup.TO_PAY, str(locale or "te"), capabilities) or one_setup.way(one_setup.TO_PAY, "en", capabilities), begin=begin)
         print(f"ASKODOX TO PAY: wrote={done['wrote'] if done else 0} waits={bool(done and done['state']['waiting'])} left={done is None}", flush=True)
         kept.save(key, done["state"] if done else None)
     except Exception:
@@ -1146,6 +1185,174 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
     return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="to_pay", confidence=1.0, source="universal_ai",
                              app_action=one_setup.button(one_setup.TO_PAY, str(locale or "te"), capabilities) if done.get("page") else None,
                              search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
+
+
+# A page or a maker of the same things: the AI points at it, ASKODOX has it ready instead.
+_KEPT_PAGES = {"skill_make", "my_skills", "bills_vault", "family_list", "to_pay_list", "where_b_duephoto", "where_s_topay", "where_b_vault"}
+
+
+class _Preparer:
+    """Makes ready, beside the answer, what could be kept for them (keep_talk.prepare): started by the plan of the answer, asked for at its end. Never
+    raises, never holds the answer up for more than a moment."""
+
+    def __init__(self, request: Request, service: Any, words: str, language: str, history: list[dict], capabilities: Any, user: str, facts: str = "") -> None:
+        self.request, self.service, self.words, self.language, self.history = request, service, words, language, history
+        self.capabilities, self.user, self.facts = tuple(capabilities), user, facts
+        self.thread: Any = None
+        self.ready: dict | None = None
+
+    def start(self) -> None:
+        import threading
+        from datetime import datetime, timezone
+
+        from app.services import ai_usage_meter, prepared
+
+        if self.thread is not None or _offers(self.request).resting(self.user, prepared.today(datetime.now(timezone.utc))):
+            return
+        self.thread = threading.Thread(target=ai_usage_meter.carry(self._work), name="askodox-prepare", daemon=True)
+        self.thread.start()
+
+    def _work(self) -> None:
+        from datetime import datetime, timezone
+
+        from app.api.routes import due_reminders
+        from app.services import keep_talk, prepared, shopkeeper_talk
+
+        began = time.monotonic()
+        try:
+            now = datetime.now(timezone.utc)
+            rows = due_reminders.service(self.request.app.state.container).mine(self.user)
+            kept, offered = prepared.known(rows, _offers(self.request).rows(self.user), prepared.today(now))
+            ready = keep_talk.prepare(self.words, self.history, ask=shopkeeper_talk.asker(self.service), language=self.language, now=now, kept=kept, offered=offered, facts=self.facts,
+                                      may=lambda kind: prepared.may(kind, self.capabilities))
+            self.ready = {**ready, "names": [str(r["title"]) for r in rows]} if ready else None
+            print(f"ASKODOX READY: kind={ready['kind'] if ready else '-'} ms={int((time.monotonic() - began) * 1000)}", flush=True)
+        except Exception:
+            logger.warning("prepared: not made ready", exc_info=True)
+
+    def result(self) -> dict | None:
+        if self.thread is not None:
+            self.thread.join(3.0)
+        return self.ready
+
+
+def _offers(request: Request) -> Any:
+    from app.services.prepared import Offers
+
+    container = request.app.state.container
+    kept = getattr(container, "prepared_offers", None)
+    if kept is None or kept.db_path != container.settings.database_path:
+        kept = container.prepared_offers = Offers(container.settings.database_path)
+    return kept
+
+
+def _offer_to_keep(request: Request, user: str, service: Any, decision: dict, ready: dict, words: str, locale: str | None, letters: str) -> dict | None:
+    """The answer with "I have this ready for you, will you look?" as its last line, or None: not now. What they say next goes to ``_keep``."""
+    from datetime import datetime, timezone
+
+    from app.services import prepared, read_script, script_match, shop_talk
+
+    reply, why = str(decision.get("reply") or ""), ""
+    if not user or decision.get("transactional") or decision.get("search_ready") or decision.get("unsafe") or decision.get("chat_card") or decision.get("app_action") \
+            or decision.get("make") or decision.get("action") in ("ask_side", "clarify_need"):
+        why = "busy:" + ",".join(k for k in ("transactional", "search_ready", "unsafe", "chat_card", "make") if decision.get(k)) + str((decision.get("app_action") or {}).get("key") or "")
+    elif prepared.asks(reply) or not reply.strip():
+        why = "asks"
+    try:
+        today = prepared.today(datetime.now(timezone.utc))
+        why = why or _offers(request).why_not(user, ready["kind"], ready["about"], today, ready["names"])
+        print(f"ASKODOX PREPARED: kind={ready['kind']} offered={int(not why)} why={why or '-'}", flush=True)
+        if why:
+            return None
+        line = ready["line"]
+        if letters == read_script.NATIVE:
+            line = read_script.to_native(service, words, locale, line)
+        elif hasattr(service, "write_text") and getattr(service, "any_model", False):
+            line = script_match.rewrite(service, words, line)
+        show, no = prepared.chips(str(locale or "te"))
+        row = _offers(request).offered(user, ready["kind"], ready["about"], today)
+        shop_talk_store(request).save(user + shop_talk.KEEP, {"offer": {"kind": ready["kind"], "about": ready["about"], "line": line, "row": row}, "last": line, "waiting": ready["waiting"]})
+        others = [c for c in decision.get("suggestions") or [] if c not in (show, no)]
+        return {**decision, "reply": prepared.joined(reply, line), "suggestions": [show, no, *others][:4],
+                "entities": {**(decision.get("entities") or {}), "offered_to_keep": ready["kind"]}}
+    except Exception:
+        logger.exception("prepared: offer failed")
+        return None
+
+
+def _keep(request: Request, service: Any, words: str, locale: str | None, history: list[dict], started: bool = False, message: str = "",
+          capabilities: tuple[str, ...] | list[str] = (), begin: dict | None = None) -> AssistantDecision | None:
+    """One turn about what ASKODOX keeps for them (keep_talk.py), or None: not for it, or it failed and the chat goes on. ``started`` = only when they answer
+    an offer, or such a talk is going on."""
+    from datetime import datetime, timezone
+
+    from app.api.routes import due_reminders, family_lists
+    from app.services import keep_talk, one_setup, prepared, shop_talk, shopkeeper_talk
+
+    user = _signed_user(request)
+    if not user or not getattr(service, "anthropic_api_key", ""):
+        return None
+    language = str(locale or "te")[:2].lower()
+    try:
+        kept, key = shop_talk_store(request), user + shop_talk.KEEP
+        state = kept.get(key) or {}
+        offer = state.get("offer") or {}
+        last = next((str(t.get("text") or "") for t in reversed(history or []) if t.get("role") == "assistant"), "")
+        goes_on = bool(state) and not (offer.get("line") and state.get("last") == offer["line"]) and shop_talk.goes_on(state, words, history)
+        if offer and not goes_on and not begin and shop_talk._bare(offer.get("line") or "-") in shop_talk._bare(last):  # the offer is the last thing they read
+            show, no = prepared.chips(language)
+            said = re.sub(r"[.!,।\s]+", " ", words).strip().casefold()
+            if said in shop_talk._NO | {no.casefold()}:
+                _offers(request).answer(user, offer.get("row"), "no")
+                kept.save(key, None)
+                return AssistantDecision(reply={"te": "సరే.", "hi": "ठीक है।"}.get(language, "Okay."), domain="GENERAL", transactional=False, action="keep", confidence=1.0,
+                                         source="universal_ai", search_ready=False, reply_language=str(locale or ""))
+            if said in shop_talk._YES | _SHOW | {show.casefold()}:
+                begin = offer
+        if started and not goes_on and not begin:
+            return None
+        if begin and begin.get("kind") == "to_pay":
+            _offers(request).answer(user, begin.get("row"), "yes")
+            kept.save(key, None)
+            kept.save(user + shop_talk.TO_PAY, {"waiting": state.get("waiting") or [], "last": ""})
+            return _to_pay(request, service, words, locale, history, message="", capabilities=capabilities, begin=True)
+        from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
+
+        def own(line: str) -> str:
+            told = str(service.write_text("Say this to a person in " + (_LANGUAGE_NAMES.get(language) or language) + ", simple and spoken, in that language's own letters. Keep every number, "
+                                          "date, name and ** mark. Only the sentence itself:\n" + line, max_tokens=500) or "").strip()
+            # It explained itself, or lost a number: the plain line stays.
+            same = sorted(re.findall(r"\d+", told)) == sorted(re.findall(r"\d+", line)) and told.count("**") == line.count("**")
+            return told if same and len(told) <= 2.5 * len(line) + 40 and told.startswith("**") == line.startswith("**") else ""
+
+        try:
+            done = keep_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), family_lists._lists(request), user,
+                                  ask=shopkeeper_talk.asker(service), language=language, now=datetime.now(timezone.utc), before=history,
+                                  facts=service.attachment_facts_of(message) if FACTS_MARK in message else "", begin=begin if begin else None,
+                                  on_phone=prepared.ON_PHONE in capabilities, list_open=prepared.HOME_LIST in capabilities, own=own)
+        except keep_talk.ToPay:
+            kept.save(key, None)
+            return _to_pay(request, service, words, locale, history, message=message, capabilities=capabilities)
+        print(f"ASKODOX KEEP: wrote={done['wrote'] if done else 0} waits={bool(done and done['state']['waiting'])} left={done is None}", flush=True)
+        kept.save(key, done["state"] if done else None)
+        if offer.get("row") and done and (begin or done["wrote"] or done.get("refused")):
+            _offers(request).answer(user, offer["row"], "no" if done.get("refused") else "yes")
+    except Exception:
+        logger.exception("keep: turn failed")
+        return None
+    if not done:
+        return None
+    button = {"reminder": lambda: one_setup.button(one_setup.TO_PAY, str(locale or "te"), capabilities), "warranty": lambda: one_setup.button("b.vault", str(locale or "te"), capabilities),
+              "list": lambda: {"key": "where_b_family", "route": "/me/family-list", "label": {"te": "ఇంటి లిస్ట్", "hi": "घर की लिस्ट"}.get(language, "Home list"), "stay": "yes"}
+              }.get(done["page"], lambda: None)()
+    if button and done["keep"]:  # the bill's photo goes to this very paper
+        button = {**button, "route": f"/me/vault?paper={done['keep'][0]['id']}&photo=camera", "label": _PHOTO_LABEL.get(language, "Photo of the bill")}
+    return AssistantDecision(reply=done["reply"], domain="GENERAL", transactional=False, action="keep", confidence=1.0, source="universal_ai", app_action=button,
+                             keep=done["keep"] or [], search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
+
+
+_SHOW = {"show", "show me", "చూపించు", "చూపించండి", "చూస్తా", "చూస్తాను", "chupinchu", "chupinchandi", "chustanu", "दिखाओ", "दिखाइए", "dikhao"}
+_PHOTO_LABEL = {"te": "బిల్లు ఫోటో పెట్టు", "hi": "बिल की फ़ोटो रखें"}
 
 
 def _user_words(service: Any, message: str) -> str:

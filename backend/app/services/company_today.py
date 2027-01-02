@@ -39,6 +39,7 @@ OTHER_SETTINGS = {
     "care.close_days": "జవాబు లేకపోతే ఇన్ని రోజులకి ఫిర్యాదు ముగుస్తుంది", "care.everybody": "కేర్ అందరికీ (0 = staff, testers మాత్రమే)",
     "chief.on": "కొనుగోలు అమ్మకాల CEO (1 = on)", "company.on": "కంపెనీ ఏజెంట్లు (1 = on)", "company.rupees_a_night": "కంపెనీ ఏజెంట్లకి రాత్రికి ₹ హద్దు",
     "checker.on": "జవాబులు చెక్ చేసే ఏజెంట్ (1 = on)", "checker.rupees_a_day": "జవాబులు చెక్ చేయడానికి రోజుకి ₹ హద్దు",
+    "checker.again_rupees_a_day": "సరిచేసిన తప్పులు మళ్లీ అడిగి చూడటానికి రోజుకి ₹ హద్దు",
     "company.meeting_rupees_a_day": "AI టీమ్ మీటింగ్‌కి రోజుకి ₹ హద్దు (వినడం, జవాబులు, వాయిస్)",
 }
 SCHEMA = "CREATE TABLE IF NOT EXISTS company_month_bills (month TEXT NOT NULL, service TEXT NOT NULL, paise INTEGER NOT NULL, by TEXT NOT NULL," \

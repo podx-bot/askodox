@@ -57,7 +57,7 @@ def test_the_settings_words_are_the_ones_on_the_settings_page():
 def test_the_way_to_what_i_have_to_pay():
     for side in (SHOP, ME):
         way = one_setup.way(one_setup.TO_PAY, "te", side)
-        assert "+ పక్కన" in way and "“డబ్బు”" in way and "“గడువు గుర్తులు”" in way
+        assert "+ పక్కన" in way and "“డబ్బు”" in way and "“గుర్తులు”" in way
         assert "☰" not in way and "బాకీ" not in way
         assert one_setup.button(one_setup.TO_PAY, "te", side)["route"] == "/me/due-reminders"
     assert one_setup.way(one_setup.TO_PAY, "te", ["seller_mode"]) == ""  # an old phone keeps its old directions
@@ -101,7 +101,7 @@ def test_the_answer_of_the_chat_carries_the_way_and_the_button():
     out = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=caps)
     assert out["reply"] == one_setup.way("s.dues", "te", caps) and out["transactional"] is False
     assert out["app_action"] == {"key": "where_s_dues", "route": "/my-shop/dues", "label": "బాకీలు", "stay": "yes"}
-    assert any("s.topay = Due reminders" in str(c) for c in client.models.calls)
+    assert any("s.topay = Reminders" in str(c) for c in client.models.calls)
     svc, _ = _svc(json.dumps(said))
     old = svc.decide("బాకీలు ఎక్కడ చూడాలి", locale="te", capabilities=[c for c in caps if c != "one_setup"])
     assert "stay" not in (old.get("app_action") or {})
@@ -123,8 +123,8 @@ def test_no_fact_given_to_the_chat_still_says_the_old_way():
 def test_the_page_they_named_in_full_is_the_page():
     wrote, act = "ఎడమ వైపు ☰ మెనూ కాదు, చాట్ బాక్స్ పక్కన ఉన్న + బటన్ నొక్కండి > Money > Dues", "answer_app_question"
     which = one_setup.which
-    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, SHOP) == "s.topay"
-    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, act, ME) == "b.duephoto"
+    assert which(None, "యాప్‌లో గుర్తులు ఎక్కడ ఉంది?", wrote, act, SHOP) == "s.topay"
+    assert which(None, "యాప్‌లో గుర్తులు ఎక్కడ ఉంది?", wrote, act, ME) == "b.duephoto"
     assert which(None, "యాప్‌లో కెమెరా AI ఎక్కడ ఉంది?", wrote, act, ME) == "b.cameraai", "the longer name wins"
     assert which("b.bookings", "నా టికెట్లు పేజీకి ఎలా వెళ్ళాలి", "…", act, ME) == "b.tickets"
     assert which("s.bookings", "where can I see my bookings in the app", "…", act, ME) == "b.bookings"
@@ -132,8 +132,8 @@ def test_the_page_they_named_in_full_is_the_page():
     assert which(None, "నా పేమెంట్లు అన్నీ ఎక్కడ ఉంది?", "తెరిచి చూపిస్తాను.", act, ME) == "b.payments"
     assert which(None, "make a bill ela?", "1. ఐటమ్ నొక్కండి +", "explain_steps", SHOP) == "", "how to do it keeps its steps"
     assert which("b.cameraai", "యాప్‌లో కెమెరా ఎక్కడ ఉంది?", "…", act, SHOP) == "s.camera"
-    assert which(None, "గడువు గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
-    assert which(None, "యాప్‌లో గడువు గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
+    assert which(None, "గుర్తులు అంటే ఏంటి?", "మీరు కట్టాల్సినవి గుర్తు చేసే పేజీ.", act, SHOP) == ""
+    assert which(None, "యాప్‌లో గుర్తులు ఎక్కడ ఉంది?", wrote, "search_products", SHOP) == ""
 
 
 def test_a_question_about_the_books_never_gets_a_way():

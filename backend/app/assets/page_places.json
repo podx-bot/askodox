@@ -112,8 +112,8 @@
      ],
      "pages": {
       "b.duephoto": [
-       "గడువు గుర్తులు",
-       "Due reminders",
+       "గుర్తులు",
+       "Reminders",
        "/me/due-reminders"
       ],
       "b.vault": [
@@ -589,8 +589,8 @@
      ],
      "pages": {
       "s.topay": [
-       "గడువు గుర్తులు",
-       "Due reminders",
+       "గుర్తులు",
+       "Reminders",
        "/me/due-reminders"
       ]
      }

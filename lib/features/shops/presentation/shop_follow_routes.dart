@@ -104,7 +104,7 @@ final askodoxShopFollowRoutes = <GoRoute>[
   GoRoute(path: '/hospital/:id', builder: (context, state) => AskodoxHospitalOpScreen(businessId: state.pathParameters['id']!)),
   GoRoute(path: '/me/follow-ups', builder: (context, state) => const AskodoxMyFollowUpsScreen()),
   // Owner 2026-11-27 (phase 6): bills & warranty papers, kept on the person's own phone.
-  GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '')),
+  GoRoute(path: '/me/vault', builder: (context, state) => AskodoxVaultScreen(startPhoto: state.uri.queryParameters['photo'] ?? '', paper: state.uri.queryParameters['paper'] ?? '')),
   // Owner 2026-12-03: Creator Camera -- the phone watches the frame while a video is recorded (no motor tripod).
   GoRoute(path: '/me/creator-camera', builder: (context, state) => const AskodoxCreatorCameraScreen()),
   // Owner 2026-12-11: Camera AI for everyone (farm gate count, ripe / raw, road, home, birth, exercise), on the phone.

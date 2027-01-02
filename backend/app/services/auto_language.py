@@ -173,6 +173,10 @@ one text, one translation or one answer in a language is no wish.
 {before}THE MESSAGE: {words}
 
 Your whole reply is that one JSON for THE MESSAGE, no other word before or after it."""
+# "ratri 9 ki marchu" from somebody who speaks Telugu was heard as Tamil, and the answer came in Tamil letters (real model 2027-01-02).
+_WHICH = """A message typed in English letters in India: {words}
+Is it {a} or {b}? Say each small word and ending to yourself in both languages ("ki", "ni", "lo", "chey", "marchu" are Telugu; "ku", "la", "venum", "pannu" are Tamil; "ge",
+"alli", "beku", "maadi" are Kannada; "nu", "venam", "cheyyu" are Malayalam; "ko", "mein", "karo", "hai" are Hindi). Reply with one word only: {a} or {b}."""
 
 
 def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "") -> str:
@@ -200,13 +204,14 @@ def _told(raw: Any) -> dict[str, str]:
 class Hearing:
     """The small call. Never raises; no answer in time = the words showed nothing."""
 
-    def __init__(self, ask: Any, words: str, history: Any, wished: str = "", usual: str = "") -> None:
+    def __init__(self, ask: Any, words: str, history: Any, wished: str = "", usual: str = "", phone: str = "") -> None:
         from app.services.ai_usage_meter import carry
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
         english = [w for w in words_of(words) if w in romanized_language.ENGLISH]
         table = romanized_language.scores(" ".join(w for w in words_of(words) if len(w) >= 5))  # "ki" is a word of five languages
         prompt = _prompt(words, history, usual)
+        points, mine = romanized_language.scores(words), usual or (phone if phone != "en" else "")
 
         def listen() -> None:
             try:
@@ -217,6 +222,12 @@ class Hearing:
                 # "plumber ni pampandi" was heard as Tamil: a word only Telugu has is stronger than a guess nothing speaks for.
                 elif heard["shows"] not in ("", "en") and heard["shows"] not in table and len(table) == 1:
                     heard["shows"] = next(iter(table))
+                # Another Indian language than theirs, and no word of it is in the table: those two are weighed against each other.
+                other = heard["shows"]
+                if other not in ("", "en", mine) and mine in NAMES and mine != "en" and points.get(other, 0) < 2 and romanized_language.script_language(words) is None:
+                    said = str(ask(_WHICH.format(words=json.dumps(words[:300], ensure_ascii=False), a=NAMES[mine], b=NAMES[other])) or "")
+                    if NAMES[mine] in said and NAMES[other] not in said:
+                        heard["shows"] = mine
                 self.heard = heard
             except Exception:  # noqa: BLE001
                 self.heard = {}
@@ -240,7 +251,7 @@ class Hearing:
         return heard.get("shows") or ("" if known else heard.get("before") or "")
 
 
-def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "") -> Hearing | None:
+def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "", phone: str = "") -> Hearing | None:
     """Starts to listen when code cannot be sure; None = nothing to hear, or nobody to ask."""
     ask = getattr(service, "_call_claude", None)
     if ask is None or not getattr(service, "anthropic_api_key", ""):
@@ -250,7 +261,7 @@ def listener(service: Any, words: str, history: Any, *, wished: str = "", known:
         return None
     if not romanized_language.names_a_language(words) and (wished or settled(words, known)):
         return None
-    return Hearing(lambda prompt: ask(prompt, max_tokens=120, timeout=5.0), words, history, wished, known)
+    return Hearing(lambda prompt: ask(prompt, max_tokens=120, timeout=5.0), words, history, wished, known, code(phone))
 
 
 _ABOUT = re.compile(r"(?i)\b(english|telugu|hindi|tamil|kannada|malayalam|bengali|marathi|gujarati|punjabi|roman)\s+(akshar\w*|letters?|lipi|script)\b|\bin (english|roman) letters\b")

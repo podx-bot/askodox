@@ -1007,11 +1007,14 @@ def _lens_keys() -> tuple[str, ...]:
     return explain_lens.KEYS
 
 
+# For the writer of a long answer, when something may be offered under it (prepared.py).
+NO_QUESTION = "\nEnd this answer without a question, and say nothing about reminders: ASKODOX adds that itself.\n"
+
 PLANNER_PROMPT = (
     "You plan ONE turn of ASKODOX, an AI assistant used in India in many languages. Read the conversation and the "
     "latest message (it may include text read from a photo / screenshot the user attached) and return ONLY a JSON "
     'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard", "redo": "", '
-    '"redo_question": "", "steps": true|false, "fuller": true|false}.\n'
+    '"redo_question": "", "steps": true|false, "fuller": true|false, "keep": ""|"asked"|"later"}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
     "a specific app or website is not working, or the user asks to search, check or verify. search = false for "
@@ -1041,6 +1044,14 @@ PLANNER_PROMPT = (
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
     "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
     "answer that is already complete.\n"
+    "keep = \"asked\" ONLY when the message itself tells ASKODOX to remind them or to note something for them, or asks about, changes or stops a reminder it keeps "
+    "('remind me daily at 6', 'gurthu cheyi', 'add milk to the home list', 'which reminders are there?', 'stop the tablets one'). Not asked: they tell a trouble and want advice ('mother takes tablets at 7 "
+    "and 9 and forgets, what shall I do?' = later), a question about a payment ('EMI goes on the 5th, what if the balance is short?' = later), telling customers about what they owe, an alert when a price "
+    "changes, anything that has to be looked up each time.\n"
+    "keep = \"later\" when they did NOT ask that, but THEIR OWN words of this talk hold a fact that matters to them again later: tablets at times of the day; a day that is coming (exam, interview, doctor, "
+    "vaccination, function, the next service in some months); a thing they bought that has a warranty; money they pay on a day or every month; or the best answer is a list of things to buy for cooking or the "
+    "home. Look for it in every message, also when their question is about something else ('bought a fridge today, 2 years warranty, how do I clean it?' = later). Else \"\": nothing of theirs comes again, they "
+    "look for something to buy, it is their shop's work, or there is a death, pain, anger or danger.\n"
 ).replace("%(lenses)s", ", ".join(_lens_keys()))
 
 
@@ -1237,6 +1248,7 @@ class UniversalAIAssistantService:
                 "redo": redo,
                 "redo_question": str(data.get("redo_question") or "").strip()[:1200] if redo else "",
                 "steps": data.get("steps") is True,
+                "keep": str(data.get("keep") or "").strip().lower() if str(data.get("keep") or "").strip().lower() in ("asked", "later") else "",
                 "fuller": data.get("fuller") if isinstance(data.get("fuller"), bool) else None}
 
     @staticmethod
@@ -2350,6 +2362,7 @@ class UniversalAIAssistantService:
         chat_cards: tuple[str, ...] | list[str] | None = None,
         work_now: str = "",
         places: dict[str, Any] | None = None,
+        keep: Any = None,
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -2577,6 +2590,12 @@ class UniversalAIAssistantService:
                 facts_early = self.attachment_facts_of(clean)
                 runtime_block = runtime_context_block(clean, self.clock)
                 plan = self._plan(clean, compact_history)
+        if keep is not None and not redone and plan.get("keep"):
+            if plan["keep"] == "asked":  # a reminder, or one that is kept: its own talk answers (keep_talk.py)
+                if early is not None:
+                    early.drop()
+                return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "keep", "confidence": 1.0, "entities": {}}
+            keep()  # made ready beside the answer
         plan_ms = int((time.monotonic() - plan_started) * 1000)
         guide_early = bool(plan.get("steps")) and not self.split_app_context(clean)[2]
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
@@ -2876,7 +2895,8 @@ class UniversalAIAssistantService:
                 else:
                     advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
                                                        user_memory=user_memory, lessons=lessons, reading=reading,
-                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
+                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean)
+                                                       + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
                                                        on_text=on_text)
                 if advice:
                     reply = advice
@@ -3037,7 +3057,8 @@ class UniversalAIAssistantService:
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
                 # Owner 2026-12-04: say it as a bigger job ("shall I do it fully?"), never how we do it.
-                reply = deep_think.with_offer(reply, said, locale)
+                # Something may be offered under it (prepared.py): one offer in an answer, the chip stays.
+                reply = reply if keep is not None and plan.get("keep") == "later" else deep_think.with_offer(reply, said, locale)
             # Where the time goes (no user text, no keys): one line per answer.
             # print, like "ASKODOX IMAGE BRAIN": the app logger's INFO lines never reach Railway.
             print(ai_choice.log_line({**chose, "action": action}, plan), flush=True)

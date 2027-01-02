@@ -209,7 +209,7 @@ def test_where_is_it_kept_gets_the_page_and_never_the_three_lines(book):
     asked = "రిమాండ్ సేవ్ చేసింది ఎలా చూడాలి నేను ఎక్కడ సేవ్ చేశారు ఏంటి అనేది"
     got = tp.turn({}, asked, book, ME, ask=Ask([use("where")]), language="te", now=NOW, way=way)
     assert got["page"] is True and got["wrote"] == 0 and got["chips"] == []
-    assert got["reply"].startswith("₹51,610.80") and got["reply"].endswith(way) and "గడువు గుర్తులు" in got["reply"]
+    assert got["reply"].startswith("₹51,610.80") and got["reply"].endswith(way) and "గుర్తులు" in got["reply"]
     assert tp.turn({}, asked, book, "app-phone-9200009912", ask=Ask([use("where")]), language="te", now=NOW, way=way) is None
 
 

@@ -59,7 +59,8 @@ verdict:
   shown to you: never call such a figure wrong, unless it does not fit the other figures of the same turn.
 kind of a wrong one:
 - sum: a total, product, difference or count is wrong
-- did_wrong: the app did or offered something they did not ask for (a bill made from a budget, a search or page for an ordinary question)
+- did_wrong: the app did or offered something they did not ask for (a bill made from a budget, a search or page for an ordinary question).
+  Not wrong: "the app did" says offered_to_keep, and the last line offers a reminder, a warranty or a list it has ready and asks them to look. Nothing is kept yet.
 - misread: it answered another question, or forgot what was said just before
 - fact: a settled fact is false
 - promise: it says something is done, saved or sent, and "the app did" shows it was not
@@ -135,6 +136,8 @@ def what_it_did(decision: Dict[str, Any]) -> str:
     for name, value in (("chat_card", decision.get("chat_card")), ("skill", entities.get("skill")), ("opens_page", decision.get("open_page"))):
         if value:
             parts.append(f"{name}={value}")
+    if entities.get("offered_to_keep"):
+        parts.append("offered_to_keep=" + str(entities["offered_to_keep"]))
     if decision.get("transactional") or decision.get("search_ready"):
         parts.append("searches for shops / products")
     bills = [decision.get("card")] + list(entities.get("made_bills") or [])
@@ -307,7 +310,7 @@ def _made(decision: Dict[str, Any]) -> bool:
 def _may_tell(decision: Dict[str, Any]) -> bool:
     """Never while a yes of theirs is awaited: a figure told now would not be the one their yes writes."""
     entities = decision.get("entities") if isinstance(decision.get("entities"), dict) else {}
-    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option", "create_poster", "to_pay")
+    return decision.get("source") in ("universal_ai", "library") and not entities.get("waits") and str(decision.get("action") or "") not in ("work_talk", "act_on_option", "create_poster", "to_pay", "keep")
 
 
 class Held:
@@ -557,6 +560,8 @@ def counts(db: str, days: int = 7) -> Dict[str, int]:
 
 
 def latest(db: str) -> Dict[str, Any]:
+    from app.services import answer_again
+
     day = _now().astimezone(IST).date().isoformat()
 
     def shown(r: sqlite3.Row) -> Dict[str, Any]:
@@ -568,7 +573,7 @@ def latest(db: str) -> Dict[str, Any]:
         waiting, to_fix = some("wrong"), some("to_fix")
         spent = conn.execute("SELECT spent_paise FROM answer_check_money WHERE day = ?", (day,)).fetchone()
     return {"on": bool(platform_settings.get("checker.on")), "rupees_a_day": platform_settings.get("checker.rupees_a_day"),
-            "spent_paise": round(spent[0], 1) if spent else 0, "week": counts(db), "waiting": waiting, "to_fix": to_fix}
+            "spent_paise": round(spent[0], 1) if spent else 0, "week": counts(db), "waiting": waiting, "to_fix": to_fix, "again": answer_again.latest(db)}
 
 
 class CheckError(Exception):
@@ -580,6 +585,7 @@ class CheckError(Exception):
 def answer(container: Any, check_id: str, what: str, *, words: str = "", who: str = "") -> Dict[str, Any]:
     """yes = learned as it is written; change = his own words are the right answer; no = it was fine; fixed = the code was repaired."""
     from app.api.routes.platform import platform
+    from app.services import answer_again
     from app.services import answer_corrections as ac
 
     db = container.settings.database_path
@@ -607,6 +613,9 @@ def answer(container: Any, check_id: str, what: str, *, words: str = "", who: st
         ac.clear_cache()
         learned = True
         _forget(container, asked)
+        answer_again.keep(db, str(made["id"]), row=row, must=right, held=to == "to_fix")  # asked again until it stays right
+    elif what == "fixed":
+        answer_again.repaired(db, check_id)
     return {"state": to, "learned": learned}
 
 

@@ -73,8 +73,11 @@ class AskodoxVaultState {
 
 class AskodoxVaultController extends StateNotifier<AskodoxVaultState> {
   AskodoxVaultController(this._files) : super(const AskodoxVaultState()) {
-    _load();
+    ready = _load();
   }
+
+  /// The papers of this phone are read: nothing is saved over them before that (a yes in the chat can be the first to ask).
+  late final Future<void> ready;
 
   final AskodoxVaultFiles _files;
 
@@ -99,6 +102,7 @@ class AskodoxVaultController extends StateNotifier<AskodoxVaultState> {
 
   /// A new paper, or the same one again (same id). [photo] is kept on the phone when given.
   Future<AskodoxVaultPaper> save(AskodoxVaultPaper paper, {Uint8List? photo}) async {
+    await ready;
     var kept = paper;
     if (photo != null && photo.isNotEmpty) {
       final name = await _files.save(paper.id, photo);
@@ -114,6 +118,7 @@ class AskodoxVaultController extends StateNotifier<AskodoxVaultState> {
   }
 
   Future<void> remove(String id) async {
+    await ready;
     for (final p in state.papers) {
       if (p.id == id) await _files.remove(p.photo);
     }

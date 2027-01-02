@@ -110,6 +110,15 @@ class FamilyLists:
         return [r["user_id"] for r in conn.execute(
             "SELECT user_id FROM family_list_members WHERE list_id = ? AND user_id NOT IN ('', ?)", (list_id, user))]
 
+    def others(self, user: str) -> int:
+        """How many more people see the home list this person's things go to (nothing is made for somebody without one)."""
+        with closing(self._connect()) as conn:
+            self._claim(conn, user)
+            row = conn.execute("SELECT m.list_id FROM family_list_members m JOIN family_lists l ON l.id = m.list_id WHERE m.user_id = ? ORDER BY l.updated_at DESC LIMIT 1",
+                               (user,)).fetchone()
+            conn.commit()
+            return len(self._others(conn, row["list_id"], user)) if row else 0
+
     def _who(self, conn: sqlite3.Connection, list_id: str, user: str) -> str:
         row = conn.execute("SELECT label, phone_key FROM family_list_members WHERE list_id = ? AND user_id = ?",
                            (list_id, user)).fetchone()

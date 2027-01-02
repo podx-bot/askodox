@@ -650,12 +650,14 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'పేమెంట్ మెసేజ్ చూసి బ్యాంక్‌కి ఇచ్చే ఫిర్యాదు రాసి ఉంచుతుంది. మీరు చూసి, కాపీ చేసి ఇవ్వాలి. దానంతట అది ఎవరికీ పంపదు.',
     'తర్వాత చేయాల్సినవి వరుసగా ఉంటాయి. కావాలంటే మూడు రోజుల తర్వాత ఏమైందో అడుగుతుంది. వివరాలు ఈ ఫోన్‌లోనే ఉంటాయి.',
   ]),
-  '/me/due-reminders': _H('Due reminders', 'గడువు గుర్తులు', [
+  '/me/due-reminders': _H('Reminders', 'గుర్తులు', [
     'Take a photo of a card, policy or bill; only the last 4 digits, the date and the amount are kept.',
     'The card lists what is kept: Yes saves, Change lets you fix it first, No keeps nothing. Each saved one has Paid (moves to the next date) and Stop reminding.',
+    'For tablets, a doctor visit or anything else, just tell ASKODOX in the chat what and when. It comes as a notification at those times and is listed here.',
   ], [
     'కార్డ్, పాలసీ లేదా బిల్ ఫోటో తీయండి; చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాం.',
     'ఏమి ఉంచుతామో కార్డ్ చెప్తుంది: అవును = సేవ్, సరిచెయ్యి = ముందు మార్చండి, కాదు = ఏమీ ఉంచము. ప్రతి దానిపై కట్టాను (తర్వాత తేదీకి), ఇక గుర్తు చేయొద్దు.',
+    'మాత్రలు, డాక్టర్ దగ్గరికి వెళ్ళడం, ఇంకేదైనా సరే, ఏది ఎప్పుడో చాట్‌లో చెప్పండి చాలు. ఆ సమయాలకి ఫోన్‌కి నోటిఫికేషన్ వస్తుంది, ఇక్కడ కనిపిస్తాయి.',
   ]),
   '/cart': _H('My cart', 'నా కార్ట్', [
     'Items from many shops in one cart, grouped by shop with each shop\'s delivery promise. Remove takes a line out.',

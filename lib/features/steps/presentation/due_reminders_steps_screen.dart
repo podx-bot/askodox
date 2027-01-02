@@ -178,8 +178,12 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
 
   Widget _row(AskodoxJson r) {
     final amount = askodoxPosInt(r['amount_paise']);
+    // Tablets, a visit, a service (kept by talk in the chat): its times, and nothing to pay.
+    final told = r['kind'] == 'remember';
+    final lang = Localizations.localeOf(context).languageCode;
+    final when = '${r[_te ? 'when_te' : lang == 'hi' ? 'when_hi' : 'when_en'] ?? ''}';
     final title = [
-      '${r['kind_te'] ?? ''}',
+      if (!told) '${r['kind_te'] ?? ''}',
       '${r['title'] ?? ''}',
       if ('${r['last4'] ?? ''}'.isNotEmpty) '…${r['last4']}',
     ].where((t) => t.isNotEmpty).join(' · ');
@@ -191,7 +195,9 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(title, style: TextStyle(fontWeight: FontWeight.w800, color: askodoxStepInk)),
           Text(
-              AskodoxLook.fresh
+              told
+                  ? when
+                  : AskodoxLook.fresh
                   ? [
                       askodoxCalmWords('${r['due_on'] ?? ''}', _te),
                       if (amount > 0) askodoxPaise(amount),
@@ -201,7 +207,7 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
               style: TextStyle(color: askodoxStepMuted)),
           if (!stopped)
             Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-              TextButton(
+              if (!told) TextButton(
                   key: Key('askodoxDuePaid_${r['id']}'), onPressed: () => _act(r, 'paid'), child: Text(askodoxBoth(_te, 'కట్టాను', 'Paid'))),
               TextButton(
                   key: Key('askodoxDueStop_${r['id']}'),
@@ -219,11 +225,14 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
     final list = _list;
     return AskodoxStepScaffold(
       key: const Key('askodoxDueReminders'),
-      title: askodoxBoth(_te, 'గడువు గుర్తులు', 'Due reminders'),
+      title: askodoxBoth(_te, 'గుర్తులు', 'Reminders'),
       step: 1,
       total: 1,
-      question: askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper'),
-      hint: askodoxBoth(_te, 'చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను', 'Only the last 4 digits, date and amount are kept'),
+      question: list == null || list.isEmpty
+          ? askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper')
+          : askodoxBoth(_te, 'ఇవి మీకు గుర్తు చేస్తాను', 'I will remind you of these'),
+      hint: askodoxBoth(_te, 'మాత్రలు, డాక్టర్, ఇంకేదైనా అయితే చాట్‌లో చెప్పండి చాలు. ఫోటో నుంచి చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను',
+          'For tablets, a doctor visit or anything else just tell me in the chat. From a photo only the last 4 digits, date and amount are kept'),
       more: [
         AskodoxStepMore('askodoxDueGallery', askodoxBoth(_te, 'గ్యాలరీ నుంచి', 'From gallery'), Icons.photo_library_outlined,
             () => unawaited(_photo(camera: false))),
