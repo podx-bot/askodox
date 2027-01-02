@@ -45,9 +45,9 @@ def test_buying_follows_what_they_say_it_is_for():
 
 def test_in_real_doubt_it_asks_once_with_the_name():
     """The AI says what it heard (real model: asked for a fridge, forgot for a TV, an AC, a plumber); code draws the line."""
-    fridge = {"action": "search_products", "side": "me", "fits": "both", "said_for": ""}
+    fridge = {"action": "search_products", "side": "me", "shop_use": True, "home_use": True, "said_for": ""}
     assert mp.in_doubt(fridge, ROWS, **IN) and mp.in_doubt({**fridge, "action": "clarify_need", "side": "shop"}, ROWS, **IN)
-    for other in ({"said_for": "home"}, {"fits": "home"}, {"fits": "shop"}, {"side": "same"}, {"action": "ask_side"}, {"chat_card": "shop_talk"}, {"action": "answer_general"}):
+    for other in ({"said_for": "home"}, {"shop_use": False}, {"home_use": False}, {"side": "same"}, {"action": "ask_side"}, {"chat_card": "shop_talk"}, {"action": "answer_general"}):
         assert not mp.in_doubt({**fridge, **other}, ROWS, **IN), other
     assert not mp.in_doubt(fridge, ROWS, **ON_ME) and not mp.in_doubt(fridge, [], **IN)
     assert mp.question(fridge, ROWS, "b2", "te") == ("ఇది చికెన్ మరియు మటన్ షాప్ కోసమా, మీ కోసమా?", ["చికెన్ మరియు మటన్ షాప్", "నా కోసం"])
@@ -74,6 +74,10 @@ def test_a_number_needs_words_behind_it():
     """Real model: "a commercial stove for the kitchen", said in the hotel, came back as business 2."""
     assert mp.proven({"shop": 2, "points": ""}, "కిచెన్‌కి స్టవ్ కావాలి")["shop"] == 0 and mp.proven({"shop": 2, "points": "chicken shop"}, "ఆఫర్ పెట్టు")["shop"] == 0
     assert mp.proven({"shop": 2, "points": "Chicken shop"}, "chicken shop lo ee roju entha")["shop"] == 2
+    assert mp.proven({"shop": 2, "points": "మటన్ షాప్"}, "మటన్ షాపులో రాజు బాకీ ఎంత")["shop"] == 2, "the ending may differ"
+    assert mp.proven({"shop": 1, "points": "హోటల్"}, "మా హోటల్\u200cకి ఫ్రిజ్ కావాలి")["shop"] == 1
+    assert mp.proven({"said_for": "home", "for_words": ""}, "I want to buy a TV")["said_for"] == ""
+    assert mp.proven({"said_for": "shop", "for_words": "hotel ki"}, "200 litres", "maa hotel ki fridge kavali")["said_for"] == "shop", "said earlier in the talk"
 
 
 def test_the_way_to_a_page_goes_over_the_name_on_top():
@@ -130,7 +134,7 @@ def _chat(tmp_path, monkeypatch):
 
 def test_the_talk_moves_asks_once_and_goes_on(tmp_path, monkeypatch):
     ask, (hotel, chicken), prompts, says = _chat(tmp_path, monkeypatch)
-    says.update(side="me", fits="both", said_for="", shop=0)
+    says.update(side="me", shop_use=True, home_use=True, said_for="", shop=0)
     got = ask("ఫ్రిజ్ కావాలి", shop=hotel)
     assert got["reply"] == "ఇది అమరావతి గ్రాండ్ కోసమా, మీ కోసమా?" and got["suggestions"] == ["అమరావతి గ్రాండ్", "నా కోసం"] and got["action"] == "ask_side"
     assert not got["switch_mode"] and not got["switch_shop"] and "2 = చికెన్ మరియు మటన్ షాప్" in prompts[-1]

@@ -2,9 +2,10 @@
 
 He chose Amaravathi Grand on the three lines and the app still said "Me": the shop was chosen in one place, the side in two others. Now there is ONE
 thing, a PLACE. And it moves by itself with whatever is said about a business, never with one sentence: the AI gets the person's own businesses as
-facts and says with every answer whose matter it is (``side``, ``shop``), who they said it is for (``said_for``) and whom such a thing serves (``fits``).
-No word list decides anything here. Code only draws the line: standing in a business, something that fits it and the home alike, nobody said for which =
-ONE question with the name (first real run: the AI itself asked it for a fridge and forgot it for a TV, an AC and a plumber).
+facts and says with every answer whose matter it is (``side``, ``shop``), who they said it is for (``said_for``) and who could use such a thing (``shop_use``,
+``home_use``). No word list decides anything here. Code only draws the line: a business or a "for whom" counts only with the person's own words behind it, and
+standing in a business, something that serves it and the home alike, nobody said for which = ONE question with the name (real runs: the AI itself asked it for
+a fridge and forgot it for a TV, an AC and a plumber).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ _Q = ("?", "؟", "|")
 RULES = (
     "WHOSE MATTER IT IS: this person is one human with one app: their own life (\"Me\") and each of the businesses named under WHERE THEY STAND. The app stands in one of these places and goes by itself to "
     "the place their words belong to; nobody chooses it. This wins over every other line, above or below, about the sides and about what a bare item means: never write that something opens or is easier "
-    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return five more keys in the JSON: \"points\", \"shop\", \"fits\", \"said_for\" and \"side\".\n"
+    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return seven more keys in the JSON: \"points\", \"shop\", \"shop_use\", \"home_use\", \"for_words\", \"said_for\" and \"side\".\n"
     "side = whose matter THIS message is, by meaning, in any language, letters or spelling:\n"
     "- \"shop\" = ANYTHING about one of their businesses, whatever it is: what was sold, a bill, dues, stock, rates, staff, orders, tables, bookings, machines, rent, licences, tax, its customers, competition, "
     "advertising, its plans, doubts and troubles (\"how do I get more customers\", \"should I raise the rate\", \"the cook has left\"); goods, a machine or workers wanted FOR it; offering their own skill or service to customers; "
@@ -41,10 +42,11 @@ RULES = (
     "points = the one or two words of THIS message, copied exactly as they wrote them, that point to ONE of their businesses and not to the others: its name (also half of it, misspelt, in other letters), its kind (\"hotel\", \"chicken shop\"), "
     "or a thing only that kind of business has (tables, rooms, kitchen, cook, biryani = the eating place; live birds, skinless, cutting = the butcher). \"\" when there are none: most messages have none, the app knows where they stand.\n"
     "shop = the NUMBER of the business those words point to; 0 when points is \"\". When they have more than one, say its name in the answer.\n"
-    "said_for = who the wanted thing, person or service is for, ONLY when their own words in this talk SAY it: \"shop\" (for my hotel, for the shop) or \"home\" (for home, for me and my family, for my son, to eat ourselves); else \"\".\n"
-    "fits = when they want to buy, find, order or hire something, WHO such a thing could be for: \"both\" for everything a shop or hotel has as well as a home: every machine, furniture, light, vehicle and grocery, a TV, an AC, a fan, a plumber, an "
-    "electrician, a cleaner, a helper; \"home\" only for what no business of theirs would ever buy (a saree, a bus ticket, school fees, a phone for themselves); \"shop\" only for what no home buys (a commercial stove, 50 kg of birds); \"\" when they "
-    "want nothing. It is about the THING, never about side: an AC is \"both\" also when side is \"me\". The app then asks them once which of the two it is, so you never ask that yourself.\n"
+    "When they want to buy, find, order or hire something, look at the THING alone and forget who asks: shop_use = true when any shop or hotel in the country also buys or calls for such a thing (an AC, a TV, a fridge, a fan, a light, a chair, a "
+    "vehicle, rice, a plumber, an electrician, a cleaner, a helper, a commercial stove), false only when none ever would (a saree, a bus ticket, school fees, a phone for themselves, a job for themselves). home_use = true when a home or a family also "
+    "buys or calls for it, false only when none ever would (a commercial stove, 50 kg of live birds). Both true is normal. Both false when they want nothing.\n"
+    "for_words = the exact words of theirs in this talk that NAME who the wanted thing is for (\"for my hotel\", \"intlo ki\", \"మా అమ్మాయికి\"); \"I want\", \"kavali\" name nobody. \"\" when they have not said it: most do not. said_for = \"shop\" or \"home\", "
+    "what those words say; \"\" when for_words is \"\". When nobody said it and it serves both, the app asks them once itself: never ask that yourself.\n"
     "Asking them one more thing (which size, which budget) changes nothing: the side is still what they want. "
     "Wanting, needing, looking for something = BUYING, whatever their own business sells (then no shop card); sold, make the bill, came to the shop, my rate = their business's own work. "
     "ONE item with a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a person who has a business that could sell it: never guess and never search; ask only \"to buy or to "
@@ -105,11 +107,25 @@ def facts(places: list[dict[str, Any]], in_view: str, *, standing: bool, answere
     return out
 
 
-def proven(data: Mapping[str, Any], words: str) -> dict[str, Any]:
-    """A number counts only with the person's own words behind it (real model: inside the hotel "a stove for the kitchen" and "make a Sunday offer" came back as
-    the chicken shop)."""
-    points = _plain(data.get("points"))
-    return dict(data) if points and points in _plain(words) else {**data, "shop": 0}
+def _stands(quote: Any, words: str) -> bool:
+    """The quote is in their words; its ending may differ ("మటన్ షాప్" for "మటన్ షాపులో")."""
+    said = [w.replace("\u200c", "") for w in _plain(words).split()]
+    for part in (p.replace("\u200c", "") for p in _plain(quote).split()):
+        need = max(3, round(len(part) * 0.7))
+        if any(part == w or (len(part) >= 3 and w[:need] == part[:need]) for w in said):
+            return True
+    return False
+
+
+def proven(data: Mapping[str, Any], words: str, talk: str = "") -> dict[str, Any]:
+    """A business and a "for whom" count only with the person's own words behind them (real model: inside the hotel "a stove for the kitchen" and "make a
+    Sunday offer" came back as the chicken shop, a bare "I want to buy a TV" as for the home)."""
+    out = dict(data)
+    if not _stands(data.get("points"), words):
+        out["shop"] = 0
+    if not _stands(data.get("for_words"), f"{talk} {words}"):
+        out["said_for"] = ""
+    return out
 
 
 def of_answer(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str) -> str:
@@ -161,9 +177,11 @@ def moves(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, *
     return (None if standing else "seller"), (shop if shop and (not standing or shop != in_view) else "")
 
 
-def in_doubt(data: Mapping[str, Any], places: list[dict[str, Any]], *, standing: bool) -> bool:
-    """Standing in a business they want something that fits it and their home alike, and nobody said for which."""
-    return bool(places) and standing and wants(data) and _word(data, "action") != ASK and _word(data, "fits") == "both" and not _word(data, "said_for") and _word(data, "side") in ("me", "shop", "ask")
+def in_doubt(data: Mapping[str, Any], places: list[dict[str, Any]], *, standing: bool, first: bool = False) -> bool:
+    """Standing in a business they want something that serves it and their home alike, and nobody said for which. ``first`` = nothing was said before it."""
+    both = all(_word(data, key) == "true" for key in ("shop_use", "home_use"))
+    return (bool(places) and standing and both and wants(data) and _word(data, "action") != ASK and not _word(data, "said_for")
+            and _word(data, "side") in ("me", "shop", "ask", *(("same",) if first else ())))
 
 
 def question(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, language: str) -> tuple[str, list[str]]:

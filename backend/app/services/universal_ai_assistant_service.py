@@ -2625,7 +2625,7 @@ class UniversalAIAssistantService:
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
                                                      "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
-                                                     "side", "shop", "points", "said_for", "fits", "switch_mode") if key in fields}}
+                                                     "side", "shop", "points", "shop_use", "home_use", "for_words", "said_for", "switch_mode") if key in fields}}
 
         else:
             if field_route is not None and field_route is not early:
@@ -2676,16 +2676,17 @@ class UniversalAIAssistantService:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
             if places is not None:
-                data = my_places.proven(data, self.own_words(clean))
-                print(f"ASKODOX PLACE: side={data.get('side') or '-'} shop={data.get('shop') or 0} for={data.get('said_for') or '-'} fits={data.get('fits') or '-'} action={action} "
+                before = [turn["text"] for turn in compact_history if turn["role"] == "user"]
+                data = my_places.proven(data, self.own_words(clean), " ".join(before))
+                print(f"ASKODOX PLACE: side={data.get('side') or '-'} shop={data.get('shop') or 0} for={data.get('said_for') or '-'} use={int(data.get('shop_use') is True)}{int(data.get('home_use') is True)} action={action} "
                       f"stands={'business' if standing else 'me'} told={place_told[0] if place_told else '-'} may_ask={int(may_ask)}", flush=True)
-                if place_told and action == ai_choice.ASK_SIDE:
-                    action = "ask_details"  # it was answered: this is another question
+                if action == ai_choice.ASK_SIDE and (place_told or len(data.get("suggestions") or []) != 2):
+                    action = "ask_details"  # it was answered, or it is no "to buy or to sell?" (two choices): this is another question
                     data = {**data, "action": action}
                 if not standing and action.startswith("search_") and my_places.whose(data, standing=False) != "shop" and data.get("chat_card") in ("shop_talk", "skill"):
                     data = {**data, "chat_card": "", "skill": ""}  # on Me and looking for something to buy: no card of their own shop ("1 kg chicken kavali", real model)
                     entities.pop("skill", None)
-                if may_ask and not prepared_guide and my_places.in_doubt(data, places["rows"], standing=standing):
+                if may_ask and not prepared_guide and my_places.in_doubt(data, places["rows"], standing=standing, first=not before):
                     # It fits the business and the home alike: asked once, nothing else is done before the answer.
                     asks, chips = my_places.question(data, places["rows"], places["in_view"], locale)
                     if on_text is not None:  # words of the other answer already shown are taken back
