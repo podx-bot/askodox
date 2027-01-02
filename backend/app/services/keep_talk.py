@@ -351,7 +351,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
     if not list_open:
         stands += "\nA buying list cannot be kept on this phone yet: `leave` for that."
     if shop_side:
-        stands += "\nThey speak as the keeper of their shop now: what a CUSTOMER took (tablets for 2 months), owes or ordered stands in the shop's own books, also when they say remind me: `leave` for that."
+        stands += "\nThey speak as the keeper of their shop now: what a CUSTOMER took (tablets for 2 months), owes or ordered stands in the shop's own books, also when they say remind me: `leave` for that, never `pay`."
     system = SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script"), "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept_words, "waiting": stands}
     messages: list[dict[str, Any]] = []
     for t in [*talk, {"role": "user", "text": shown}]:
