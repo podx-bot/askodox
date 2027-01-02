@@ -366,7 +366,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
             raise ToolError("No such one in KEPT: ask which one.")
         return rid
 
-    doubted = bool(waiting)
+    doubted, sure = bool(waiting), False
     for _round in range(MAX_ROUNDS):
         data = ask(system=system, tools=TOOLS, messages=messages, force="any")
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
@@ -388,7 +388,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
             return done(put(head + listed + ("।" if at == 1 else ".")), waits=waiting, asks=asked, page="reminder")
         if "confirm" in names and asked:
             return save()
-        if "drop" in names:
+        if "drop" in names and (sure or not re.search(r"\d", words)):  # "15000 cheyi" was taken for a no (real model 2027-01-02)
             return {**done(put(("సరే, ఉంచలేదు.", "ठीक है, नहीं रखा।", "Okay, not kept.")[at])), "refused": True}
         # Everything is looked at before anything is written.
         new, over, answers, wrong = [], [], [], False
@@ -417,7 +417,9 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
                 elif name == "say":
                     answer = "Not said: something else comes with it."
                 else:
-                    raise ToolError("Nothing waits for a yes: use the tool for it first." if name == "confirm" else "No such tool.")
+                    sure = sure or name == "drop"
+                    raise ToolError("They gave a number: that changes what is waiting, make it again with it. Truly a no = drop again." if name == "drop" else
+                                    "Nothing waits for a yes: use the tool for it first." if name == "confirm" else "No such tool.")
             except ToolError as error:
                 answer, bad, wrong = str(error), True, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": answer, **({"is_error": True} if bad else {})})
