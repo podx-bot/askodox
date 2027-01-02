@@ -220,7 +220,7 @@ def clean(raw: str, known: str, language: str, letters: str, offer: str) -> dict
     say = say[:1].upper() + say[1:] if language == "en" else say
     if words and _content(say) & _content(words) and not hidden & (_content(words) | _content(say)):
         out["offer"] = {"id": offer, "words": words, "say": say}
-    return out if out["me"] or out["shop"] or out["offer"] else None
+    return out if out["me"] or out["shop"] else None  # an offer alone = the lines came in other letters: asked once more
 
 
 def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: Callable[[str], str] | None, *,
