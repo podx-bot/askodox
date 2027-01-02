@@ -364,7 +364,7 @@
  "pictures": {
   "assets/brand": "ASKODOX's own logo",
   "assets/companion/human2d": "made with an image AI for ASKODOX (docs/COMPANION_AVATARS.md)",
-  "assets/mascots": "?",
+  "assets/mascots": "made with an image AI for ASKODOX (the owner, 2027-01-02)",
   "web": "ASKODOX's own logo",
   "web/icons": "ASKODOX's own logo",
   "website/static/img": "ASKODOX's own logo, drawn by website/tools/render_images.py",
