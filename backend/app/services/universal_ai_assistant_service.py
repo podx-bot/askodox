@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, auto_language, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, exact_sums, my_places, openai_models, to_pay_talk
+from app.services import company_rest, exact_sums, my_places, openai_models, screen_language, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -2411,7 +2411,11 @@ class UniversalAIAssistantService:
         may_ask = places is not None and standing and not places.get("busy") and not my_places.asked_lately(places["rows"], compact_history)
 
         def moved(answer: dict[str, Any]) -> dict[str, str]:
-            """Where the app goes with this answer."""
+            """Where the app goes with this answer, and the language its buttons get."""
+            language = screen_language.of(answer.get("app_language")) if screen_language.CAPABILITY in (capabilities or ()) else ""
+            return {**place(answer), **({"app_language": language} if language else {})}
+
+        def place(answer: dict[str, Any]) -> dict[str, str]:
             if places is None:
                 return {"switch_mode": mode} if (mode := side_of_words(answer, capabilities)) else {}
             if AUTO_SIDE_CAPABILITY not in (capabilities or ()):
@@ -2502,6 +2506,7 @@ class UniversalAIAssistantService:
             + exact_sums.prompt_block(capabilities)
             + to_pay_talk.prompt_block(capabilities)
             + one_setup.where_block(capabilities)
+            + (screen_language.RULES if screen_language.CAPABILITY in (capabilities or ()) else "")
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2640,12 +2645,17 @@ class UniversalAIAssistantService:
         if prepared_guide:
             path = "guide_fast"
             fields = (field_route.take(None, timeout=3.0) if field_route is not None else None) or {}
+            if moved(fields).get("app_language") and str(fields.get("reply") or "").strip():  # "how do I change it to Telugu?": it is changed, no steps
+                prepared_guide = str(fields["reply"]).strip()
+                if on_text is not None:
+                    on_text(None)
+                    on_text(prepared_guide)
             data = {"reply": prepared_guide, "domain": "GENERAL", "transactional": False,
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
                                                      "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
-                                                     "side", "shop", "points", "shop_use", "home_use", "for_words", "said_for", "switch_mode") if key in fields}}
+                                                     "side", "shop", "points", "shop_use", "home_use", "for_words", "said_for", "switch_mode", "app_language") if key in fields}}
 
         else:
             if field_route is not None and field_route is not early:
@@ -2715,6 +2725,12 @@ class UniversalAIAssistantService:
                     return {"reply": asks, "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
                             "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": chips}
             data = one_setup.filled(data, capabilities)
+            screens_to = moved(data).get("app_language", "")
+            if screens_to:  # the app changes its own language now: no page, no way through menus, no card beside it
+                data = {**data, "where": "", "go_page": "", "app_action": None, "chat_card": "", "skill": "", "make": "", "sums": False}
+                domain, transactional, action = "GENERAL", False, "app_language"
+                entities.pop("skill", None)
+                print(f"ASKODOX SCREENS: to={screens_to}", flush=True)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True, **moved(data)}
@@ -2722,10 +2738,10 @@ class UniversalAIAssistantService:
                     and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
                 action = "shop_talk"
-            opened, page_button = one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
+            opened, page_button = "" if screens_to else one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
             if not opened and action == "open_page" and one_setup.said_open(self.own_words(clean)) and not data.get("app_action") and not data.get("chat_card"):
                 opened = one_setup.ask_which(self.write_text, self.own_words(clean), capabilities)  # "opening it", and which page was left out
-            where = "" if opened else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
+            where = "" if opened or screens_to else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
                                        or one_setup.told_unasked(data.get("where"), self.own_words(clean), reply, action, capabilities))
             if opened:
                 line, page_button = one_setup.opening(opened, locale, capabilities)

@@ -34,6 +34,7 @@ MAX_ROUNDS = 6
 WORK = "#work"  # the same store keeps the talk of joining to work (work_talk.py) under the person's id + this
 TO_PAY = "#topay"  # what they have to pay (to_pay_talk.py)
 KEEP = "#keep"  # what ASKODOX offered to keep for them, or keeps (keep_talk.py)
+SCREENS = "#screens"  # the open question about the language of the buttons (screen_language.py)
 SUMS = "#sums"  # and the last sum said in the chat (exact_sums.py)
 KEEP_TURNS = 12  # words kept of one talk
 FRESH_S = 15 * 60  # a talk left alone this long is over
@@ -1911,6 +1912,6 @@ def _bare(text: str) -> str:
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_talks'").fetchone():
-        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?, ?, ?, ?)", (user, user + WORK, user + SUMS, user + TO_PAY, user + KEEP))
+        conn.execute("DELETE FROM shop_talks WHERE app_user_id IN (?, ?, ?, ?, ?, ?)", (user, user + WORK, user + SUMS, user + TO_PAY, user + KEEP, user + SCREENS))
     if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shop_bill_reads'").fetchone():
         conn.execute("DELETE FROM shop_bill_reads WHERE app_user_id = ?", (user,))

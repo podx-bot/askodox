@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/api/api_client.dart' show ApiRequestOptions;
 import '../../core/api/api_models.dart' show ApiSuccess;
 import '../../core/flags/askodox_release_phase.dart' show askodoxPhase2;
+import '../../core/i18n/app_words.dart' show askodoxWordsLanguage;
+import '../../core/providers/app_settings_provider.dart' show appSettingsProvider;
 import '../../core/providers/backend_providers.dart' show askodoxSignedApiProvider;
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../services/in_app_assistant_service.dart';
+import '../home/domain/conversation_language.dart' show askodoxSetScreensLanguage;
 import '../pos/data/pos_repository.dart' show askodoxListsAfterTalk, askodoxPosRepositoryProvider;
 import '../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 
@@ -75,6 +78,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
                   for (final (key, name) in ask.pages.take(200)) {'key': key, 'name': name}
                 ],
               },
+              if (askodoxWordsLanguage.isNotEmpty) 'screens': askodoxWordsLanguage,
               'capabilities': [
                 'app_actions', 'suggestions', 'chat_cards', 'talk_brief', 'auto_open',
                 if (!askodoxPhase2) 'phase1_only',
@@ -88,6 +92,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
           final said = InAppAssistantDecision.fromJson(Map<String, dynamic>.from(data));
           unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${said.entities['billed_shop'] ?? ''}')); // a bill made by talk
           askodoxListsAfterTalk(ref.read(askodoxPosRepositoryProvider), said.action);
+          askodoxSetScreensLanguage(ref.read(appSettingsProvider.notifier), said.appLanguage);
           if (said.reply.trim().isEmpty && '${data['open_page'] ?? ''}'.isEmpty && said.appAction == null) return null;
           return AskodoxPageAnswer(said.reply.trim(),
               chips: said.suggestions, action: said.appAction, openPage: '${data['open_page'] ?? ''}', wrote: '${said.entities['wrote'] ?? ''}'.isNotEmpty);

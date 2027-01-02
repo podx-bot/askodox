@@ -97,7 +97,8 @@ def learn(db: str, user: str, spoken: str, words: str, wish: Any = None) -> None
             row = conn.execute("SELECT wish, recent FROM spoken_languages WHERE user_id = ?", (user,)).fetchone() or ("", "")
             recent = [*str(row[1]).split(), *([spoken] if spoken else [])][-TURNS_KEPT:]
             kept = "" if wish == AUTO else wish or row[0]
-            conn.execute("INSERT OR REPLACE INTO spoken_languages(user_id, wish, recent) VALUES(?,?,?)", (user, kept, " ".join(recent)))
+            conn.execute("INSERT INTO spoken_languages(user_id, wish, recent) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET wish = excluded.wish, "
+                         "recent = excluded.recent, updated_at = CURRENT_TIMESTAMP", (user, kept, " ".join(recent)))
             conn.commit()
     except sqlite3.Error:
         pass
@@ -156,7 +157,7 @@ nothing but a product, brand, model or place name (also misspelt, also with a si
 before = the language of what they wrote before, "" when there is nothing.
 means = what they want, in plain English, at most 12 words, spelling put right. Only the thing THEY named; a bare name stays a bare name.
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "". Asking for
-one text, one translation or one answer in a language is no wish.
+one text, one translation or one answer in a language is no wish, and neither is the language of the app itself (its buttons, menus, pages, screens).
 
 "kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
 "maa intiki gate" -> {{"shows": "te", "before": "", "means": "a gate for their house", "wish": ""}}

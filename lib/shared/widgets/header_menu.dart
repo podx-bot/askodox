@@ -108,11 +108,7 @@ const askodoxLanguageChoices = <(String, String)>[
 
 /// The language of buttons and pages. The answers in the chat are never tied to it (owner 2027-01-01).
 void askodoxApplyLanguage(WidgetRef ref, String code) {
-  if (code == 'auto') {
-    ref.read(appSettingsProvider.notifier).useSystemLocale();
-  } else {
-    ref.read(appSettingsProvider.notifier).setLocale(Locale(code));
-  }
+  askodoxSetScreensLanguage(ref.read(appSettingsProvider.notifier), code);
   ref.read(askodoxConversationLanguageProvider.notifier).screensChanged();
 }
 
