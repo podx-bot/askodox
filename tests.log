@@ -1,0 +1,815 @@
+00:00 +0: loading /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart
+00:00 +0: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: new user: number -> code (wrong, then right) -> name -> roles -> home
+askodox.auth startup.onboarding complete=false sign_in=false
+00:00 +0: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: first open: first page -> language -> three pictures -> terms (read to the end) -> number (owner 2027-01-02)
+askodox.auth startup.onboarding complete=false sign_in=false
+00:01 +0: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: new user: number -> code (wrong, then right) -> name -> roles -> home
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:01 +1: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: first open: first page -> language -> three pictures -> terms (read to the end) -> number (owner 2027-01-02)
+00:01 +1: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: returning user: profile restored, nothing asked or overwritten
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:01 +2: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: returning user: profile restored, nothing asked or overwritten
+00:01 +2: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: a phone with a language starts at the number as step 1 of 4 (owner phone 2026-12-15)
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +3: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: returning user: profile restored, nothing asked or overwritten
+00:02 +4: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: a small phone with big letters: nothing is cut, the terms still wait for the end; Skip and Back work
+00:02 +4: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: expired code: resend becomes available at once
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +4: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: a small phone with big letters: nothing is cut, the terms still wait for the end; Skip and Back work
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +4: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: expired code: resend becomes available at once
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+00:02 +5: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: a small phone with big letters: nothing is cut, the terms still wait for the end; Skip and Back work
+00:02 +5: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: rate limited: goes to the code with the remaining wait
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.rate_limited wait_s=30
+00:02 +6: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: a small phone with big letters: nothing is cut, the terms still wait for the end; Skip and Back work
+00:02 +6: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: network error: clear message + retry; change number cancels
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.failed http=none type=network
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=null
+00:02 +7: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: network error: clear message + retry; change number cancels
+00:02 +7: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: the keyboard takes the picture away, never the box being typed in
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +8: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: the keyboard takes the picture away, never the box being typed in
+00:02 +8: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: invalid numbers are refused before anything is sent
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=false path=server resend=false
+00:02 +9: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: the keyboard takes the picture away, never the box being typed in
+00:02 +9: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase phone sign-in (when switched on): the server verifies the ID token
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +10: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase phone sign-in (when switched on): the server verifies the ID token
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••0123
+askodox.auth send_otp.code_sent path=firebase
+00:02 +10: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: the number page says the country line only to a number that is not +91
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +10: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase phone sign-in (when switched on): the server verifies the ID token
+askodox.auth verify_otp.tap path=firebase
+00:02 +11: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase phone sign-in (when switched on): the server verifies the ID token
+askodox.auth verify_otp.firebase_failed code=invalid-verification-code network=false
+00:02 +11: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: closed between the language and the terms: the next open goes on with the terms, never past them
+askodox.auth startup.onboarding complete=false sign_in=false
+00:02 +11: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase phone sign-in (when switched on): the server verifies the ID token
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:03 +12: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: closed between the language and the terms: the next open goes on with the terms, never past them
+00:03 +12: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: server "methods" answer fails or is slow: a Firebase-ready build still uses Firebase SMS (never WhatsApp)
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:03 +12: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: closed between the language and the terms: the next open goes on with the terms, never past them
+askodox.auth startup.onboarding complete=false sign_in=false
+00:03 +13: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: server "methods" answer fails or is slow: a Firebase-ready build still uses Firebase SMS (never WhatsApp)
+00:03 +14: /home/runner/work/askodox/askodox/test/features/auth/onboarding_pre_flow_test.dart: who took the phone's own language starts at the number the next time, not at the pictures
+askodox.auth startup.onboarding complete=false sign_in=false
+00:03 +14: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: server code (WhatsApp) not delivered: Firebase SMS starts at once
+askodox.auth startup.onboarding complete=false sign_in=false
+00:03 +15: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: server code (WhatsApp) not delivered: Firebase SMS starts at once
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.server_failed_to_firebase http=503
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:03 +16: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase not set up for this app: falls back to the server code
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.firebase_fallback code=app-not-authorized
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+00:03 +17: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Send OTP never fails silently: exception, undelivered WhatsApp, Firebase codes; logs stay clean
+00:03 +18: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: log redaction removes numbers and codes even if passed by mistake
+00:03 +19: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase SMS first; when it is not allowed AND the fallback fails, both reasons are shown
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.firebase_fallback code=operation-not-allowed
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.fallback_failed firebase=operation-not-allowed http=503
+00:03 +20: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: Firebase connection failures: named as network problems, never a sent code; trail reaches the server
+00:04 +21: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: network failure classification
+00:04 +22: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: a native crash from the last run is reported once (type + frames, nothing personal)
+askodox.auth native.crash type=IllegalStateException root=IllegalStateException thread=main frame_a=AskodoxSmsConsent.handleResult:120 frame_b=MainActivity.onActivityResult:812
+askodox.auth startup.onboarding complete=false sign_in=false
+00:04 +23: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) Firebase path never starts the SMS User Consent prompt
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:04 +24: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) server SMS path never starts the SMS User Consent prompt either
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+00:04 +25: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) Firebase auto-retrieval stays ON (never Duration.zero)
+00:04 +26: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) Firebase reads the SMS by itself after the code step opened: signed in, no typing
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth send_otp.late_auto_verified path=firebase
+askodox.auth firebase_verify.ok
+00:04 +27: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) instant verification before "code sent" signs in at once
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth firebase.auto_verified after_failure=false
+askodox.auth firebase.settled result=auto_verified
+askodox.auth send_otp.auto_verified path=firebase
+askodox.auth firebase_verify.ok
+00:04 +28: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) typed code + auto-retrieval together: one sign-in, the losing typed code shows no error
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth send_otp.late_auto_verified path=firebase
+askodox.auth firebase_verify.ok
+askodox.auth verify_otp.after_auto_verify code=invalid-verification-id
+00:04 +29: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+00:04 +29: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) typing the code verifies at once (6 digits); a short code does not
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:04 +30: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+00:05 +30: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) a wrong typed code is shown as wrong; Verify again works
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth verify_otp.firebase_failed code=invalid-verification-code network=false
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:05 +31: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+00:05 +31: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) back from another app (resume): the empty code field gets focus again
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth app.lifecycle state=inactive step=2
+askodox.auth app.lifecycle state=hidden step=2
+askodox.auth app.lifecycle state=paused step=2
+askodox.auth app.lifecycle state=hidden step=2
+askodox.auth app.lifecycle state=inactive step=2
+askodox.auth app.lifecycle state=resumed step=2
+00:05 +32: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+00:05 +32: /home/runner/work/askodox/askodox/test/features/auth/onboarding_flow_test.dart: OTP without the SMS consent prompt (Firebase auto-retrieval + typing) server SMS path: typed code is verified
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:05 +32: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+askodox.auth startup.onboarding complete=false sign_in=false
+00:05 +33: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Firebase OK: the code is confirmed on the id of the send, then the server verifies the token
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:06 +34: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: lost session (invalid-verification-id): ONE new code at once, a plain line, then the new id is used
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth verify_otp.session_lost code=invalid-verification-id auto_resend=true
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth verify_otp.session_lost code=invalid-verification-id auto_resend=false
+askodox.auth send_otp.tap valid=true path=firebase resend=true number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:06 +35: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:06 +35: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: resend: the newest session (and Firebase resend token) is the one used to verify
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth send_otp.tap valid=true path=firebase resend=true number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:06 +36: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:06 +36: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: app goes to the SMS app and comes back: the same session verifies
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth app.lifecycle state=inactive step=2
+askodox.auth app.lifecycle state=hidden step=2
+askodox.auth app.lifecycle state=paused step=2
+askodox.auth app.lifecycle state=hidden step=2
+askodox.auth app.lifecycle state=inactive step=2
+askodox.auth app.lifecycle state=resumed step=2
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:07 +37: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +37: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: app closed by Android between send and verify: the code step and its session come back
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:07 +37: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+askodox.auth startup.onboarding complete=false sign_in=false
+00:07 +37: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: app closed by Android between send and verify: the code step and its session come back
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth restore.code_step age_s=0
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:07 +38: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +38: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: Change number forgets the kept session
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:07 +39: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +39: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: server says "use Firebase" and Firebase is ready: Google SMS starts at once
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.server_failed_to_firebase http=503
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth send_otp.code_sent path=firebase
+00:07 +40: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +40: /home/runner/work/askodox/askodox/test/features/auth/otp_session_test.dart: server says "use Firebase" and this build has no Firebase: the plain line, not a raw error
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.failed http=503 type=validation
+00:07 +40: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth firebase.code_sent after_failure=false
+askodox.auth firebase.settled result=code_sent
+askodox.auth send_otp.code_sent path=firebase
+00:07 +41: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +42: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+00:07 +43: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: first login, logout, second login with reCAPTCHA ("unknown" then codeSent), OTP entry
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth firebase.verification_failed code=unknown settled=false message=An internal error has occurred.
+askodox.auth firebase.code_sent after_failure=true
+askodox.auth firebase.settled result=code_sent
+askodox.auth send_otp.code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+askodox.auth startup.onboarding complete=true
+00:08 +44: /home/runner/work/askodox/askodox/test/features/auth/relogin_flow_test.dart: codeSent that arrives after the error was shown still opens the code step
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=firebase resend=false number=••••3210
+askodox.auth firebase.verification_failed code=unknown settled=false message=An internal error has occurred.
+askodox.auth firebase.settled result=failed_unknown
+askodox.auth send_otp.firebase_failed code=unknown network=false
+askodox.auth send_otp.late_code_sent path=firebase
+askodox.auth verify_otp.tap path=firebase
+askodox.auth firebase_verify.ok
+00:08 +45: /home/runner/work/askodox/askodox/test/features/auth/account_identity_test.dart: the app takes its identity from the server account id (one account per number)
+00:09 +46: loading /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart
+00:10 +46: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: every sign-up step has a line of its own (owner 2026-12-07: speak from step 1)
+00:10 +47: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: other languages translate the English line; unknown steps say nothing
+00:10 +48: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: the code step never reads a code aloud: its line holds no digits
+00:10 +49: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:10 +50: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:10 +51: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:10 +52: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:10 +53: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:10 +54: /home/runner/work/askodox/askodox/test/features/auth/signup_voice_test.dart: show-me pulse points at the button only while active
+00:11 +55: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: every picture of these pages is served by our own server
+00:11 +56: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: the name is bigger than the bag on the language page (owner 2027-01-02)
+00:12 +57: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: finished onboarding: the language page never flashes on the way to Home
+askodox.auth startup.onboarding complete=true
+00:12 +58: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: finished onboarding: the language page never flashes on the way to Home
+00:13 +59: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +59: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: existing signed-in user: startup goes straight to Home
+askodox.auth startup.onboarding complete=true
+00:13 +60: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +60: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: new user: startup shows the sign-up screen (no spinner)
+askodox.auth startup.onboarding complete=false sign_in=false
+00:13 +61: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +61: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: returning user after sign-out (language kept): number step
+askodox.auth startup.onboarding complete=false sign_in=false
+00:13 +62: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +62: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: storage plugin fails: "Try again" instead of an endless spinner; retry recovers
+askodox.auth startup.storage_unavailable reason=StateError
+askodox.auth startup.onboarding complete=true
+00:13 +63: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +63: /home/runner/work/askodox/askodox/test/startup/startup_regression_test.dart: storage plugin never answers: the screen gives up after 8 s
+askodox.auth startup.storage_unavailable reason=timeout
+00:13 +64: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:13 +65: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 320 x 520 in every language
+00:14 +66: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +67: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +68: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +69: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +70: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +71: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:14 +72: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +73: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +74: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +75: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +76: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +77: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +78: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +79: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +80: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +81: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +82: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +83: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 360 x 760 in every language
+00:15 +84: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen one step at a time with Yes / Change / No; Yes switches My phone voice on with this phone's money apps
+00:15 +85: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen one step at a time with Yes / Change / No; Yes switches My phone voice on with this phone's money apps
+00:16 +86: /home/runner/work/askodox/askodox/test/features/auth/opening_look_test.dart: first page, languages and pictures fit 1180 x 820 in every language
+00:16 +87: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen Change gives the step's other way; No goes on to the next page and remembers it
+00:16 +88: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen Change gives the step's other way; No goes on to the next page and remembers it
+00:16 +89: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen sound test: heard -> done screen; the setup is remembered as finished
+00:16 +90: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_first_test.dart: screen not an Android phone: goes straight on
+00:18 +91: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +92: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +93: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +94: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +95: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +96: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +97: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+00:18 +98: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a NEW number: the payment voice setup is the first page, then the introduction
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:20 +99: /home/runner/work/askodox/askodox/test/features/auto_setup/new_shop_in_view_test.dart: automatic setup by someone who has a shop: its State is filled, the NEW shop is in view, items next
+00:20 +99: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a returning number on a new phone: Home opens the setup
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:21 +100: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: a returning number on a new phone: Home opens the setup
+00:21 +101: /home/runner/work/askodox/askodox/test/features/auto_setup/new_shop_in_view_test.dart: the talk made a shop: My Business opens with it
+00:21 +102: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start the setup that was missed comes; only once that day
+00:21 +103: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start the setup that was missed comes; only once that day
+00:21 +104: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start the setup that was missed comes; only once that day
+00:21 +105: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start the setup that was missed comes; only once that day
+00:21 +106: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start Android closed ASKODOX behind its own settings page: the same day it goes on
+00:22 +107: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start a phone that works is left alone, also when only the sound test is missing
+00:22 +108: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start a staff phone is never asked: known at the first start after the update, and without net
+00:22 +109: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start nobody could say yet whether it is a staff phone (no net): nothing opens on a guess
+00:22 +110: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start switched off by hand = never again by itself
+00:23 +111: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start switched off by hand = never again by itself
+00:23 +112: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an ordinary start switched off by hand = never again by itself
+00:23 +113: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:23 +114: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:23 +115: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:23 +116: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:23 +117: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:24 +118: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:24 +119: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:24 +120: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:24 +121: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:24 +122: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:24 +122: /home/runner/work/askodox/askodox/test/features/money_home/pay_voice_setup_comes_test.dart: an older app left another number's "asked today" on the phone: this number is asked all the same
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••3210
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:25 +123: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:25 +124: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:25 +125: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details the owner sees where customers are sent; a house number keeps that place
+00:25 +126: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details other words: one question at Save -- no answer saves nothing, yes keeps the place
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:26 +127: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details other words: one question at Save -- no answer saves nothing, yes keeps the place
+00:26 +128: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details no = the place goes, change = another place, the typed words stay
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:27 +129: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details no = the place goes, change = another place, the typed words stay
+00:27 +130: /home/runner/work/askodox/askodox/test/shared/brand_lockup_guard_test.dart: lockup shows the logo and the wordmark, also with a suffix
+00:28 +130: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details no place yet: the map button gives the place and the empty address its words
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:28 +131: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details no place yet: the map button gives the place and the empty address its words
+00:28 +132: /home/runner/work/askodox/askodox/test/shared/brand_lockup_guard_test.dart: every page top bar comes from AskodoxAppBar (one place), never a bare AppBar
+00:28 +132: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:28 +133: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+00:28 +134: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+00:28 +135: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:28 +136: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+00:28 +137: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+00:28 +138: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: business details a place the map has no name for: the street is asked for, our own words are never saved as the address
+00:29 +139: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup the phone's place is shown and asked; change on the map is what is saved
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:29 +140: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup "no" = not here: the phone's words go with its place, the State is shown to check
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:29 +141: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup the big yes never saves an unanswered guess: it asks first
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:30 +142: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup "yes" there makes the shop at once with that place
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:30 +143: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup change there: the new place is looked at first, and its State goes with it
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:30 +144: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: automatic setup a place the map has no name for: no numbers in the address, the street is asked for
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:30 +145: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: interview: somebody at home shows the shop on the map
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:31 +146: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: interview on small phones: the box stays above the keyboard while somebody types the place
+00:31 +147: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place only its owner, only when the server says there is none
+00:31 +148: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place yes = the map, saved alone; the card goes
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:31 +149: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place a place with no name: no numbers in the address, one tap to write the street
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:31 +150: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place no = quiet for a week on this phone; change = the details page
+00:31 +151: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place the page may go while the map is open: the place he marks is still saved
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:31 +152: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the one card for a shop with no place it stands on the shop link page, about THAT shop
+00:32 +153: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) never above the Home chat: neither the question nor what was found
+00:32 +154: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) on My shop setup, small phone too, for its owner only; the row in Settings says so
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:32 +155: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) on the shop link page it takes the place of the question
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:32 +156: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) waiting: it says nobody sees it, shows both places; yes shows it to customers
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:32 +157: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) already on the map: it says customers see it; no takes it off, change is his own place
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:32 +158: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) business details: after No, its own Save never puts the place back; after Yes it keeps the words
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:33 +159: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) business details: his own place marked there is the answer; the old one is never saved over it
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:34 +160: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) business details on a small phone, slow net: scrolled away while No goes, Save still sends no place
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:34 +161: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) no net: taking it off says so in front of him, the place stays
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:34 +162: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the place the phone found by itself (owner 2026-12-27) any place leaves the map in one step, at once; the written address stays
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:35 +163: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the places a customer goes to the shop page shows the place; the way uses the pin, else the words, else there is no way button
+  [1m[flutter_map][0m
+    We want to help keep OpenStreetMap available for everyone. Our examples
+    and demo app use the public tile servers, but they are NOT free to use by
+    everyone! Please review whether the OpenStreetMap tile servers are suitable
+    for your project.
+    See:
+      * https://operations.osmfoundation.org/policies/tiles (OSM Tile Usage Policy)
+      * https://docs.fleaflet.dev/osm-warn for more information about this warning
+00:35 +164: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the places a customer goes to the opened ticket names the hall and the way there
+00:35 +165: /home/runner/work/askodox/askodox/test/features/shops/shop_place_map_test.dart: the places a customer goes to an older server names no place: the ticket is as before
+00:35 +166: All tests passed!

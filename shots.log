@@ -1,0 +1,43 @@
+00:00 +0: loading /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart
+00:00 +0: /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart: (setUpAll)
+00:00 +0: /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart: a phone, Telugu: the sound setup, the introduction, Home
+00:01 +0: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a phone, Telugu: first open to Home
+askodox.auth startup.onboarding complete=false sign_in=false
+00:03 +1: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a phone, Telugu: first open to Home
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••0000
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:04 +2: /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart: a small phone with big letters, Tamil
+00:04 +3: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a small phone with big letters, Tamil
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••0000
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:06 +4: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a small phone with big letters, Tamil
+00:06 +5: /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart: a tablet lying down, Hindi, dark
+00:06 +5: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: Malayalam, the longest words, on a phone
+askodox.auth startup.onboarding complete=false sign_in=false
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••0000
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:09 +6: /home/runner/work/askodox/askodox/test/look/first_setup_shots_test.dart: a tablet lying down, Hindi, dark
+00:09 +6: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a tablet lying down, Hindi, dark
+askodox.auth startup.onboarding complete=false sign_in=false
+00:11 +7: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: a tablet lying down, Hindi, dark
+askodox.auth send_otp.tap valid=true path=server resend=false number=••••0000
+askodox.auth send_otp.sent path=server channel=sms
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.failed http=400 type=validation
+askodox.auth verify_otp.tap path=server
+askodox.auth verify_otp.ok path=server
+00:14 +8: /home/runner/work/askodox/askodox/test/look/opening_shots_test.dart: (tearDownAll)
+00:14 +8: All tests passed!
