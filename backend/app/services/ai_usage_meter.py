@@ -278,6 +278,7 @@ DEFAULT_PRICES: Dict[str, Any] = {
         "gpt-6.2-sol": [2.0, 10.0],  # OpenAI price page 2026-12-22
         "claude-haiku-5-5": [0.10, 0.50],
         "claude-sonnet-5-5": [2.0, 10.0],
+        "claude-sonnet-5-6": [2.0, 10.0],  # Anthropic price page 2027-01-02
         "gpt-image": [8.0, 30.0],               # pictures made, OpenAI model page 2026-12-25 (words in 5, photos in 8)
         "gemini-3.1-flash-image": [0.5, 60.0],  # Google price page 2026-12-29
         "gemini-omni": [1.5, 12.0],             # a video of the pet: about 0.07 dollar a second (omni 1.2, read 2026-12-29)

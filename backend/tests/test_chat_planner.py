@@ -73,20 +73,24 @@ def test_the_planner_searches_the_real_subject_not_the_users_words():
     assert research.queries == ["India cab aggregator minimum 5 cars licence rule official"]
 
 
-def test_level_picks_the_model():
-    # Owner 2026-11-18 (answers in 1-2 s): the routing decision is the fast model unless the question is hard;
-    # 2026-11-25 (speed): a hard question routes on the reasoning model, not the strongest (~10 s in the deploy log).
-    for level, model in (("simple", "claude-haiku-5-5"), ("medium", "claude-haiku-5-5"), ("hard", "claude-sonnet-5-5")):
+def test_level_picks_who_writes():
+    """The small model reads; a real question is written by the reasoning model (owner 2027-01-02)."""
+    for level, models in (("simple", ["claude-haiku-5-5"]), ("medium", ["claude-haiku-5-5", "claude-sonnet-5-5"]),
+                          ("hard", ["claude-haiku-5-5", "claude-sonnet-5-5"])):
         brain, _ = _brain({"search": False, "query": "", "level": level})
         brain.decide("razorpay ఎందుకు ఓపెన్ అవ్వట్లేదు", locale="te")
-        answer_models = [m for m, kind in brain.http.models if kind == "answer"]
-        # Owner 2026-11-22: the routing call starts next to the planner on the fast model; a hard question drops that
-        # early call (never shown) and routes again with the strong model.
-        if level == "hard":
-            assert answer_models.count(model) == 1, (level, brain.http.models)
-        else:
-            assert answer_models == [model], (level, brain.http.models)
-        assert ("claude-haiku-5-5", "plan") in brain.http.models, "the planner itself is the fast model"
+        assert [m for m, kind in brain.http.models if kind == "answer"] == models, (level, brain.http.models)
+
+
+def test_a_searched_question_is_read_once_and_the_writer_gets_the_evidence():
+    brain, research = _brain({"search": True, "query": "GST on health insurance premium India", "level": "medium"})
+    asked = []
+    post = brain.http.post
+    brain.http.post = lambda url, **kw: (asked.append(svc.UniversalAIAssistantService.content_text(kw["json"]["messages"][0]["content"])), post(url, **kw))[1]
+    brain.decide("ఆరోగ్య బీమా మీద పన్ను ఎంత", locale="te")
+    assert research.queries == ["GST on health insurance premium India"]
+    assert sum("Return ONLY the JSON object" in p for p in asked) == 1
+    assert ["minimum fleet reduced to 5" in p for p in asked if "BEFORE YOU WRITE, check" in p] == [True]
 
 
 def test_no_search_when_the_planner_says_so_and_no_old_word_matches():

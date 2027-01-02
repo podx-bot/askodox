@@ -221,6 +221,7 @@ def wrap_on_text(on_text: Callable[..., None]) -> Callable[..., None]:
             filt.flush()
             done()
         filtered.text_done = text_done  # type: ignore[attr-defined]
+    filtered.thought = getattr(on_text, "thought", None)  # type: ignore[attr-defined]
     hold = getattr(on_text, "hold", None)
     if callable(hold):
         filtered.hold = hold  # type: ignore[attr-defined]

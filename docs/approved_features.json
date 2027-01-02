@@ -15555,12 +15555,13 @@
       ],
       "flags": {},
       "history": [
-        "2026-12-02 owner: Haiku best for us, run everything on it; a bigger model only with the person's permission."
+        "2026-12-02 owner: Haiku best for us, run everything on it; a bigger model only with the person's permission.",
+        "2027-01-02 owner: 'leave the cost; answer the way Claude does, the model chosen by itself, right the first time'."
       ],
       "id": "haiku_first_models",
-      "name": "Haiku first: every chat answer and photo read on the cheapest model",
-      "purpose": "Keep AI cost low: Claude Haiku answers every chat turn and reads every photo; Sonnet runs only after the person taps 'think deeper'.",
-      "expected_behavior": "UniversalAIAssistantService._model_for and the routing call use anthropic_model unless _REQUEST.deep (think deeper) or ASKODOX_AUTO_STRONG_MODEL=yes. UniversalImageService.analyze_with_prompt asks Claude (_analyze_claude_many, all pictures in one call) first for image/jpeg|png|gif|webp; Gemini / OpenAI only when Claude read nothing or failed; videos / files go to Gemini; claude=False skips it for callers that already asked Claude.",
+      "name": "The model chosen by itself: the small one reads, the reasoning one thinks and writes every real question",
+      "purpose": "Right the first time: a real question is thought through before it is shown; small talk, buying asks and photo reads stay on the quick model.",
+      "expected_behavior": "The routing call is always anthropic_model (Haiku). When the planner says medium / hard and the routing says it is only words (_plain_answer), the reasoning model writes the answer with its thinking on (_advise, ANTHROPIC_WRITER_EFFORT low), begun beside the routing (_EarlyWriter), shown once, never after the small model's words. ASKODOX_AUTO_STRONG_MODEL=no = Haiku for everything but 'do it fully'. UniversalImageService.analyze_with_prompt asks Claude (_analyze_claude_many, all pictures in one call) first for image/jpeg|png|gif|webp; Gemini / OpenAI only when Claude read nothing or failed; videos / files go to Gemini; claude=False skips it for callers that already asked Claude.",
       "roles": [
         "buyer",
         "seller"
@@ -25254,11 +25255,11 @@
         "seller"
       ],
       "flags": {},
-      "history": [],
+      "history": ["2027-01-02 owner: 'leave the cost; answer the way Claude does, the model chosen by itself, right the first time'. The reading stays on the quick model, the writing moved."],
       "id": "chat_romanized_strong_model",
       "name": "Chat: Tenglish / Hinglish questions use the stronger model",
-      "purpose": "A person who typed an Indian language in English letters gets the routing call on the reasoning model, not the fast one, so the words are read and written correctly.",
-      "expected_behavior": "_needs_strong_model (romanised detector, capability romanized_reply, or an Indian-language locale with a non-English Latin message) -> routing brain = reasoning model and the early fast route is skipped. Plain English, native script and bare short lines stay on the fast model.",
+      "purpose": "A person who typed an Indian language in English letters gets a real question written by the reasoning model, like everybody else, with the words also given in their own script (romanized_reading).",
+      "expected_behavior": "No rule of its own any more: planner level medium / hard -> the reasoning model writes, whatever letters were typed.",
       "roles": [
         "buyer",
         "seller"
@@ -25266,7 +25267,7 @@
       "status": "approved",
       "tests": {
         "backend": [
-          "tests/test_guide_mode_claude_brain.py"
+          "tests/test_chat_planner.py"
         ],
         "flutter": []
       },
@@ -25496,7 +25497,7 @@
       "id": "chat_think_deeper_offer",
       "name": "Chat: offer to think deeper on hard questions",
       "purpose": "Answers start on the fast model; a hard / advice answer offers ONE chip 'think deeper?' in the person's language and letters; tapping it answers the previous question again on the strongest model with its thinking on.",
-      "expected_behavior": "Owner 2026-12-11 (ai_decides_every_action): a re-answer only on the exact chip text, a bare yes right after the offer line (deep_think.chip_or_yes), or the planner's redo = deeper; the old think-deeper words no longer act ('బోర్ ఎంత లోతుగా వేయాలి?' is a new question). Owner 2026-12-04: the person never sees HOW we work (no model names, no 'think deeper'). Only a HARD job (planner level hard; ordinary advice no longer) ends with ONE plain line 'ఇది కొంచెం పెద్ద పని. పూర్తిగా వివరంగా చేసి ఇవ్వమంటారా?' (deep_think.OFFER_LINES te / te_latin / hi / hi_latin / en by the typed letters, placed before [[more]] so it is seen and spoken) + ONE chip 'అవును, పూర్తిగా చేసి ఇవ్వు' (deep_think.CHIPS). The chip, the same words typed / spoken, the old think-deeper words, or a bare yes (అవును / సరే / ok / yes / haan) right after that line re-answer the PREVIOUS question on the strongest model with its own thinking on (_REQUEST.deep). A bare yes without the offer line is ordinary talk.",
+      "expected_behavior": "Since 2027-01-02 the offer line and chip come only with ASKODOX_AUTO_STRONG_MODEL=no (every real question already gets the full answer); asking for more detail still works. Owner 2026-12-11 (ai_decides_every_action): a re-answer only on the exact chip text, a bare yes right after the offer line (deep_think.chip_or_yes), or the planner's redo = deeper; the old think-deeper words no longer act ('బోర్ ఎంత లోతుగా వేయాలి?' is a new question). Owner 2026-12-04: the person never sees HOW we work (no model names, no 'think deeper'). Only a HARD job (planner level hard; ordinary advice no longer) ends with ONE plain line 'ఇది కొంచెం పెద్ద పని. పూర్తిగా వివరంగా చేసి ఇవ్వమంటారా?' (deep_think.OFFER_LINES te / te_latin / hi / hi_latin / en by the typed letters, placed before [[more]] so it is seen and spoken) + ONE chip 'అవును, పూర్తిగా చేసి ఇవ్వు' (deep_think.CHIPS). The chip, the same words typed / spoken, the old think-deeper words, or a bare yes (అవును / సరే / ok / yes / haan) right after that line re-answer the PREVIOUS question on the strongest model with its own thinking on (_REQUEST.deep). A bare yes without the offer line is ordinary talk.",
       "roles": [
         "buyer",
         "seller"

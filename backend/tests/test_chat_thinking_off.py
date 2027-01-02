@@ -52,6 +52,7 @@ def test_quick_thinking_per_model():
     assert q("claude-haiku-5-5") == {"thinking": {"type": "disabled"}}
     assert q("claude-sonnet-5-5") == {"thinking": {"type": "between_tools"}}
     assert q("claude-opus-5-5") == {}
+    assert q("claude-sonnet-5-6") == {"output_config": {"effort": "low"}}, "5.6 refuses between_tools, and a refusal would be remembered"
 
 
 def test_calls_send_the_setting_and_retry_without_it_when_refused():
