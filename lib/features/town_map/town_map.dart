@@ -251,7 +251,7 @@ class _TownScreenState extends ConsumerState<AskodoxTownScreen> {
       backgroundColor: AskodoxLook.page,
       appBar: AskodoxAppBar(title: Text(askodoxWords(te, 'డెలివరీ ఎక్కడ ఉంది?', 'Where is my delivery?'))),
       body: SafeArea(
-        child: Column(children: [
+        child: LayoutBuilder(builder: (context, room) => Column(children: [
           Expanded(
             child: Stack(fit: StackFit.expand, children: [
               const ColoredBox(color: AskodoxLook.townSand),
@@ -270,11 +270,13 @@ class _TownScreenState extends ConsumerState<AskodoxTownScreen> {
           Container(
             width: double.infinity,
             color: AskodoxLook.sheet,
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            constraints: BoxConstraints(maxHeight: room.maxHeight * .55), // big letters on a small phone: the words scroll, the town stays
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(askodoxTownLine(_live, te, _minutes),
                   key: const Key('askodoxTownLine'), style: TextStyle(fontSize: 20, height: 1.4, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-              if (!plain)
+              if (!plain && room.maxHeight > 420 * MediaQuery.textScalerOf(context).scale(1))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(askodoxWords(te, 'రోడ్లు నిజమైనవి. ఇళ్ల రంగులు, చెట్లు మనం గీసినవి. వేలితో తిప్పి చూడండి.', 'The roads are real; the colours of the houses and the trees are drawn. Turn it with a finger.'),
@@ -305,9 +307,9 @@ class _TownScreenState extends ConsumerState<AskodoxTownScreen> {
                       onPressed: () => unawaited(askodoxOpenOutside(context, Uri.parse('https://www.openstreetmap.org/copyright'), source: 'order')),
                       child: const Text('© OpenStreetMap', style: TextStyle(fontSize: 13))),
               ]),
-            ]),
+            ])),
           ),
-        ]),
+        ])),
       ),
     );
   }

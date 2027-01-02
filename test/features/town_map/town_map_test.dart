@@ -147,7 +147,10 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxTownBig')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.byKey(const Key('askodoxTownCall')), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('town'))).height, greaterThan(150), reason: 'the words never push the town out');
+    await tester.ensureVisible(find.byKey(const Key('askodoxTownCall')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('askodoxTownCall')).hitTestable(), findsOneWidget);
   });
 
   test('what the page is told, and when today\'s map is the better one', () {
