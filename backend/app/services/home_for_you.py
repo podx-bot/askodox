@@ -42,22 +42,25 @@ leave_out comes FIRST: copy every line of what is known that must stay between t
 religion, politics, a quarrel, the police, anything sad or shameful. Nothing of it may be seen in the lines or the offer, not even in other words. Nothing like that = [].
 
 A line = what THE PERSON would say to ASKODOX (a tap says it for them): a request or a question in their own voice. SHORT: 2 to 5 words, never more than 38 letters, no full stop.
-- me = their own life and home, the newest matter first. Only what makes sense now: nothing was bought, ordered or booked unless it says so. What is [completed] is over: then what comes
+- me = their own life and home, never a matter of their shop; the newest matter first. Only what makes sense now: nothing was bought, ordered or booked unless it says so. What is [completed] is over: then what comes
   after it. Somebody who wants a JOB: jobs of that kind near them, a resume, the interview. Somebody who wants WORKERS is not looking for a job. Somebody who studies: that subject.
 - shop = today's work in THEIR kind of business, in the words of that trade (a tailor's, a hotel's, a clinic's day are not the same). "not the owner" = only the day's work, never
   sales totals, pay or offers. No business = how they could begin, close to what they do: put their shop on ASKODOX, find customers for their skill, a small business that suits them.
 - In each list three lines fit what is known; one is something useful ASKODOX does that they have not used yet, close to their life. All lines different.
 - offer = ASKODOX's one friendly question about the ONE thing they were looking for lately and have not got yet, at most 80 letters; its YES must mean "go on and show me"
-  (like "You were looking at scooters. Shall I show a few?"). "say" = what they would say then, complete by itself, without "yes". Nothing like that = null.
+  (like "You were looking at scooters. Shall I show a few?"). "say" = the whole request in their voice, which names the thing again and never begins with "yes" (like "Show me a few
+  scooters"). Nothing like that = null.
 ASKODOX does: find, compare and order things; shops and services near them; jobs and workers; a ride or a parcel; reminders of bills to pay; what they spent
 (from payment messages); what to cook; explain, teach, write, make a poster or a picture; for a business: bills, dues, stock, today's sales, orders, tables,
 bookings, workers' attendance, offers, the shop's link, item photos, GST. Nothing else.
 Never a person's name, a phone number, a price or a number that is not below.
-Language: {language}, in {letters}; easy everyday words, the English words everybody uses stay.
 
 WHAT IS KNOWN
 {known}
+
+Write every line and the offer in {language}, in {letters}, also where the lines above are in other letters; easy everyday words, the English words everybody uses stay.
 """
+_YES = re.compile(r"^(?:అవును|ఆ|హా|हाँ|हां|yes|avunu|haan?)[\s,!.]+", re.IGNORECASE)
 # The AI says what is private (leave_out); this only catches the plainest words it let through.
 _PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|అప్పు|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|कर्ज|उधार"
                       r"|\b(?:fever|patient|pain|sugar|bp|appu\w*|karz\w*|loans?|jwaram|bukhar)\b", re.IGNORECASE)
@@ -153,6 +156,17 @@ def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, w
     return line if language == "en" and not script or language != "en" and bool(script) == native else ""
 
 
+def prompt(known: str, language: str, script: str) -> str:
+    return _PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known)
+
+
+def letters_of(language: str, letters: str) -> str:
+    """How the prompt names the letters; two words of the script itself say it best."""
+    name = auto_language.NAMES.get(language, "Telugu")
+    own = {"te": "తెలుగు", "hi": "देवनागरी", "ta": "தமிழ்", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "bn": "বাংলা", "mr": "देवनागरी", "gu": "ગુજરાતી", "pa": "ਗੁਰਮੁਖੀ", "or": "ଓଡ଼ିଆ"}.get(language)
+    return "plain words" if language == "en" else (f"{name} letters" + (f" ({own})" if own else "")) if letters == "native" else "English letters (as people type it on a phone)"
+
+
 def _content(text: str) -> set[str]:
     return {w for w in auto_language.words_of(text) if len(w) >= 4}
 
@@ -180,7 +194,9 @@ def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dic
         out[side] = out[side][:LINES] if len(out[side]) >= 2 else []
     asked = data.get("offer") if offer and isinstance(data.get("offer"), dict) else {}
     words, say = (_fine(asked.get(k), known, native, language, longest=n, words=w) for k, n, w in (("words", OFFER_LONGEST, 20), ("say", 60, 10)))
-    if words and say and not hidden & (_content(words) | _content(say)):
+    say = _YES.sub("", say)
+    say = say[:1].upper() + say[1:] if language == "en" else say
+    if words and _content(say) & _content(words) and not hidden & (_content(words) | _content(say)):
         out["offer"] = {"id": _key(words)[:10], "words": words, "say": say}
     return out if out["me"] or out["shop"] or out["offer"] else None
 
@@ -215,9 +231,13 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
 
         def make() -> None:
             try:
-                script = "plain words" if language == "en" else f"{auto_language.NAMES.get(language, 'Telugu')} letters" if letters == "native" else "English letters (as people type it on a phone)"
-                raw = ask(_PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known)) if ask else ""
-                made = clean(raw, known, language, letters, _open_need(db, user, now))
+                script = letters_of(language, letters)
+                made, offer = None, _open_need(db, user, now)
+                for _ in range(2):  # once more when it wrote in other letters or no JSON
+                    raw = ask(prompt(known, language, script)) if ask else ""
+                    made = clean(raw, known, language, letters, offer)
+                    if made or not raw:
+                        break
                 _save(db, user, shape, talk, made, now, day, why)
                 print(f"ASKODOX HOME LINES: why={why} ok={int(made is not None)} me={len((made or NOTHING)['me'])} shop={len((made or NOTHING)['shop'])} "
                       f"offer={int(bool((made or NOTHING)['offer']))} language={language} {letters}", flush=True)

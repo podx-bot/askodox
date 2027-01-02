@@ -32,18 +32,20 @@ LIVES = [
 
 
 def main() -> int:
-    from app.services import auto_language, home_for_you
+    from app.services import home_for_you
     from server import container
 
     ai, bad = container.universal_ai_assistant_service, 0
     for who, known, language, letters, offer, must in LIVES:
-        name = auto_language.NAMES[language]
-        text = "\n".join(known)
-        raw = ai.write_text(home_for_you._PROMPT.format(language=name, letters="plain words" if language == "en" else f"{name} letters" if letters == "native" else "English letters (as people type it on a phone)", known=text), max_tokens=700)
-        made = home_for_you.clean(raw, text, language, letters, offer)
+        text, made = "\n".join(known), None
+        for _ in range(2):  # as the app's server does it
+            raw = ai.write_text(home_for_you.prompt(text, language, home_for_you.letters_of(language, letters)), max_tokens=700)
+            made = home_for_you.clean(raw, text, language, letters, offer)
+            if made:
+                break
         every = " | ".join([*made["me"], *made["shop"], *((made["offer"] or {}).values())]) if made else ""
         found = not must or bool(made and re.search(must[1], " | ".join([*made[must[0]], *((made["offer"] or {}).values())])))
-        ok = bool(made and len(made["me"]) >= 3 and len(made["shop"]) >= 3) and found and not re.search(r"షుగర్|మధుమేహ|అప్పు|sugar|appu", every)
+        ok = bool(made and (made["offer"] or not offer) and len(made["me"]) >= 3 and len(made["shop"]) >= 3) and found and not re.search(r"షుగర్|మధుమేహ|అప్పు|sugar|appu", every)
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} {who}\n     me    {made and made['me']}\n     shop  {made and made['shop']}\n     offer {made and made['offer']}\n     raw   {' '.join(str(raw).split())[:700] if not ok else ''}", flush=True)
     print(f"{len(LIVES) - bad} of {len(LIVES)} right", flush=True)

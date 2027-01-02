@@ -45,7 +45,7 @@ def test_the_lines_are_made_from_what_this_person_does(db):
     _wants(db)
     got, asked = _go(db, GOOD, OWN)
     assert got["making"] and got["own_shop"] and not got["me"]  # the page never waits: it looks once more
-    assert "fridge" in asked[0] and "owns: Sai Tailors [Tailor]" in asked[0] and "Telugu, in Telugu letters" in asked[0]
+    assert "fridge" in asked[0] and "owns: Sai Tailors [Tailor]" in asked[0] and "in Telugu, in Telugu letters (తెలుగు)" in asked[0]
     got, asked = _go(db, GOOD, OWN)
     assert not asked and not got["making"]
     assert got["me"] == GOOD["me"] and got["shop"] == GOOD["shop"] and got["offer"]["say"] == "ఫ్రిజ్‌లు చూపించు"
@@ -85,6 +85,22 @@ def test_one_good_line_is_no_list_and_a_shop_may_pay_its_workers():
     assert home_for_you.clean(json.dumps({"me": ["Show fridges"], "shop": []}), "", "en", "native", False) is None
     made = home_for_you.clean(json.dumps({"me": ["Work out the salary", "Show fridges", "Find a plumber"], "shop": ["Work out the salary", "Make a bill"]}), "", "en", "native", False)
     assert made["me"] == ["Show fridges", "Find a plumber"] and made["shop"] == ["Work out the salary", "Make a bill"]
+
+
+def test_what_they_say_to_an_offer_stands_by_itself(db):
+    def offer(say):
+        raw = json.dumps({"me": GOOD["me"], "shop": [], "offer": {"words": GOOD["offer"]["words"], "say": say}}, ensure_ascii=False)
+        return home_for_you.clean(raw, "", "te", "native", True)["offer"]
+
+    assert offer("అవును, ఫ్రిజ్ మోడల్స్ చూపించు")["say"] == "ఫ్రిజ్ మోడల్స్ చూపించు"
+    assert offer("అవును, చూడాలి") is None  # "yes, I want to see": nobody knows what
+
+
+def test_other_letters_are_asked_for_once_more(db):
+    _wants(db)
+    answers = [json.dumps({"me": ["Fridge chupinchu", "Fridge shops"], "shop": []}), json.dumps(GOOD)]
+    home_for_you.lines_for(db, U, "te", [], lambda _: answers.pop(0), run=lambda job: job())
+    assert not answers and _go(db, GOOD)[0]["me"] == GOOD["me"]
 
 
 def test_the_offer_goes_when_it_was_found(db):
