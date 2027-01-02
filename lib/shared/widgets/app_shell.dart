@@ -32,6 +32,7 @@ import '../../services/in_app_messaging.dart';
 import '../../services/push_registration.dart';
 import 'askodox_hub_icons.dart';
 import 'header_menu.dart';
+import 'header_side.dart';
 import '../../features/staff/askodox_staff_access.dart';
 import '../../config/theme/app_theme.dart';
 import 'askodox_inner_theme.dart';
@@ -310,14 +311,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
               padding: const EdgeInsets.only(right: 4),
               child: AskodoxBuddyCorner(lang: Localizations.localeOf(context).languageCode),
             ),
-          // Whose work the talk is on now (owner 2026-12-30): it follows the words, so it is always in sight.
+          // Whose work the talk is on now (owner 2026-12-30): it follows the words, so it is always in sight; a tap changes it.
           if (AskodoxLook.fresh && shell.currentIndex == 0)
-            Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: Text(askodoxSideLabel(seller: seller, te: isTe),
-                  key: const Key('askodoxHeaderSide'),
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AskodoxLook.accentText)),
-            ),
+            AskodoxHeaderSide(te: isTe),
           if (AskodoxLook.fresh)
             AskodoxMarkButton(
               key: const Key('askodoxHeaderNewChat'),

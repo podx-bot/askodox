@@ -29,6 +29,12 @@ NEW LOOK ONLY (`AskodoxLook.fresh` = his phone) until he says everyone. Old look
   Auto is chosen; the brain then never moves it, the old one-tap offer comes instead.
 - Nothing is saved because of a side: every write still asks its own yes.
 
+- 2027-01-02 (owner, on his screenshot: "frize konali" answered, My Business stayed on top; "a tap on My Business should go to Me, a tap back to
+  My Business, plus it changes by itself by the words"): (a) the name in the header is a button (`AskodoxHeaderSide`): tap = the other side, work
+  chosen = Auto again, a side kept by hand stays kept (on the new one); (b) the brain gave `switch_mode` only "when it differs" and the field was not among the keys
+  it must return: 1 of 6 buying lines moved the app on the live server. Now it returns `side` me / shop / same with EVERY answer and code works
+  out the move (`side_of_words`). No word list: his "keywords" are read by meaning. Real-model check: `side-check.yml`.
+
 ## 3. Three lines
 - The Me / My Business switch leaves the drawer (new look). The shop row shows for whoever has a shop. Old chats carry the side.
 - History: All / Me / My Business, then the kinds. All reads both sides; the shop's parts only by the owner's ticks.

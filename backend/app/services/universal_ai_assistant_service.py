@@ -666,8 +666,12 @@ AUTO_SIDE_CAPABILITY = "auto_side"
 _AUTO_SIDE_RULES = (
     "THE SIDE FOLLOWS THE WORDS: this person never chooses a side; the app moves by itself to where their words belong. This "
     "wins over every other line, above or below, about the sides and about what a bare item means: never write that something opens or is easier on another side, never ask "
-    "them to switch. Do the work in this same answer, and return switch_mode = \"%s\" when THIS message is plainly %s. "
-    "A greeting, a general question, a short answer to your own question, or words that fit both = switch_mode null, the side stays. "
+    "them to switch. Do the work in this same answer. ALWAYS return one more key in the JSON, \"side\": whose matter THIS message is, by meaning, in any "
+    "language, letters or spelling: \"me\" = something for themselves or their home: wanting to buy, find, order, book or hire ANYTHING (also a "
+    "fridge, a scale or a cover their shop will use), their own order, bills, money, health, food, cooking, family, travel, study; \"shop\" = work of "
+    "THEIR OWN shop or business: what they sold, a bill for a customer, dues to collect, stock, rates, staff, offers, the shop link, "
+    "orders that came to them, goods taken from a supplier to sell; \"same\" = a greeting, a question about the world or the app, a short answer to your own question, or words that fit both. "
+    "Asking them one more thing (which size, which budget) changes nothing: the side is still what they want. "
     "The same person sells in their shop and buys for their home: wanting, needing, looking for something = BUYING, whatever their own "
     "shop sells (then no shop card); sold, make the bill, came to the shop, my rate = their SHOP. "
     "ONE item with or without a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a "
@@ -675,12 +679,6 @@ _AUTO_SIDE_RULES = (
     "suggestions (to buy, to sell); the reply is that question and nothing else, never a word about rules. Their answer (\"to buy\") is about the item they named BEFORE it: go on with that item and its quantity, "
     "never ask which item it is. Two or more goods with counts on the shop's side are a sale. Someone with no shop is buying. "
 )
-_AUTO_SIDE_TO = {
-    BUYER_MODE_CAPABILITY: ("seller", "work of THEIR OWN shop or business (what they sold, a bill for a customer, dues to collect, "
-                                      "their stock, staff, orders that came to them)"),
-    SELLER_MODE_CAPABILITY: ("buyer", "for themselves or their home (buying something to use, their own order, own bills to pay, "
-                                      "own health, cooking, family, a ride)"),
-}
 
 
 def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
@@ -692,6 +690,22 @@ def switch_mode_offer(value: Any, capabilities: Any) -> str | None:
     if wanted == "buyer" and SELLER_MODE_CAPABILITY in caps:
         return "buyer"
     return None
+
+
+def side_of_words(data: dict[str, Any], capabilities: Any) -> str | None:
+    """Where the app goes with this answer (owner 2026-12-30; 2027-01-02: "frize konali" was answered and My Business stayed on top). The AI says
+    whose matter it is ("side"); one that forgot it but chose to look for something to buy has said it too."""
+    said = data.get("switch_mode")
+    if AUTO_SIDE_CAPABILITY in (capabilities or ()):
+        side = str(data.get("side") or "").strip().lower()
+        action = str(data.get("action") or "").strip().lower()
+        if action == ai_choice.ASK_SIDE or side == "same":
+            return None
+        if side in ("me", "shop"):
+            said = "buyer" if side == "me" else "seller"
+        elif not said and action.startswith("search_") and not data.get("chat_card"):
+            said = "buyer"
+    return switch_mode_offer(said, capabilities)
 
 
 # Owner 2026-11-21: the chat is for the talk (questions, reasons); shops, items and prices live in the result cards.
@@ -711,7 +725,7 @@ def app_mode_rules(capabilities: Any) -> str:
     if not side:
         return ""
     rules = _MODE_RULES[side] + (_ME_SCOPE_RULES if side == BUYER_MODE_CAPABILITY else "")
-    return rules + (_AUTO_SIDE_RULES % _AUTO_SIDE_TO[side] if AUTO_SIDE_CAPABILITY in caps else "")
+    return rules + (_AUTO_SIDE_RULES if AUTO_SIDE_CAPABILITY in caps else "")
 
 
 # Only for app builds that render them (they send capabilities=["meaning_tags"]);
@@ -2588,7 +2602,8 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page") if key in fields}}
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
+                                                     "side", "switch_mode") if key in fields}}
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2677,7 +2692,7 @@ class UniversalAIAssistantService:
             if action == ai_choice.ASK_SIDE and reply:
                 data = {**data, "chat_card": "", "skill": "", "make": ""}
                 entities.pop("skill", None)
-            buying = {"switch_mode": "buyer"} if switch_mode_offer(data.get("switch_mode"), capabilities) == "buyer" else {}
+            buying = {"switch_mode": "buyer"} if side_of_words(data, capabilities) == "buyer" else {}
             if "shop_talk" in tuple(chat_cards or ()):
                 # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
                 picked = ai_choice.read(data, chat_cards)
@@ -3001,7 +3016,7 @@ class UniversalAIAssistantService:
                 "advice": advice_review,
                 "advice_ledger": advice_ledger,
                 **({"app_action": app_action} if app_action else {}),
-                **({"switch_mode": switch_mode} if (switch_mode := switch_mode_offer(data.get("switch_mode"), capabilities)) else {}),
+                **({"switch_mode": switch_mode} if (switch_mode := side_of_words(data, capabilities)) else {}),
                 **({"grounding": grounding} if grounding is not None else {}),
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),

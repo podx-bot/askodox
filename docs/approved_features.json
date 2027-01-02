@@ -30450,7 +30450,7 @@
       "id": "side_chips_auto_side",
       "name": "Chips at the side of the chat; the side follows the words",
       "purpose": "The talk stays empty and neat; nobody has to know whether they are on Me or My Business.",
-      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves between Me and My Business by the brain's switch_mode and says so in the talk and the header; a side or work chosen on the chat box's button stays until Auto. The three lines hold no side; the history shows both sides, each row says which.",
+      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves between Me and My Business by the brain's switch_mode (the AI says with every answer whose matter it is) and says so in the talk and the header; a tap on the name in the header goes to the other side; a side or work chosen on the chat box's button stays until Auto. The three lines hold no side; the history shows both sides, each row says which.",
       "roles": [
         "buyer",
         "seller"
@@ -30468,7 +30468,8 @@
         "keys": [
           "askodoxSideTab",
           "askodoxSideChips",
-          "askodoxHeaderSide"
+          "askodoxHeaderSide",
+          "askodoxHeaderSideSwitch"
         ],
         "symbols": [
           "AskodoxSideChips",
