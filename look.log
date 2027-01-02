@@ -1,0 +1,12 @@
+OK   delivery: the map is drawn
+OK   the person and the shop are on it ['🛵translate(-50%, -50%) translate(264px, 210px) rotateX(0deg) rotateZ(0deg)', '🏪translate(-50%, -50%) translate(48px, 90px) rotateX(0deg) rotateZ(0deg)']
+OK   the person moved without a new page
+OK   the minutes changed too
+OK   one tap shows where I am, on this phone only
+OK   no error []
+OK   a step taken = the page says it by itself
+OK   map site down: the page says everything, a map link stays
+OK   ride: the map is drawn
+OK   a 320 px phone: nothing sticks out
+OK   no error []
+bad: 0
