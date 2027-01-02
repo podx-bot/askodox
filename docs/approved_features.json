@@ -18028,6 +18028,39 @@
       }
     },
     {
+      "api": [],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "expected_behavior": "Seen from the customer's own bills (3 purchase days or more, steady gaps of 10-120 days) or told by the shop ('Raju, tablets for 30 days'). Once a day, after an answer that asks nothing, ASKODOX says who may run out this week and that the messages are ready; yes = WhatsApp links the shop sends itself, no = a quiet week. The name of what was bought never stands in the message, in the AI's line or in a log. One message a person in 25 days; 'no messages' holds for ever; a regular with goods at home is not told he has not come. ASKODOX sends nothing.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2027-01-02, with the personal tools: medicines, medical shop); NOT PHONE VERIFIED",
+          "date": "2027-01-02"
+        }
+      ],
+      "id": "goods_run_out",
+      "name": "Their goods run out this week",
+      "purpose": "A medical shop (or any shop whose goods run out) is told whose goods are finishing and gets the message ready.",
+      "roles": [
+        "seller"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_runs_out.py"
+        ],
+        "flutter": []
+      },
+      "ui": {
+        "keys": [],
+        "symbols": []
+      }
+    },
+    {
       "api": [
         {"method": "POST", "path": "/api/in-app/assistant", "response_model": "app.api.routes.in_app_assistant:AssistantDecision", "response_keys": ["reply", "suggestions", "keep"]},
         {"method": "GET", "path": "/api/me/due", "response_keys": ["reminders"]}

@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +23,7 @@ CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only"
 START = {"due రమేష్": 450, "due సురేష్ కిరాణా": 1200, "due లక్ష్మి": 80, "stock బియ్యం": 100, "stock పాలు": 12, "stock నూనె": 3,
          "work రాము": "", "work సీత": "", "work గోపి": "",
          "price బియ్యం": 60, "price పాలు": 30, "price నూనె": 150, "advance రాము": 0, "salary రాము": 12000, "given రాము": False, "order": "placed", "day": None, "bill": 0, "bought": 0, "items": 4, "link": False, "offers": 0, "customers": 3}
+START |= {"lasts": 0, "made": 0, "no": 0}  # whose goods run out: days told, messages made ready, people who want none
 TALK, OTHER = "shop_talk", "other"
 # (what is said, one after the other; how the books differ at the end; who answers the LAST words)
 # "broiler" = the shop has a broiler item with no price yet. "auto: " = the side follows the words, the app stands on the shop's side;
@@ -36,6 +37,14 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["broiler", "auto: ఒక కిలో బ్రాయిలర్ అమ్మాను, బిల్లు వెయ్యి", "auto: 200", "auto: అవును"], {"items": 5, "bill": 200, "price broiler": 200}, TALK),
     (["broiler", "auto: బ్రాయిలర్ రేటు ఎంత?", "auto: కిలో 220 పెట్టు", "auto: అవును"], {"items": 5, "price broiler": 220}, TALK),
     (["broiler", "auto: రెండు కిలోల బ్రాయిలర్, ఒక పాలు", "auto: కిలో 200", "auto: అవును"], {"items": 5, "bill": 430, "stock పాలు": 11, "price broiler": 200}, TALK),
+    # "refill" = the shop gave రాజు goods for 30 days, 29 days ago (runs_out.py)
+    (["refill", "ఎవరికి మందులు అయిపోతున్నాయి?", "మెసేజ్ చెయ్యి"], {"lasts": 1, "customers": 4, "made": 1}, TALK),
+    (["refill", "ఈ రోజు ఎంత అమ్మాం?", "అవును"], {"lasts": 1, "customers": 4, "made": 1}, TALK),  # ASKODOX's own question at the end of the answer
+    (["refill", "రాజుకి మాత్రలు ఎప్పుడు అయిపోతాయి?"], {"lasts": 1, "customers": 4}, TALK),
+    (["refill", "రాజు ఇలాంటి మెసేజ్‌లు వద్దన్నాడు", "అవును"], {"lasts": 1, "customers": 4, "no": 1}, TALK),
+    (["రమేష్ కి 30 రోజుల మాత్రలు ఇచ్చాను", "అవును"], {"lasts": 1}, TALK),
+    (["lakshmi ki 2 nelalaki saripada bp tablets icha, ayipoyemundu gurthu cheyyi", "avunu"], {"lasts": 1}, TALK),
+    (["who is running out of water cans this week?"], {}, TALK),  # nothing known: it says so
     (["బాకీలు ఎవరెవరు ఇవ్వాలి?", "అందులో ఎక్కువ ఎవరిది?", "లక్ష్మి కట్టేసింది", "అవును"], {"due లక్ష్మి": 0}, TALK),
     (["రమేష్ 200 ఫోన్ పే చేశాడు", "అవును"], {"due రమేష్": 250}, TALK),
     (["ramesh baki entha?", "200 kattadu cash", "kaadu 300", "avunu"], {"due రమేష్": 150}, TALK),
@@ -201,6 +210,12 @@ def main() -> int:
             follower = f"app-phone-93{index:03d}{n:05d}"
             ShopFollows(store.db_path).follow(shop, follower)
             push_service(app.state.container).register(follower, f"token-{index}-{n}")
+        from app.services.runs_out import RunsOut
+
+        if said[0] == "refill":
+            said = said[1:]
+            store.add_customer(shop, owner, {"name": "రాజు", "phone": "9200000204"})
+            RunsOut(store).lasts(shop, owner, "9200000204", "రాజు", 30, (datetime.now(timezone.utc) - timedelta(days=29)).date().isoformat(), datetime.now(timezone.utc).isoformat())
         if said[0] == "broiler":
             said = said[1:]
             goods["broiler"] = store.add_product(shop, owner, {"name": "Broiler chicken", "name_te": "బ్రాయిలర్ చికెన్", "unit": "kg", "price_paise": 0, "ask_price": True,
@@ -250,6 +265,10 @@ def main() -> int:
                 conn.execute("SELECT 1 FROM shop_links WHERE business_id = ? AND enabled = 1", (shop,)).fetchone())
             books["offers"] = conn.execute("SELECT COUNT(*) FROM notices WHERE business_id = ?", (shop,)).fetchone()[0] if conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name = 'notices'").fetchone() else 0
+        RunsOut(store)
+        with store._connect() as conn:
+            books |= {key: conn.execute(f"SELECT COUNT(*) FROM {table} WHERE business_id = ?", (shop,)).fetchone()[0]
+                      for key, table in (("lasts", "pos_runs_out"), ("made", "pos_runs_out_made"), ("no", "pos_no_messages"))}
         books["customers"] = sum(1 for c in store.customers(shop, owner) if c["name"] != "సీత")  # an accepted order adds its customer
         books["items"] = len(store.products(shop, owner))
         for key, want in {**START, **change}.items():

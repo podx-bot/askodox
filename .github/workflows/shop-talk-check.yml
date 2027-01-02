@@ -14,6 +14,7 @@ on:
       - "backend/app/services/shop_talk.py"
       - "backend/app/services/ai_choice.py"
       - "backend/app/services/shop_reach.py"
+      - "backend/app/services/runs_out.py"
       - "backend/app/services/shop_eyes.py"
       - "backend/app/services/work_talk.py"
 

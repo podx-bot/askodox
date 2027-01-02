@@ -1061,7 +1061,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
 
         from app.api.routes.notices import Reach
         from app.api.routes.shop_cameras import _service as camera_service
-        from app.services import camera_jobs
+        from app.services import camera_jobs, runs_out
         from app.api.routes.pos import _bill_photo, _online_sync
 
         shop = in_view or (state.get("hint") or {}).get("shop") or state.get("shop") or ""
@@ -1069,7 +1069,8 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                               attendance=desk_routes._att(request), dues=desk_routes._dues_with_auto(request), front=desk_routes._desk(request),
                               in_view=shop, after=lambda business, items: _online_sync(request, business, items),
                               qr=lambda business, paise: _upi_page(request, business, user, paise), buys=_bill_photo(request), reads=kept, reach=Reach(request, user),
-                              eyes=SimpleNamespace(jobs=camera_jobs.service(request.app.state.container), cameras=camera_service(request)))
+                              eyes=SimpleNamespace(jobs=camera_jobs.service(request.app.state.container), cameras=camera_service(request)),
+                              out=runs_out.RunsOut(desk_routes._store(request)))
         desk.fills = chat_actions.SHOP_READY in (capabilities or ())
         # Words from another part of the chat are no part of this talk.
         if not shop_talk.goes_on({**state, "hint": None}, words, history):
@@ -1077,6 +1078,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
         begun = time.monotonic()
         done = shop_talk.turn(state, words, desk, ask=shopkeeper_talk.asker(service), language=str(locale or "te")[:2].lower(),
                               before=history, facts=facts)
+        done = runs_out.also(done, desk, str(locale or "te")[:2].lower()) if done else done
         print(f"ASKODOX SHOP TALK: calls={done['calls'] if done else 0} ms={int((time.monotonic() - begun) * 1000)} "
               f"waits={bool(done and done['state']['waiting'])} wrote={done['wrote'] if done else 0} left={done is None}", flush=True)
         kept.save(user, {**done["state"], "shop": shop} if done else None)
