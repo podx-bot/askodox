@@ -574,6 +574,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
+            if talked and decision.get("switch_mode"):  # a bill of their home said on the shop's side: the app goes along
+                talked.switch_mode = decision["switch_mode"]
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -583,6 +585,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = think()
         elif to_pay_talk.perhaps(decision):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
+            if talked and decision.get("switch_mode"):
+                talked.switch_mode = decision["switch_mode"]
             if talked:
                 if on_text is not None:
                     on_text(None)

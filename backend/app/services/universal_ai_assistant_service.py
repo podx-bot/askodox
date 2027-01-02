@@ -667,8 +667,8 @@ _AUTO_SIDE_RULES = (
     "THE SIDE FOLLOWS THE WORDS: this person never chooses a side; the app moves by itself to where their words belong. This "
     "wins over every other line, above or below, about the sides and about what a bare item means: never write that something opens or is easier on another side, never ask "
     "them to switch. Do the work in this same answer. ALWAYS return one more key in the JSON, \"side\": whose matter THIS message is, by meaning, in any "
-    "language, letters or spelling: \"me\" = something for themselves or their home: wanting to buy, find, order, book or hire ANYTHING (also a "
-    "fridge, a scale or a cover their shop will use), their own order, bills, money, health, food, cooking, family, travel, study; \"shop\" = work of "
+    "language, letters or spelling: \"me\" = something for themselves or their home: wanting to buy, find, order, book or hire ANYTHING (ALSO when they "
+    "say it is for their shop: a fridge, a scale, a board; buying is always \"me\"), their own order, bills, money, health, food, cooking, family, travel, study; \"shop\" = work of "
     "THEIR OWN shop or business: what they sold, a bill for a customer, dues to collect, stock, rates, staff, offers, the shop link, "
     "orders that came to them, goods taken from a supplier to sell; \"same\" = a greeting, a question about the world or the app, a short answer to your own question, or words that fit both. "
     "Asking them one more thing (which size, which budget) changes nothing: the side is still what they want. "
@@ -2655,7 +2655,7 @@ class UniversalAIAssistantService:
             data = one_setup.filled(data, capabilities)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
-                        "entities": entities, "to_pay": True}
+                        "entities": entities, "to_pay": True, "switch_mode": side_of_words(data, capabilities)}
             if (one_setup.place(data.get("go_page"), capabilities) and not one_setup.said_open(self.own_words(clean)) and "shop_talk" in tuple(chat_cards or ())
                     and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
