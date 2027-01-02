@@ -182,6 +182,7 @@ more = true only beside app, when the same message ALSO asks for something else 
 
 "app motham english lo pettu" -> {"shows": "te", "before": "", "means": "wants the whole app in English", "wish": "", "app": "en"}
 "app hindi lo pettu, malli naaku fridge chupinchu" -> {"shows": "te", "before": "", "means": "wants the app in Hindi, and to see fridges", "wish": "", "app": "hi", "more": true}
+"app bhasha telugu loki ela marchali?" -> {"shows": "te", "before": "", "means": "how to put the app in Telugu", "wish": "", "app": "te"}
 "app bhasha marchali" -> {"shows": "te", "before": "", "means": "wants to change the app's language", "wish": "", "app": "ask"}
 "ippati nundi hindi lo matladu" -> {"shows": "te", "before": "", "means": "wants to be spoken to in Hindi from now on", "wish": "hi"}
 "hindi lo cheppu" -> {"shows": "te", "before": "", "means": "wants this told in Hindi", "wish": ""}

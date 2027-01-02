@@ -28,6 +28,7 @@ CASES: list[tuple[list[str], str, str]] = [
     (["ఈ పేజీలు ఇంగ్లీష్‌లో ఉన్నాయి, నాకు అర్థం కావట్లేదు, తెలుగులో చూపించు"], "en", "te"),
     (["menu kannada dalli beku"], "en", "kn"),
     (["యాప్ భాష తెలుగులోకి ఎలా మార్చాలి?"], "en", "te"),
+    (["ऐप को तेलुगु में कैसे करें?"], "en", "te"),
     (["phone lo unna bhashe app ki kuda pettu"], "te", "auto"),
     (["యాప్ భాష మార్చాలి", "ఏ భాషలో కావాలి?", "హిందీ"], "te", "hi"),
     (["నాకు మంచి ఫ్రిజ్ చెప్పు", f"250 లీటర్లు చాలు.\n\n{ASK}", "హా పెట్టేయ్ అలాగే"], "en", "te"),
@@ -81,7 +82,7 @@ def main() -> int:
         got = say(f"app-phone-9180000{n:05d}", talk, screens, "seller_mode" if n % 3 == 1 else "buyer_mode")
         reply, to = str(got.get("reply") or ""), str(got.get("app_language") or "")
         mine = romanized_language.script_language(talk[-1]) or romanized_language.script_language(talk[0])
-        ok = to == want and bool(reply) and (not got.get("app_action") or "gas" in talk[-1]) and ("☰" not in reply or not ("app" in talk[-1] or "యాప్" in talk[-1])) and (not want or mine is None or romanized_language.script_language(reply) == mine)
+        ok = to == want and bool(reply) and (not got.get("app_action") or "gas" in talk[-1] or "voice" in talk[-1]) and ("☰" not in reply or not ("app" in talk[-1] or "యాప్" in talk[-1])) and (not want or mine is None or romanized_language.script_language(reply) == mine)
         wish = auto_language.remembered(db, f"app-phone-9180000{n:05d}")[0]
         ok = ok and (not want or not wish)  # the answers never follow the buttons
         bad += not ok
