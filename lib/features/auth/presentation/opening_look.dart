@@ -320,7 +320,7 @@ class AskodoxOpeningWelcome extends StatelessWidget {
           )),
         );
         final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome,
-            settle: true, align: Alignment(0, wide ? 0 : .7), fallback: ColoredBox(color: AskodoxLook.dock));
+            settle: true, align: const Alignment(0, .8), fallback: ColoredBox(color: AskodoxLook.dock));
         if (wide) {
           return Row(children: [
             Expanded(child: picture),
@@ -344,10 +344,10 @@ class AskodoxOpeningWelcome extends StatelessWidget {
               height: math.min(300, box.maxHeight * .42),
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
-                  AskodoxLook.dock.withValues(alpha: .88),
-                  AskodoxLook.dock.withValues(alpha: .55),
+                  AskodoxLook.dock.withValues(alpha: .9),
+                  AskodoxLook.dock.withValues(alpha: small ? .82 : .6),
                   AskodoxLook.dock.withValues(alpha: 0),
-                ], stops: const [0, .6, 1]),
+                ], stops: [0, small ? .76 : .66, 1]),
               ),
             ),
           ),

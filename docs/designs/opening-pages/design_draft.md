@@ -50,7 +50,7 @@ the introduction page on, the OTP, the languages, everything: show me first, the
 
 ## The small bag (owner 2027-01-02, 16:34, on the drawn pages 1 and 2)
 "In the first picture the shopping bag is far too big, make it small; our logo is not what stands out, the bag is. In the second one too."
-Page 1: `opening-welcome-v2.webp` (the bag about a sixth of the width, soft light, more plain sky on top), logo 104 and name 50 (were 72 and 38;
+Page 1: `opening-welcome-v2.webp` (the bag about a sixth of the width, soft light, more plain sky on top, more leaves below so that the button never lies on the bag), logo 104 and name 50 (were 72 and 38;
 small phones 68 and 38). Page 2: logo with its name 50 (was 40), the bag's picture 88 x 102 (was 112 x 130) and the bag only half of it
 (`opening-bag-v2.webp`, also on "what will you use ASKODOX for"). A clinic's sign is a GREEN cross: the red one belongs to the Red Cross by law.
 The older two files stay on the server for phones without the patch.

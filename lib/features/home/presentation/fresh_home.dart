@@ -347,6 +347,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
         child: Stack(fit: StackFit.expand, children: [
           ExcludeSemantics(
             child: AskodoxAppPicture(seller ? askodoxOpeningPictures.join : askodoxOpeningPictures.welcome,
+                align: seller ? Alignment.center : const Alignment(0, -.25), // the bridge and the stalls
                 fallback: ColoredBox(color: AskodoxLook.dock)),
           ),
           DecoratedBox(
