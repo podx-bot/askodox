@@ -49,6 +49,7 @@ TELL = (
     "to open it. Only one feature in a reply, only when it truly fits what they are doing now, never in a sad, urgent or "
     "safety talk, never one already offered in this chat, never again after they said no, and never like an advert.\n"
 )
+KEPT = "A reminder, a warranty, a buying list or a day to pay is never told this way: ASKODOX itself offers that under your answer.\n"
 
 
 def on(capabilities: Any) -> bool:
@@ -59,7 +60,7 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return (LAYOUT_TOP if PLACE_ON_TOP in capabilities else LAYOUT_AUTO if SIDE_ON_BUTTON in capabilities else LAYOUT) + (TELL if tell else "")
+    return (LAYOUT_TOP if PLACE_ON_TOP in capabilities else LAYOUT_AUTO if SIDE_ON_BUTTON in capabilities else LAYOUT) + (TELL + (KEPT if "prepared" in capabilities else "") if tell else "")
 
 
 # ---------------------------------------------------------------------------------------------------- WHERE IS IT

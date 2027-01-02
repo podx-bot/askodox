@@ -21,11 +21,13 @@ from app.database.columns import add_columns
 IST = timezone(timedelta(hours=5, minutes=30))
 KINDS = ("insurance", "vehicle_rc", "puc", "licence", "electricity", "water", "gas", "phone", "rent", "school_fee",
          "loan_emi", "tax", "subscription", "other")
+REMEMBER = "remember"  # nothing to pay: tablets, a visit to the doctor, a service (keep_talk.py); ``times`` of a day, on ``days`` of the week
 LONG_KINDS = ("insurance", "vehicle_rc", "puc", "licence", "tax")
 EVERY = ("", "day", "week", "month", "quarter", "half_year", "year")
 KIND_TE = {"insurance": "ఇన్సూరెన్స్", "vehicle_rc": "వాహన RC", "puc": "PUC", "licence": "లైసెన్స్",
            "electricity": "కరెంట్ బిల్", "water": "నీళ్ల బిల్", "gas": "గ్యాస్", "phone": "ఫోన్ బిల్", "rent": "అద్దె",
-           "school_fee": "స్కూల్ ఫీజు", "loan_emi": "EMI", "tax": "పన్ను", "subscription": "సబ్‌స్క్రిప్షన్", "other": "కట్టాల్సింది"}
+           "school_fee": "స్కూల్ ఫీజు", "loan_emi": "EMI", "tax": "పన్ను", "subscription": "సబ్‌స్క్రిప్షన్", "other": "కట్టాల్సింది",
+           REMEMBER: "గుర్తు"}
 MAX_PER_USER = 60
 SEND_FROM_HOUR = 9
 
@@ -39,8 +41,11 @@ SCHEMA = (
 COLUMNS = (("me_due_reminders", "told_at", "TEXT NOT NULL DEFAULT ''"),  # when a push was last handed over
            ("me_due_reminders", "remind_at", "TEXT NOT NULL DEFAULT ''"),  # the person's own moment (India time); then no marked days
            ("me_due_reminders", "lang", "TEXT NOT NULL DEFAULT ''"),
-           ("me_due_reminders", "open_on", "TEXT NOT NULL DEFAULT ''"))  # a round that went by without "paid": the next one is on already
+           ("me_due_reminders", "open_on", "TEXT NOT NULL DEFAULT ''"),  # a round that went by without "paid": the next one is on already
+           ("me_due_reminders", "times", "TEXT NOT NULL DEFAULT ''"),  # remember: "08:00,20:00" of each of its days
+           ("me_due_reminders", "days", "TEXT NOT NULL DEFAULT ''"))  # remember, every week: "0,2,4" = Monday, Wednesday, Friday
 LATE = timedelta(days=2)  # a moment missed while the server was off is still told
+LATE_REMEMBER = timedelta(hours=2)  # the morning tablets are not told at night
 
 _DAYS = (("సోమవారం", "మంగళవారం", "బుధవారం", "గురువారం", "శుక్రవారం", "శనివారం", "ఆదివారం"),
          ("सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"),
@@ -150,6 +155,30 @@ def _next(due: date, every: str) -> Optional[date]:
     return add_months(due, months)
 
 
+def next_moment(times: Sequence[str], every: str, start: date, after: datetime, days: Sequence[int] = ()) -> Optional[datetime]:
+    """The first moment after ``after`` of something that comes at ``times`` of its days: the days are counted from ``start`` (every month = the same day of
+    the month as ``start``), or are the ``days`` of each week. None = it is over."""
+    clocks = sorted(time(*map(int, t.split(":"))) for t in times)
+    after = after.astimezone(IST)
+    if days:
+        days_to_see = [max(start, after.date()) + timedelta(days=n) for n in range(8)]
+        days_to_see = [d for d in days_to_see if d.weekday() in days]
+    elif every in ("day", "week"):
+        step = 7 if every == "week" else 1
+        gone = max(0, (after.date() - start).days // step)
+        days_to_see = [start + timedelta(days=step * (gone + n)) for n in range(2)]
+    elif every:
+        from app.services.pos_memberships import add_months
+
+        months = {"month": 1, "quarter": 3, "half_year": 6, "year": 12}[every]
+        gone = max(0, ((after.year - start.year) * 12 + after.month - start.month) // months - 1)
+        # Counted from the first day each time: the 31st stays the 31st after a short month.
+        days_to_see = [add_months(start, months * (gone + n)) for n in range(4)]
+    else:
+        days_to_see = [start]
+    return next((when for day in days_to_see for clock in clocks for when in (datetime.combine(day, clock, IST),) if when > after), None)
+
+
 def _forward(row: Any, today: date) -> Tuple[Optional[date], str]:
     """The next date of a repeating one that is not over, and its own moment moved by as many days."""
     due = date.fromisoformat(row["due_on"])
@@ -192,10 +221,20 @@ class DueReminders:
 
     @staticmethod
     def _view(row: Any) -> Dict[str, Any]:
+        out = DueReminders._plain(row)
+        if row["kind"] == REMEMBER:
+            from app.services.keep_talk import when_words
+
+            out.update({f"when_{lang}": when_words(out, at) for at, lang in enumerate(("te", "hi", "en"))})  # "every day, 8 am, 8 pm", for its page
+        return out
+
+    @staticmethod
+    def _plain(row: Any) -> Dict[str, Any]:
         return {"id": row["id"], "kind": row["kind"], "kind_te": KIND_TE.get(row["kind"], ""), "title": row["title"],
                 "last4": row["last4"], "due_on": row["due_on"], "amount_paise": row["amount_paise"],
                 "every": row["every"], "marks": [int(m) for m in row["marks"].split(",") if m != ""],
-                "status": row["status"], "remind_at": row["remind_at"]}
+                "status": row["status"], "remind_at": row["remind_at"], "times": [t for t in row["times"].split(",") if t],
+                "days": [int(d) for d in row["days"].split(",") if d]}
 
     def mine(self, user: str) -> List[Dict[str, Any]]:
         with self._connect() as conn:
@@ -236,12 +275,35 @@ class DueReminders:
             row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ?", (rid,)).fetchone()
         return {**self._view(row), "reply": f"సరే. {KIND_TE[kind]} {due} కి గుర్తు చేస్తాను."}
 
+    def remember(self, user: str, title: str, times: Sequence[str], start: date, every: str = "", days: Sequence[int] = (), lang: str = "") -> Dict[str, Any]:
+        """Something to be told of at its times (nothing to pay): the next moment stands in ``remind_at`` and moves on after each push."""
+        when = next_moment(times, every, start, self.clock(), days)
+        if when is None:
+            raise DueError(400, "remind_at", "That time is already over.")
+        now = self.clock().isoformat()
+        with self._connect() as conn:
+            if conn.execute("SELECT COUNT(*) FROM me_due_reminders WHERE user_id = ? AND status = 'on'", (user,)).fetchone()[0] >= MAX_PER_USER:
+                raise DueError(409, "too_many", f"At most {MAX_PER_USER} reminders. Stop an old one first.")
+            rid = f"due_{uuid.uuid4().hex[:16]}"
+            conn.execute("INSERT INTO me_due_reminders (id, user_id, kind, title, due_on, every, marks, created_at, updated_at, remind_at, lang, times, days, open_on)"
+                         " VALUES (?,?,?,?,?,?,'',?,?,?,?,?,?,?)",
+                         (rid, user, REMEMBER, re.sub(r"\d{5,}", "", title)[:60], when.date().isoformat(), every, now, now, when.isoformat(timespec="minutes"), lang[:2],
+                          ",".join(sorted(times)), ",".join(map(str, sorted(set(days)))), start.isoformat()))
+            return self._view(conn.execute("SELECT * FROM me_due_reminders WHERE id = ?", (rid,)).fetchone())
+
+    def _move_on(self, conn: sqlite3.Connection, row: sqlite3.Row, now: datetime) -> None:
+        nxt = next_moment(row["times"].split(","), row["every"], date.fromisoformat(row["open_on"]), now, [int(d) for d in row["days"].split(",") if d])
+        conn.execute("UPDATE me_due_reminders SET remind_at = ?, due_on = ?, status = ?, sent = '' WHERE id = ?",
+                     (nxt.isoformat(timespec="minutes") if nxt else row["remind_at"], nxt.date().isoformat() if nxt else row["due_on"], "on" if nxt else "done", row["id"]))
+
     def paid(self, user: str, rid: str) -> Dict[str, Any]:
         """'కట్టాను': a repeating paper moves to its next date; a one-time paper stops."""
         with self._connect() as conn:
             row = conn.execute("SELECT * FROM me_due_reminders WHERE id = ? AND user_id = ?", (rid, user)).fetchone()
             if row is None:
                 raise DueError(404, "reminder", "Reminder not found.")
+            if row["kind"] == REMEMBER:  # nothing to pay: it comes at its next time as before
+                return {**self._view(row), "reply": "సరే."}
             nxt, own = _forward(row, self.clock().astimezone(IST).date())
             now = self.clock().isoformat()
             if row["open_on"]:  # the round that went by is the one they paid: the next one stands as it is
@@ -283,9 +345,20 @@ class DueReminders:
         now = self.clock().astimezone(IST)
         today = now.date()
         sent = 0
-        ready: List[Tuple[Tuple[str, str, str, str, str], str, str]] = []
+        ready: List[Tuple[Tuple[str, str, str, str, str], str, Dict[str, str]]] = []  # the push, the row, and how the row stood before it
         with self._connect() as conn:
-            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND remind_at != '' AND remind_at <= ? AND remind_at > ? AND sent = ''",
+            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND kind = ? AND remind_at <= ?", (REMEMBER, now.isoformat(timespec="minutes"))).fetchall():
+                when = datetime.fromisoformat(row["remind_at"])
+                self._move_on(conn, row, now)
+                if now - when > LATE_REMEMBER:
+                    continue
+                conn.execute("UPDATE me_due_reminders SET told_at = ? WHERE id = ?", (now.isoformat(), row["id"]))
+                at = {"te": 0, "hi": 1}.get(row["lang"], 2)
+                clock = time_words(when.time(), at)
+                body = (f"{clock} గుర్తు చేయమన్నారు.", f"आपने {clock} याद दिलाने को कहा था।", f"You asked me to remind you at {clock}.")[at]
+                ready.append(((row["user_id"], row["title"], body, "/me/due-reminders", f"due:{row['id']}:{row['remind_at']}"), row["id"],
+                              {"remind_at": row["remind_at"], "due_on": row["due_on"], "status": "on"}))
+            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND kind != 'remember' AND remind_at != '' AND remind_at <= ? AND remind_at > ? AND sent = ''",
                                     (now.isoformat(timespec="minutes"), (now - LATE).isoformat(timespec="minutes"))).fetchall():
                 conn.execute("UPDATE me_due_reminders SET sent = 'own', told_at = ? WHERE id = ?", (now.isoformat(), row["id"]))
                 at = {"te": 0, "hi": 1}.get(row["lang"], 2)
@@ -294,9 +367,9 @@ class DueReminders:
                 due = day_words(date.fromisoformat(row["due_on"]), at)
                 body = (f"కట్టాల్సిన రోజు {due}. కట్టేశాక ASKODOX కి చెప్పండి.", f"भुगतान का दिन {due}। चुका दें तो ASKODOX को बताइए।",
                         f"To pay on {due}. Tell ASKODOX when you have paid.")[at]
-                ready.append(((row["user_id"], " · ".join(p for p in (what, money) if p), body, "/me/due-reminders", f"due:{row['id']}:{row['remind_at']}"), row["id"], ""))
+                ready.append(((row["user_id"], " · ".join(p for p in (what, money) if p), body, "/me/due-reminders", f"due:{row['id']}:{row['remind_at']}"), row["id"], {"sent": ""}))
             # The day is over and nobody said "paid": what comes every month goes on by itself.
-            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND remind_at != '' AND every != '' AND due_on < ?", (today.isoformat(),)).fetchall():
+            for row in conn.execute("SELECT * FROM me_due_reminders WHERE status = 'on' AND kind != 'remember' AND remind_at != '' AND every != '' AND due_on < ?", (today.isoformat(),)).fetchall():
                 nxt, own = _forward(row, today)
                 conn.execute("UPDATE me_due_reminders SET due_on = ?, remind_at = ?, open_on = ?, sent = '' WHERE id = ?", (nxt.isoformat(), own, row["due_on"], row["id"]))
             if now.hour < SEND_FROM_HOUR:
@@ -317,7 +390,7 @@ class DueReminders:
                 when = "ఈరోజే" if left == 0 else (f"రేపు" if left == 1 else f"{left} రోజుల్లో")
                 money = f" · ₹{row['amount_paise'] / 100:g}" if row["amount_paise"] else ""
                 ready.append(((row["user_id"], f"{what}: {when} గడువు", f"తేదీ {row['due_on']}{money}. కట్టాను / ఇక గుర్తు చేయొద్దు",
-                               "/me/due-reminders", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}"), row["id"], row["sent"]))
+                               "/me/due-reminders", f"due:{row['id']}:{row['due_on']}:{min(due_marks)}"), row["id"], {"sent": row["sent"]}))
         # Only now, with the marks saved and the database free: the push writes in the same file, so sent from inside it waited 20
         # seconds for its own lock, every save on the server waited with it, and the reminder never came (full audit 2026-12-28).
         for words, rid, before in ready:
@@ -326,5 +399,5 @@ class DueReminders:
                 sent += 1
             except Exception:  # noqa: BLE001 - this one is tried again in the next hour; the others go out
                 with self._connect() as conn:
-                    conn.execute("UPDATE me_due_reminders SET sent = ? WHERE id = ?", (before, rid))
+                    conn.execute(f"UPDATE me_due_reminders SET {', '.join(f'{k} = ?' for k in before)} WHERE id = ?", (*before.values(), rid))
         return {"sent": sent}

@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../privacy/domain/data_notes.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../../services/chat_attachment_service.dart' show ChatAttachment;
 import '../../services/media_picker.dart';
 import '../memberships/memberships_logic.dart' show askodoxTermEnd;
 import '../native_video/video_commerce.dart' show askodoxShareTextProvider;
@@ -52,10 +53,13 @@ class AskodoxVaultChipStrip extends ConsumerWidget {
 /// Bills & warranty (design canvas "bills & warranty" + "bill + warranty details"): a photo of the paper -> its facts
 /// read for the person to check -> kept on this phone; the list finds it again and says which warranty is ending.
 class AskodoxVaultScreen extends ConsumerStatefulWidget {
-  const AskodoxVaultScreen({super.key, this.startPhoto = ''});
+  const AskodoxVaultScreen({super.key, this.startPhoto = '', this.paper = ''});
 
   /// 'camera' / 'gallery': open straight on the photo picker (from "My home").
   final String startPhoto;
+
+  /// The photo belongs to this kept paper (kept by talk in the chat): it is added to it, nothing is read.
+  final String paper;
 
   @override
   ConsumerState<AskodoxVaultScreen> createState() => _AskodoxVaultScreenState();
@@ -68,7 +72,7 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
     final first = widget.startPhoto;
     if (first == 'camera' || first == 'gallery') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _fromPhoto(first);
+        if (mounted) widget.paper.isEmpty ? _fromPhoto(first) : _photoOf(widget.paper, first);
       });
     }
   }
@@ -119,16 +123,33 @@ class _AskodoxVaultScreenState extends ConsumerState<AskodoxVaultScreen> {
     });
   }
 
-  Future<void> _fromPhoto(String source) async {
+  Future<ChatAttachment?> _pickOne(String source) async {
     final te = _te;
     final picked = (await ref.read(askodoxMediaPickerProvider).pick(source == 'camera' ? 'scan' : source)).where((a) => a.isImage).toList();
-    if (picked.isEmpty || !mounted) return;
-    final photo = picked.first;
-    if (photo.bytes.length > 4400000) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'))));
+    if (picked.isEmpty || !mounted) return null;
+    if (picked.first.bytes.length <= 4400000) return picked.first;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(askodoxWords(te, 'ఫోటో చాలా పెద్దది. చిన్న ఫోటో వాడండి.', 'That photo is too large. Use a smaller one.'))));
+    return null;
+  }
+
+  Future<void> _photoOf(String id, String source) async {
+    final photo = await _pickOne(source);
+    await ref.read(askodoxVaultProvider.notifier).ready;
+    if (photo == null || !mounted) return;
+    for (final p in ref.read(askodoxVaultProvider).papers.where((p) => p.id == id)) {
+      await ref.read(askodoxVaultProvider.notifier).save(p, photo: photo.bytes);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(askodoxWords(_te, 'ఫోటో పెట్టాను.', 'The photo is added.'))));
+      }
       return;
     }
+  }
+
+  Future<void> _fromPhoto(String source) async {
+    final te = _te;
+    final photo = await _pickOne(source);
+    if (photo == null || !mounted) return;
     _open(null);
     setState(() {
       _photo = photo.bytes;

@@ -60,6 +60,9 @@ CASES: list[tuple[str, list[str], str, str]] = [
     ("", ["dudh kitne ka hai"], "hi", L),
     ("", ["naalaikku car venum"], "ta", L),
     ("te", ["presher cuker 5 ltr"], "te", L),
+    ("te", ["ratri 9 ki marchu"], "te", L),
+    ("te", ["repu ratri amma ki phone cheyyali"], "te", ""),
+    ("te", ["naalaikku car venum"], "ta", L),
 ]
 WISHES = [("from now on answer me in Hindi only", "hi"), ("ఇకనుంచి ఇంగ్లీష్‌లోనే చెప్పు", "en"), ("write a birthday wish in Hindi", ""), ("naku telugu lo cheppu idi", "")]
 

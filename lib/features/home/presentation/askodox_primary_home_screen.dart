@@ -66,6 +66,8 @@ import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodo
 import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
+import '../../vault/vault_logic.dart' show askodoxVaultOfChat;
+import '../../vault/vault_store.dart' show askodoxVaultProvider;
 import '../../unpaid/unpaid_card.dart';
 import '../../../services/voice_endpointing.dart';
 import '../../../services/voice_transcription_service.dart';
@@ -3540,6 +3542,9 @@ class _AskodoxPrimaryHomeScreenState
               chatCard: decision.chatCard,
               skill: '${decision.entities['skill'] ?? ''}')
           : switch (decision!.switchMode) { 'seller' => true, 'buyer' => false, _ => null };
+      for (final paper in decision.keep.map(askodoxVaultOfChat).nonNulls) {
+        await ref.read(askodoxVaultProvider.notifier).save(paper); // their yes in the chat: kept on this phone only
+      }
       if (side != null || decision.switchShop.isNotEmpty) {
         _followPlace(userTurnIndex, seller: side ?? true, shop: side == false ? '' : decision.switchShop);
       }

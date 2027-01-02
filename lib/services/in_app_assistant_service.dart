@@ -154,6 +154,7 @@ class InAppAssistantDecision {
     this.appAction,
     this.switchMode,
     this.switchShop = '',
+    this.keep = const <Map<String, Object?>>[],
     this.shopMenu,
     this.suggestions = const <String>[],
     this.card,
@@ -207,6 +208,9 @@ class InAppAssistantDecision {
 
   /// The business of theirs the app stands in from this answer on; '' = it stays.
   final String switchShop;
+
+  /// What their yes puts into this phone's own shelf: warranties ({id, item, shop, bought_on, until}). The server keeps none of it.
+  final List<Map<String, Object?>> keep;
 
   /// Live web check for this reply (backend live_lookup.py): true = answered
   /// from live sources, false = a live check was needed but failed, null =
@@ -354,6 +358,9 @@ class InAppAssistantDecision {
       appAction: AskodoxAppAction.fromJson(json['app_action']),
       switchMode: switch (json['switch_mode']) { 'seller' => 'seller', 'buyer' => 'buyer', _ => null },
       switchShop: '${json['switch_shop'] ?? ''}',
+      keep: json['keep'] is List
+          ? [for (final k in json['keep'] as List) if (k is Map) Map<String, Object?>.from(k)]
+          : const <Map<String, Object?>>[],
       shopMenu: json['shop_menu'] is Map ? Map<String, Object?>.unmodifiable(Map<String, Object?>.from(json['shop_menu'] as Map)) : null,
       suggestions: names(json['suggestions']).take(5).toList(growable: false),
       card: AskodoxAnswerCard.fromJson(json['card']),
@@ -500,7 +507,7 @@ class InAppAssistantService {
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
         // 'suggestions' = this build draws tap chips under the reply.
-        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxPlaceOnTop) ...['auto_side', 'side_on_button', 'place_on_top'], 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (!askodoxEarlyAccessSoon('/pos/x/ready')) 'shop_ready', if (askodoxOneSetupOn) ...['one_setup', 'open_by_id']],
+        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxPlaceOnTop) ...['auto_side', 'side_on_button', 'place_on_top'], 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/vault')) 'keep_on_phone', if (!askodoxEarlyAccessSoon('/me/family-list')) 'home_list', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (!askodoxEarlyAccessSoon('/pos/x/ready')) 'shop_ready', if (askodoxOneSetupOn) ...['one_setup', 'open_by_id']],
       };
 
   /// The same decision as [decide], but a long answer (how-to guide / advice) is shown
