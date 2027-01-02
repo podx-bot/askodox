@@ -625,7 +625,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
             extra["capabilities"] = [c for c in extra["capabilities"] if c != to_pay_talk.CAPABILITY]
             decision = think()
-        elif to_pay_talk.perhaps(decision):
+        elif to_pay_talk.perhaps(decision) and not (preparer is not None and preparer.result()):  # made ready already: offered under the answer
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
             _go_along(talked, decision)
             if talked:
@@ -790,6 +790,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     decision = _with_idea_check(request, container, service, decision, user_words, locale, payload)
     if not override:
         decision = _with_stock_check(request, container, service, decision, user_words, locale, payload)
+    if preparer is not None and (decision.get("app_action") or {}).get("key") in _KEPT_PAGES and preparer.result():
+        decision = {k: v for k, v in decision.items() if k != "app_action"}  # the offer under the answer is that very thing, made ready
     decision = _with_skill(request, container, service, decision, user_words, locale, payload)
     if page is None:
         decision = _with_story_pictures(request, container, service, decision, user_words, locale, payload)
@@ -1185,6 +1187,10 @@ def _to_pay(request: Request, service: Any, words: str, locale: str | None, hist
                              search_ready=False, suggestions=done["chips"], reply_language=str(locale or ""))
 
 
+# A page or a maker of the same things: the AI points at it, ASKODOX has it ready instead.
+_KEPT_PAGES = {"skill_make", "my_skills", "bills_vault", "family_list", "to_pay_list", "where_b_duephoto", "where_s_topay", "where_b_vault"}
+
+
 class _Preparer:
     """Makes ready, beside the answer, what could be kept for them (keep_talk.prepare): started by the plan of the answer, asked for at its end. Never
     raises, never holds the answer up for more than a moment."""
@@ -1212,6 +1218,7 @@ class _Preparer:
         from app.api.routes import due_reminders
         from app.services import keep_talk, prepared, shopkeeper_talk
 
+        began = time.monotonic()
         try:
             now = datetime.now(timezone.utc)
             rows = due_reminders.service(self.request.app.state.container).mine(self.user)
@@ -1219,6 +1226,7 @@ class _Preparer:
             ready = keep_talk.prepare(self.words, self.history, ask=shopkeeper_talk.asker(self.service), language=self.language, now=now, kept=kept, offered=offered, facts=self.facts,
                                       may=lambda kind: prepared.may(kind, self.capabilities))
             self.ready = {**ready, "names": [str(r["title"]) for r in rows]} if ready else None
+            print(f"ASKODOX READY: kind={ready['kind'] if ready else '-'} ms={int((time.monotonic() - began) * 1000)}", flush=True)
         except Exception:
             logger.warning("prepared: not made ready", exc_info=True)
 
@@ -1246,8 +1254,8 @@ def _offer_to_keep(request: Request, user: str, service: Any, decision: dict, re
 
     reply, why = str(decision.get("reply") or ""), ""
     if not user or decision.get("transactional") or decision.get("search_ready") or decision.get("unsafe") or decision.get("chat_card") or decision.get("app_action") \
-            or decision.get("next_question") or decision.get("make") or decision.get("action") in ("ask_side", "clarify_need"):
-        why = "busy"
+            or decision.get("make") or decision.get("action") in ("ask_side", "clarify_need"):
+        why = "busy:" + ",".join(k for k in ("transactional", "search_ready", "unsafe", "chat_card", "make") if decision.get(k)) + str((decision.get("app_action") or {}).get("key") or "")
     elif prepared.asks(reply) or not reply.strip():
         why = "asks"
     try:

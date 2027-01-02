@@ -276,6 +276,16 @@ def test_nothing_is_offered_on_top_of_something_else(monkeypatch, tmp_path, chan
     assert "చూస్తారా" not in say("మాత్రలు")["reply"] and _rows(app, who) == []
 
 
+def test_a_button_to_the_same_thing_gives_way_to_what_is_ready(monkeypatch, tmp_path):
+    action = {"key": "skill_make", "route": "/skills", "label": "x"}
+    say, app, who, _ = _chat(monkeypatch, tmp_path, {**ANSWER, "app_action": action}, [READY])
+    got = say("నాన్నగారు మాత్రలు మర్చిపోతున్నారు")
+    assert got["reply"].endswith(LINE) and got["app_action"] is None
+    other = {"key": "pos_bill", "route": "/pos", "label": "x"}
+    say, app, who, _ = _chat(monkeypatch, tmp_path / "b", {**ANSWER, "app_action": other}, [READY])
+    assert say("నాన్నగారు మాత్రలు మర్చిపోతున్నారు")["reply"] == ANSWER["reply"] and _rows(app, who) == []
+
+
 def test_somebody_who_is_not_signed_in_gets_the_answer_alone(monkeypatch, tmp_path):
     say, _, _, seen = _chat(monkeypatch, tmp_path, ANSWER, [READY])
     assert say("మా నాన్న మాత్రలు మర్చిపోతారు", signed=False)["reply"] == ANSWER["reply"] and seen == [{"keep": False}]

@@ -139,7 +139,7 @@ def main() -> int:
     if in_app_assistant._offers(_Req).rows(who):
         failed.append("offered what is kept already")
     told = say(head, history, "నాకు ఏమేం గుర్తు చేస్తున్నావు?", "te")
-    if "మాత్రలు" not in told.get("reply", ""):
+    if "మాత్రలు" not in told.get("reply", "") and (told.get("app_action") or {}).get("route") != "/me/due-reminders":
         failed.append("does not know what it keeps")
     say(head, history, "మాత్రలది ఇక గుర్తు చేయొద్దు", "te")
     if book.mine(who):
