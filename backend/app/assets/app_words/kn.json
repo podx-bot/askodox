@@ -13023,5 +13023,18 @@
 "You will hear \"100 rupees received\".": "\"100 ರೂಪಾಯಿ ಬಂದಿದೆ\" ಎಂದು ನಿಮಗೆ ಕೇಳಿಸುತ್ತದೆ.",
 "I set up your shop like this": "ನಿಮ್ಮ ಅಂಗಡಿಯನ್ನು ಹೀಗೆ ಸಿದ್ಧ ಮಾಡಿದ್ದೇನೆ",
 "This is what I wrote about you": "ನಿಮ್ಮ ಬಗ್ಗೆ ಹೀಗೆ ಬರೆದುಕೊಂಡಿದ್ದೇನೆ",
-"{0}: say \"add my shop\" later.": "{0}: ನಂತರ \"ನನ್ನ ಅಂಗಡಿ ಸೇರಿಸಿ\" ಎನ್ನಿ."
+"{0}: say \"add my shop\" later.": "{0}: ನಂತರ \"ನನ್ನ ಅಂಗಡಿ ಸೇರಿಸಿ\" ಎನ್ನಿ.",
+"Drawing your town…": "ನಿಮ್ಮ ಊರನ್ನು ಬಿಡಿಸುತ್ತಿದ್ದೇವೆ…",
+"Drawn town": "ಬಿಡಿಸಿದ ಊರು",
+"Going to the shop to pick up your order": "ನಿಮ್ಮ ಆರ್ಡರ್ ತೆಗೆದುಕೊಳ್ಳಲು ಅಂಗಡಿಗೆ ಹೋಗುತ್ತಿದ್ದಾರೆ",
+"Map: the way from the shop to you": "ನಕ್ಷೆ: ಅಂಗಡಿಯಿಂದ ನಿಮ್ಮ ಬಳಿಗೆ ಬರುವ ದಾರಿ",
+"Ordinary map": "ಸಾಮಾನ್ಯ ನಕ್ಷೆ",
+"The roads are real; the colours of the houses and the trees are drawn. Turn it with a finger.": "ರಸ್ತೆಗಳು ನಿಜವಾದವು; ಮನೆಗಳ ಬಣ್ಣ ಮತ್ತು ಮರಗಳು ನಾವು ಬಿಡಿಸಿದವು. ಬೆರಳಿನಿಂದ ತಿರುಗಿಸಿ ನೋಡಿ.",
+"Where is my delivery?": "ಡೆಲಿವರಿ ಎಲ್ಲಿದೆ?",
+"While somebody brings it, a map shows where they are and about how many minutes are left. Tap it to see it big.": "ಯಾರಾದರೂ ತರುತ್ತಿರುವಾಗ ಅವರು ಎಲ್ಲಿದ್ದಾರೆ, ಸುಮಾರು ಎಷ್ಟು ನಿಮಿಷ ಉಳಿದಿದೆ ಎಂದು ನಕ್ಷೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ. ದೊಡ್ಡದಾಗಿ ನೋಡಲು ಒತ್ತಿ.",
+"Your place": "ನಿಮ್ಮ ಜಾಗ",
+"last seen here {0} min ago": "{0} ನಿಮಿಷದ ಹಿಂದೆ ಇಲ್ಲಿದ್ದರು",
+"there in 1 minute": "1 ನಿಮಿಷದಲ್ಲಿ ಬರುತ್ತಾರೆ",
+"there in about {0} min": "ಸುಮಾರು {0} ನಿಮಿಷದಲ್ಲಿ ಬರುತ್ತಾರೆ",
+"there is another order to hand over too, it may take a little longer": "ಇನ್ನೊಂದು ಆರ್ಡರ್ ಕೂಡ ಕೊಡಬೇಕು, ಸ್ವಲ್ಪ ಹೆಚ್ಚು ಸಮಯ ಆಗಬಹುದು"
 }

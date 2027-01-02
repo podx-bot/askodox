@@ -13023,5 +13023,18 @@
 "You will hear \"100 rupees received\".": "\"100 ரூபாய் வந்தது\" என்று உங்களுக்குக் கேட்கும்.",
 "I set up your shop like this": "உங்கள் கடையை இப்படி அமைத்தேன்",
 "This is what I wrote about you": "உங்களைப் பற்றி இப்படி எழுதினேன்",
-"{0}: say \"add my shop\" later.": "{0}: பிறகு \"என் கடையைச் சேர்\" என்று சொல்லுங்கள்."
+"{0}: say \"add my shop\" later.": "{0}: பிறகு \"என் கடையைச் சேர்\" என்று சொல்லுங்கள்.",
+"Drawing your town…": "உங்கள் ஊரை வரைகிறோம்…",
+"Drawn town": "வரைந்த ஊர்",
+"Going to the shop to pick up your order": "உங்கள் ஆர்டரை எடுக்கக் கடைக்குப் போகிறார்",
+"Map: the way from the shop to you": "வரைபடம்: கடையிலிருந்து உங்களிடம் வரும் வழி",
+"Ordinary map": "சாதாரண வரைபடம்",
+"The roads are real; the colours of the houses and the trees are drawn. Turn it with a finger.": "சாலைகள் உண்மையானவை; வீடுகளின் நிறங்களும் மரங்களும் நாங்கள் வரைந்தவை. விரலால் திருப்பிப் பாருங்கள்.",
+"Where is my delivery?": "டெலிவரி எங்கே இருக்கிறது?",
+"While somebody brings it, a map shows where they are and about how many minutes are left. Tap it to see it big.": "யாராவது கொண்டு வரும்போது, அவர் எங்கே இருக்கிறார், சுமார் எத்தனை நிமிடம் ஆகும் என்று வரைபடத்தில் தெரியும். பெரிதாகப் பார்க்கத் தொடுங்கள்.",
+"Your place": "உங்கள் இடம்",
+"last seen here {0} min ago": "{0} நிமிடங்களுக்கு முன் இங்கே இருந்தார்",
+"there in 1 minute": "1 நிமிடத்தில் வருவார்",
+"there in about {0} min": "சுமார் {0} நிமிடங்களில் வருவார்",
+"there is another order to hand over too, it may take a little longer": "இன்னொரு ஆர்டரும் கொடுக்க வேண்டும், கொஞ்சம் கூடுதல் நேரம் ஆகலாம்"
 }
