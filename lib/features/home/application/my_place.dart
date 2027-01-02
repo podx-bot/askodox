@@ -26,8 +26,11 @@ final askodoxPlaceProvider = Provider.autoDispose<AskodoxMyPlace>((ref) {
   if (!ref.watch(askodoxSellerModeProvider)) return const AskodoxMyPlace.me();
   final chosen = ref.watch(askodoxMoneyShopProvider);
   final store = ref.watch(askodoxMoneyShopProvider.notifier);
-  final shops = ref.watch(askodoxMyShopsProvider).valueOrNull;
-  if (shops == null || ref.watch(authSessionProvider).user == null) {
+  final got = ref.watch(askodoxMyShopsProvider);
+  final shops = got.valueOrNull;
+  // The empty answer of a phone not signed in yet stays behind while the real one is asked for.
+  final known = shops != null && ref.watch(authSessionProvider).user != null && (shops.isNotEmpty || !(got.isLoading || got.hasError));
+  if (!known) {
     // Not here yet (a start before the session is back, no net): the name as it was last.
     final last = store.lastSeen;
     final id = chosen ?? last.id;

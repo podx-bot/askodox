@@ -122,7 +122,7 @@ class AskodoxPlaceList extends ConsumerWidget {
             more: now.seller && now.shop == '${s['id']}' ? waits() : '',
             on: now.seller && now.shop == '${s['id']}',
             onTap: () => go(AskodoxMyPlace.business('${s['id']}', name: '${s['name'] ?? ''}'.trim()))),
-      if (all.hasError && !all.hasValue)
+      if (all.hasError && shops.isEmpty)
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
           child: Row(children: [
@@ -135,7 +135,7 @@ class AskodoxPlaceList extends ConsumerWidget {
                 child: Text(askodoxWords(te, 'మళ్లీ ప్రయత్నించండి', 'Try again'))),
           ]),
         )
-      else if (!all.isLoading || all.hasValue)
+      else if (!all.isLoading || shops.isNotEmpty)
         row(
             key: const ValueKey('askodoxPlace-new'),
             icon: Icons.add_rounded,
