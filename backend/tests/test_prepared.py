@@ -312,14 +312,15 @@ def test_a_name_from_the_shops_list_is_heard_by_the_shop_first(monkeypatch, tmp_
 
     from app.api.routes import pos_frontdesk
 
-    shops = SimpleNamespace(my_businesses=lambda _u: [{"id": "b", "permissions": ["customers"]}], customers=lambda _b, _u: [{"name": "లక్ష్మి"}, {"name": "రాజు"}])
+    shops = SimpleNamespace(products=lambda _b, _u: [{"name": "Rice", "name_te": "బియ్యం"}], my_businesses=lambda _u: [{"id": "b", "permissions": ["customers"]}], customers=lambda _b, _u: [{"name": "లక్ష్మి"}, {"name": "రాజు"}])
     monkeypatch.setattr(pos_frontdesk, "_store", lambda _r: shops)
-    assert route._names_customer(None, ME, "lakshmi ki 2 nelala tablets icha") and not route._names_customer(None, ME, "రేపు బ్యాంక్‌కి వెళ్ళాలి")
+    assert route._names_theirs(None, ME, "lakshmi ki 2 nelala tablets icha") and not route._names_theirs(None, ME, "రేపు బ్యాంక్‌కి వెళ్ళాలి")
+    assert route._names_theirs(None, ME, "biyyam ekkada pettam", items=True) and not route._names_theirs(None, ME, "biyyam ekkada pettam")
     shops.my_businesses = lambda _u: [{"id": "b", "permissions": ["sell"]}]
-    assert not route._names_customer(None, ME, "lakshmi ki 2 nelala tablets icha")
+    assert not route._names_theirs(None, ME, "lakshmi ki 2 nelala tablets icha")
     # In the chat: the shop answers; what it hands back goes on as their own reminder.
     monkeypatch.setattr(route, "_chat_cards", lambda *_a: ("shop_talk",))
-    monkeypatch.setattr(route, "_names_customer", lambda *_a: True)
+    monkeypatch.setattr(route, "_names_theirs", lambda *_a: True)
     for told, want in (("లక్ష్మి: 60 రోజులకి సరిపోతుంది", "60"), ("", "ఇలా ఉంచనా?")):
         monkeypatch.setattr(route, "_shop_talk", lambda *_a, **k: None if k.get("started") or not told else route.AssistantDecision(
             reply=told, domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0, source="universal_ai"))

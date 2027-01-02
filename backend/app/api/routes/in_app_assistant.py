@@ -609,7 +609,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             return kept
 
         if decision and decision.get("action") == "keep":  # they ask for a reminder, a warranty or a list, or about one that is kept
-            if "seller_mode" in capabilities and "shop_talk" in cards and _names_customer(request, _signed_user(request), user_words):
+            if "seller_mode" in capabilities and "shop_talk" in cards and _names_theirs(request, _signed_user(request), user_words):
                 # "Gave Lakshmi tablets for 2 months, remind me": she stands in the shop's list, so the shop's books hear it first (they hand back what is not theirs).
                 talked = _go_along(_shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities), decision)
                 if talked:
@@ -674,8 +674,10 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             if talked:
                 _release_credits(request, metered) if metered else None
                 return _go_along(talked, decision)
-        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
-            # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
+        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and (
+                ai_choice.unsure_of_shop(decision) or (decision.get("action") == "answer_app_question" and decision.get("switch_mode") != "buyer"
+                                                       and _names_theirs(request, _signed_user(request), user_words, items=True))):
+            # The chat would ask back or open a page ("where did we put the rice?" got the way to the items page, real model 2027-01-02); the helper has the books and may know (it hands back what is not its own).
             talked = _shop_talk(request, service, user_words, locale, history, in_view=about, facts=photo_facts, capabilities=capabilities)
             if talked:
                 _release_credits(request, metered) if metered else None
@@ -879,21 +881,20 @@ def _places(request: Request, in_view: str, busy: bool = False) -> dict[str, Any
     return {"rows": rows, "in_view": in_view if any(r["id"] == in_view for r in rows) else "", "busy": busy}
 
 
-def _names_customer(request: Request, user: str, words: str) -> bool:
-    """Whether these words name somebody of their own shop's customer list, in any script (never raises)."""
+def _names_theirs(request: Request, user: str, words: str, *, items: bool = False) -> bool:
+    """Whether these words name somebody of their own shop's customer list (``items`` = or a thing it sells), in any script (never raises)."""
     try:
         from app.api.routes.pos_frontdesk import _store
         from app.services.name_sound import same, sounds
 
         store, said = _store(request), sounds(words[:300])
         for shop in store.my_businesses(user)[:8] if said else ():
-            if "customers" in (shop.get("permissions") or []):
-                for row in store.customers(shop["id"], user):
-                    name = sounds(row["name"])
-                    if name and any(same(name[0], word) for word in said):
-                        return True
+            names = [c["name"] for c in store.customers(shop["id"], user)] if "customers" in (shop.get("permissions") or []) else []
+            names += [p[key] for p in store.products(shop["id"], user) for key in ("name", "name_te") if p.get(key)] if items else []
+            if any((name := sounds(one)) and any(same(name[0], word) for word in said) for one in names):
+                return True
     except Exception:
-        logger.exception("names_customer failed")
+        logger.exception("names_theirs failed")
     return False
 
 
