@@ -9,6 +9,7 @@ meaning is plain. The reply script rules do not change. Best effort: no key / sl
 from __future__ import annotations
 
 import logging
+import threading
 from collections import OrderedDict
 from typing import Any
 
@@ -78,12 +79,47 @@ def read(api_key: str, text: str, locale: str = "", *, post: Any = None) -> str:
     return native
 
 
-MEANS = "In plain English: "  # auto_language.py understood the words already; no second call
+class Reading:
+    """``read`` beside the small call that hears the language (auto_language.py): nobody waits twice."""
+
+    def __init__(self, api_key: str, text: str, locale: str = "", *, post: Any = None) -> None:
+        self._ask, self.language, self.native = (api_key, text, post), language_of(text, locale) or "", ""
+        self._thread: threading.Thread | None = None
+        if self.language and str(api_key or "").strip():
+            self._thread = threading.Thread(target=self._run, args=(locale,), name="romanized-reading", daemon=True)
+            self._thread.start()
+
+    def _run(self, locale: str) -> None:
+        self.native = read(self._ask[0], self._ask[1], locale, post=self._ask[2])
+
+    def result(self, heard: str = "") -> str:
+        """The words in their own script; read once more when they turned out to be another language than we took them for."""
+        if heard in _CODES and heard != self.language and language_of(self._ask[1], heard) == heard:
+            return read(self._ask[0], self._ask[1], heard, post=self._ask[2])
+        if self._thread is not None:
+            self._thread.join(TIMEOUT_SECONDS)
+        return self.native
+
+
+MEANS = "In plain English: "  # auto_language.py's quick understanding of short or misspelt words
+SCRIPT = "\nIn its own script: "
+
+
+def both(native: str, means: str) -> str:
+    """Owner's shop question "ee roju enta ammanu" (how much did I sell today) on the live server, 2027-01-02: the quick guess said something else
+    and had taken the place of the words in their own script. Now the AI gets the two."""
+    if means and native:
+        return f"{MEANS}{means}{SCRIPT}{native}"
+    return f"{MEANS}{means}" if means else native
 
 
 def prompt_block(reading: str) -> str:
     if not str(reading or "").strip():
         return ""
+    means, _, native = str(reading).removeprefix(MEANS).partition(SCRIPT) if str(reading).startswith(MEANS) else ("", "", "")
+    if native:
+        return (prompt_block(native) + "A QUICK GUESS of what these words mean (it knows misspelt names of things better; where it says another thing than the line in "
+                f"their own script, that line is right): {means.strip()[:300]}\n")
     if str(reading).startswith(MEANS):
         return ("WHAT THE PERSON MEANS, understood from their short or misspelt words (answer THIS; the reply still follows the reply language): "
                 f"{str(reading)[len(MEANS):].strip()[:300]}\n")

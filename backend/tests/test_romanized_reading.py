@@ -41,3 +41,25 @@ def test_brain_accepts_reading_in_both_prompts():
     src = inspect.getsource(svc)
     assert src.count("romanized_reading.prompt_block(reading)") == 2
     assert "reading" in inspect.signature(svc.UniversalAIAssistantService.decide).parameters
+
+
+def test_the_words_and_the_guess_go_together_and_the_words_win():
+    """Live server 2027-01-02: "ee roju enta ammanu" (how much did I sell today) was guessed as something else, and only the guess was given."""
+    block = rr.prompt_block(rr.both("ఈ రోజు ఎంత అమ్మాను", "how much is it today"))
+    assert "ఈ రోజు ఎంత అమ్మాను" in block and "how much is it today" in block and "that line is right" in block
+    assert rr.prompt_block(rr.both("", "deep freezer")).startswith("WHAT THE PERSON MEANS") and "QUICK GUESS" not in rr.prompt_block(rr.both("", "deep freezer"))
+    assert "QUICK GUESS" not in rr.prompt_block(rr.both("ఈ రోజు", "")) and rr.both("", "") == ""
+
+
+def test_read_beside_the_hearing_and_again_when_it_was_another_language():
+    asked = []
+
+    def post(url, json, headers, timeout):
+        asked.append(json["target_language_code"])
+        return _Resp(200, {"transliterated_text": {"te-IN": "ఈ వారం ఎంత", "hi-IN": "आज कितना"}[json["target_language_code"]]})
+
+    assert rr.Reading("k", "ee vaaram entha ammanu", "te", post=post).result("te") == "ఈ వారం ఎంత" and asked == ["te-IN"]
+    asked.clear()
+    assert rr.Reading("k", "dukan bikri kitna hua", "te", post=post).result("hi") == "आज कितना" and asked[-1] == "hi-IN"
+    assert rr.Reading("", "ee vaaram entha ammanu", "te", post=post).result("te") == ""
+    assert rr.Reading("k", "where is the nearest bank", "te", post=post).result("en") == ""

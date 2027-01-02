@@ -160,6 +160,7 @@ one text, one translation or one answer in a language is no wish.
 
 "kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
 "maa intiki gate" -> {{"shows": "te", "before": "", "means": "a gate for their house", "wish": ""}}
+"ninna enni ammamu" -> {{"shows": "te", "before": "", "means": "how many they sold yesterday", "wish": ""}}
 "motor kharab ho gaya" -> {{"shows": "hi", "before": "", "means": "their motor is broken", "wish": ""}}
 "celing lite 12w" -> {{"shows": "none", "before": "", "means": "ceiling light 12 W", "wish": ""}}
 "veedu rent ku venum" -> {{"shows": "ta", "before": "", "means": "wants a house on rent", "wish": ""}}

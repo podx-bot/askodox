@@ -46,6 +46,7 @@ CASES: list[tuple[str, list[str], str]] = [
     (SHOP, ["ఆదివారం ఆఫర్ పెట్టు"], SHOP),
     (ME, ["ee roju enta ammanu"], SHOP),
     (ME, ["raju baki entha"], SHOP),
+    (ME, ["nenu ee vaaram entha ammanu"], SHOP),
     (ME, ["2 కిలోల బియ్యం బిల్ వెయ్యి"], SHOP),
     (ME, ["naa shop link ivvu"], SHOP),
     (ME, ["mere dukaan ka stock batao"], SHOP),

@@ -702,6 +702,8 @@ def side_of_words(data: dict[str, Any], capabilities: Any) -> str | None:
         action = str(data.get("action") or "").strip().lower()
         if action == ai_choice.ASK_SIDE or side == "same":
             return None
+        if side == "shop" and action in ("search_products", "search_food") and not data.get("chat_card"):
+            return None  # it went to look for something to buy: that is no work of their shop ("washing machine 7kg under 20000", real model)
         if side in ("me", "shop"):
             said = "buyer" if side == "me" else "seller"
         elif not said and action.startswith("search_") and not data.get("chat_card"):

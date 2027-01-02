@@ -428,6 +428,11 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=about_them)
     sure = auto_language.settled(user_words, keep if theirs else "")
     hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
+    from app.services import romanized_reading
+    # Owner 2026-11-29 ("kotta" read as Kottayam): an Indian language in English letters goes to the brain in its own script too, so it
+    # reads the MEANING (one Sarvam transliteration call, no word lists); asked beside the hearing.
+    own_script = romanized_reading.Reading(str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or ""), user_words,
+                                           keep) if _accepts(service.decide, "reading") else None
     # Heard first (about half a second), then everything below is in their language.
     listening = time.monotonic()
     spoke = hearing.result() if hearing is not None else {}
@@ -542,16 +547,8 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         lessons = _lessons(container, payload.message) + trade
         if lessons and _accepts(service.decide, "lessons"):
             extra["lessons"] = lessons
-        # Owner 2026-11-29 ("kotta" read as Kottayam): English-letter Indian language -> the same words in native
-        # script go to the brain so it reads the MEANING (one Sarvam transliteration call, no word lists).
-        if _accepts(service.decide, "reading") and spoke.get("means"):
-            from app.services import romanized_reading
-
-            extra["reading"] = romanized_reading.MEANS + spoke["means"]
-        elif _accepts(service.decide, "reading"):
-            from app.services import romanized_reading
-            api_key = str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or "")
-            reading = romanized_reading.read(api_key, user_words, locale)
+        if own_script is not None:
+            reading = romanized_reading.both(own_script.result(str(locale or "").lower().split("-")[0]), spoke.get("means") or "")
             if reading:
                 extra["reading"] = reading
         if standing and _accepts(service.decide, "work_now"):
