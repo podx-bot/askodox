@@ -67,10 +67,8 @@ def box(monkeypatch, tmp_path):
     container.company_meeting_tts = elevenlabs_tts.ElevenLabsTTS(key="k", client=eleven, cache_dir=str(tmp_path / "tts"))
     client = TestClient(app)
     from app.api.routes.platform import platform
-    from app.services.shop_retention import ShopRetention
 
     platform(container)
-    container.shop_retention = ShopRetention(db, clock=lambda: MONDAY)  # the shops' weeks are counted from the same Monday, whatever the real day is
     shared().clear()
     yield SimpleNamespace(container=container, client=client, db=db, eleven=eleven)
     shared().clear()
@@ -920,6 +918,9 @@ def test_a_line_made_from_customers_words_is_not_kept(box):
 
 
 def test_which_shop_does_well_has_an_answer_and_a_good_week_is_said(box):
+    from app.services.shop_retention import ShopRetention
+
+    box.container.shop_retention = ShopRetention(box.db, clock=lambda: MONDAY)  # the shops' week is counted from the same Monday, whatever the real day is
     a, b = shop(box.db, "సాయి కిరాణా"), shop(box.db, "మురళి మెడికల్")
     worked(box.db, a, 7, 12), worked(box.db, b, 3, 2)
     m = cm.open_meeting(box.container, MONDAY)
