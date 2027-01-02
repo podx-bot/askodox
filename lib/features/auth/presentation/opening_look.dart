@@ -16,13 +16,14 @@ import '../domain/opening_words.dart';
 
 /// The pictures of these pages (served by backend app_files.OPENING_FILES, kept on the phone).
 const askodoxOpeningPictures = (
-  welcome: 'opening-welcome-v1.webp',
+  welcome: 'opening-welcome-v2.webp',
   buy: 'opening-buy-v1.webp',
   sell: 'opening-sell-v1.webp',
   join: 'opening-join-v1.webp',
   code: 'opening-code-v1.webp',
-  bag: 'opening-bag-v1.webp',
+  bag: 'opening-bag-v2.webp',
   owner: 'opening-owner-v1.webp',
+  voice: 'opening-voice-v1.webp',
 );
 
 const _sheetRound = 34.0;
@@ -299,9 +300,10 @@ class AskodoxOpeningWelcome extends StatelessWidget {
         final wide = box.maxWidth >= 840;
         final small = box.maxHeight < askodoxOpeningPictureFrom;
         final name = Column(mainAxisSize: MainAxisSize.min, children: [
-          AskodoxOpeningLogo(size: small ? 56 : 72),
-          const SizedBox(height: 12),
-          FittedBox(fit: BoxFit.scaleDown, child: AskodoxOpeningLogo.word(small ? 30 : 38)),
+          // The name is what one sees first, the bag stays small in the picture (owner 2027-01-02).
+          AskodoxOpeningLogo(size: small ? 68 : 104),
+          SizedBox(height: small ? 8 : 12),
+          FittedBox(fit: BoxFit.scaleDown, child: AskodoxOpeningLogo.word(small ? 38 : 50)),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -317,7 +319,8 @@ class AskodoxOpeningWelcome extends StatelessWidget {
             child: AskodoxButtonWord(askodoxOpeningWord('begin', language)),
           )),
         );
-        final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome, settle: true, fallback: ColoredBox(color: AskodoxLook.dock));
+        final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome,
+            settle: true, align: const Alignment(0, .8), fallback: ColoredBox(color: AskodoxLook.dock));
         if (wide) {
           return Row(children: [
             Expanded(child: picture),
@@ -341,10 +344,10 @@ class AskodoxOpeningWelcome extends StatelessWidget {
               height: math.min(300, box.maxHeight * .42),
               decoration: BoxDecoration(
                 gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [
-                  AskodoxLook.dock.withValues(alpha: .88),
-                  AskodoxLook.dock.withValues(alpha: .55),
+                  AskodoxLook.dock.withValues(alpha: .9),
+                  AskodoxLook.dock.withValues(alpha: small ? .82 : .6),
                   AskodoxLook.dock.withValues(alpha: 0),
-                ], stops: const [0, .6, 1]),
+                ], stops: [0, small ? .76 : .66, 1]),
               ),
             ),
           ),
@@ -399,7 +402,7 @@ class AskodoxOpeningLanguages extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
                         const Expanded(
-                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxOpeningLogo(size: 40, name: true))),
+                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxOpeningLogo(size: 50, name: true))),
                         corner,
                       ]),
                       const SizedBox(height: 12),
@@ -410,8 +413,8 @@ class AskodoxOpeningLanguages extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(24),
                             child: SizedBox(
-                                width: 112,
-                                height: 130,
+                                width: 88,
+                                height: 102,
                                 child: AskodoxAppPicture(askodoxOpeningPictures.bag, fallback: const _NoPicture(Icons.shopping_bag_rounded))),
                           ),
                         ],
@@ -816,7 +819,20 @@ class AskodoxOpeningMic extends StatelessWidget {
 
 /// Yes / change / no, in one row that never cuts a word.
 class AskodoxOpeningAnswers extends StatelessWidget {
-  const AskodoxOpeningAnswers({super.key, required this.yes, required this.change, required this.no, this.onYes, this.onChange, this.onNo});
+  const AskodoxOpeningAnswers(
+      {super.key,
+      required this.yes,
+      required this.change,
+      required this.no,
+      this.onYes,
+      this.onChange,
+      this.onNo,
+      this.yesKey = const Key('askodoxNameYes'),
+      this.changeKey = const Key('askodoxNameEdit'),
+      this.noKey = const Key('askodoxNameNo')});
+  final Key yesKey;
+  final Key changeKey;
+  final Key noKey;
   final String yes;
   final String change;
   final String no;
@@ -836,11 +852,11 @@ class AskodoxOpeningAnswers extends StatelessWidget {
       textStyle: askodoxOpeningText(AskodoxLook.text, 18).copyWith(fontWeight: FontWeight.w700),
     );
     return Row(children: [
-      Expanded(flex: 5, child: FilledButton(key: const Key('askodoxNameYes'), onPressed: onYes, child: AskodoxButtonWord(yes))),
+      Expanded(flex: 5, child: FilledButton(key: yesKey, onPressed: onYes, child: AskodoxButtonWord(yes))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameEdit'), style: light, onPressed: onChange, child: AskodoxButtonWord(change))),
+      Expanded(flex: 4, child: OutlinedButton(key: changeKey, style: light, onPressed: onChange, child: AskodoxButtonWord(change))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameNo'), style: light, onPressed: onNo, child: AskodoxButtonWord(no))),
+      Expanded(flex: 4, child: OutlinedButton(key: noKey, style: light, onPressed: onNo, child: AskodoxButtonWord(no))),
     ]);
   }
 }

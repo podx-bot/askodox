@@ -116,7 +116,7 @@ def test_the_opening_pictures_are_served_and_small():
     from app.api.routes.app_files import OPENING_FILES
 
     c = _client()
-    assert len(OPENING_FILES) == 7
+    assert len(OPENING_FILES) == 10  # two of them are the older ones, for phones without the newest patch
     total = 0
     for name in OPENING_FILES:
         r = c.get(f"/api/app-files/{name}")
@@ -125,4 +125,4 @@ def test_the_opening_pictures_are_served_and_small():
         assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP"
         assert int.from_bytes(r.content[4:8], "little") + 8 <= len(r.content), name  # the app refuses half a file by this length
         total += len(r.content)
-    assert total < 600_000  # a phone on a slow net brings them while the first page is read
+    assert total < 760_000  # a phone on a slow net brings them while the first page is read

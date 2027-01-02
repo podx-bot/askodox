@@ -1,7 +1,8 @@
-name: Look opening (real pictures of the first pages and the sign-in)
+name: Look opening (real pictures of the first pages, the sign-in and the first setup)
 
 # Owner 2027-01-02 (docs/designs/opening-pages): the REAL widgets from the first open to the last sign-in page, on a small phone, a
-# phone and a tablet. No device, no server: test/look/opening_shots_test.dart. The pictures (a made-up name and number) go to the
+# phone and a tablet, then the sound setup and the introduction. No device, no server: test/look/opening_shots_test.dart,
+# first_setup_shots_test.dart. The pictures (a made-up name and number) go to the
 # branch look-opening-pictures.
 on:
   workflow_dispatch:
@@ -21,7 +22,7 @@ env:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
@@ -31,19 +32,19 @@ jobs:
           cache: true
       - run: bash tool/pub_get.sh
       - name: Are there mistakes in the code?
-        run: flutter analyze lib/features/auth lib/core/app_files lib/features/home/presentation/question_mic.dart lib/shared/widgets lib/features/test_guide test/features/auth test/look/opening_shots_test.dart test/startup || true
+        run: flutter analyze lib/features/auth lib/core/app_files lib/features/home/presentation/question_mic.dart lib/shared/widgets lib/features/test_guide lib/features/money_home lib/features/signup_interview test/features/auth test/look/opening_shots_test.dart test/look/first_setup_shots_test.dart test/startup > analyze.log 2>&1 || true; cat analyze.log
       - name: The pages' own tests
         run: |
-          timeout 420 flutter test test/features/auth test/startup test/config/raw_colour_guard_test.dart test/shared/brand_lockup_guard_test.dart --timeout 60s --reporter expanded > tests.log 2>&1 || true
+          timeout 540 flutter test test/features/auth test/startup test/features/money_home/pay_voice_first_test.dart test/features/money_home/pay_voice_setup_comes_test.dart test/features/signup_interview test/features/auto_setup/new_shop_in_view_test.dart test/features/shops/shop_place_map_test.dart test/config/raw_colour_guard_test.dart test/shared/brand_lockup_guard_test.dart --timeout 60s --reporter expanded > tests.log 2>&1 || true
           tail -5 tests.log
       - name: Take the pictures
         run: |
           export FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           flutter precache --no-android --no-ios >/dev/null 2>&1 || true
           mkdir -p build/opening
-          SHOTS="$PWD/build/opening" timeout -k 10 400 flutter test test/look/opening_shots_test.dart --reporter expanded > shots.log 2>&1 || true
+          SHOTS="$PWD/build/opening" timeout -k 10 480 flutter test test/look/first_setup_shots_test.dart test/look/opening_shots_test.dart --reporter expanded > shots.log 2>&1 || true
           tail -60 shots.log
-          cp shots.log tests.log build/opening/
+          cp shots.log tests.log analyze.log build/opening/
       - name: Keep the pictures on their own branch
         if: always()
         run: |

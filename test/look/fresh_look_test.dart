@@ -200,7 +200,9 @@ void main() {
         expect(find.byType(AskodoxBuddyCorner), findsNothing);
         expect(find.byType(AskodoxBuddyFace), findsNothing);
         final home = tester.getTopLeft(find.byKey(const Key('askodoxFreshHome')));
-        expect(tester.getTopLeft(find.byKey(const Key('askodoxHomeGreeting'))), home);
+        // the greeting stands on the picture of its side, and that is the first thing (owner 2027-01-02)
+        expect(tester.getTopLeft(find.byKey(const Key('askodoxHomeBand'))), home);
+        expect(find.descendant(of: find.byKey(const Key('askodoxHomeBand')), matching: find.byKey(const Key('askodoxHomeGreeting'))), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -235,6 +237,8 @@ void main() {
       }));
       await tester.pump();
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('askodoxHomeBand')), findsNothing, reason: 'no room for a picture there');
+      expect(find.byKey(const Key('askodoxHomeGreeting')), findsOneWidget);
     });
   });
 

@@ -13017,5 +13017,11 @@
 "See the first pages of the app": "ॲपची पहिली पाने पहा",
 "Tap \"Next\".": "\"पुढे\" दाबा.",
 "Tap the mic and say your name, or write it here.": "माइक दाबून तुमचे नाव सांगा, किंवा इथे लिहा.",
-"Wait a moment, the SMS is coming. Type its code here. No SMS? Tap \"Resend OTP\".": "थोडे थांबा, SMS येत आहे. त्यातला कोड इथे टाका. SMS आला नाही तर \"OTP पुन्हा पाठवा\" दाबा."
+"Wait a moment, the SMS is coming. Type its code here. No SMS? Tap \"Resend OTP\".": "थोडे थांबा, SMS येत आहे. त्यातला कोड इथे टाका. SMS आला नाही तर \"OTP पुन्हा पाठवा\" दाबा.",
+"The phone just said": "फोन आत्ता असे म्हणाला",
+"\"100 rupees received\"": "\"100 रुपये मिळाले\"",
+"You will hear \"100 rupees received\".": "तुम्हाला \"100 रुपये मिळाले\" असे ऐकू येईल.",
+"I set up your shop like this": "तुमचे दुकान असे तयार केले आहे",
+"This is what I wrote about you": "तुमच्याबद्दल असे लिहून घेतले आहे",
+"{0}: say \"add my shop\" later.": "{0}: नंतर \"माझे दुकान जोडा\" असे म्हणा."
 }
