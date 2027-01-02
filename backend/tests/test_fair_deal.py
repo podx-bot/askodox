@@ -283,3 +283,18 @@ def test_the_account_goes_the_figure_stays(env):
         row = conn.execute("SELECT customer_user, note, less_paise FROM pos_fair").fetchone()
         assert tuple(row) == ("", "", 6000) and not conn.execute("SELECT 1 FROM pos_fair_photos").fetchone()
     assert _due(env, oid) == 34000
+
+
+def test_deleting_the_account_takes_the_note_of_a_link_page_order_too(env):
+    """An order on the shop's page without the app is the same person's: its note stayed 400 days (2027-01-02)."""
+    work, link = _work(env), BUYER.replace("app-phone-", "weblink-")
+    work.set_rule(env[3], OWNER, RULE)
+    oid, _ = _out(env, "fair-00016")
+    work.report(oid, "leaned", note="the box was open", photos=[_photo()], customer=BUYER)
+    with env[0]._tx() as conn:
+        conn.execute("UPDATE pos_fair SET customer_user = ?, lat = 16.5, lng = 80.6", (link,))
+        fd.erase_in(conn, "app-phone-9111111111")  # somebody else leaves: nothing of this order goes
+        assert conn.execute("SELECT note FROM pos_fair").fetchone()[0] == "the box was open"
+        fd.erase_in(conn, BUYER)
+        assert tuple(conn.execute("SELECT customer_user, note, lat, lng FROM pos_fair").fetchone()) == ("", "", None, None)
+        assert not conn.execute("SELECT 1 FROM pos_fair_photos").fetchone()
