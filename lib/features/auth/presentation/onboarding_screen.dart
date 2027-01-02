@@ -13,6 +13,9 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/localization/askodox_language_catalog.dart';
+import '../../../config/theme/askodox_font_loader.dart';
+import '../../../core/app_files/app_picture.dart';
+import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../config/router/app_router.dart' show appRouterProvider;
 import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
@@ -27,7 +30,7 @@ import '../../../core/providers/app_settings_provider.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../../core/update/askodox_update_service.dart';
 import '../../guide/guide_switch.dart';
-import '../../location/application/location_controller.dart';
+import '../../home/presentation/question_mic.dart';
 import '../../guide/in_app_guide.dart' show askodoxGuideById, askodoxGuideProvider, askodoxGuideSpeakerProvider;
 import '../../home/domain/active_role.dart';
 import '../../pos/data/payment_history_keep.dart' show askodoxPayAlertOwnerKey, askodoxPayAlertsSignedIn, askodoxPayVoiceAccountKeys;
@@ -37,10 +40,10 @@ import '../../profile/data/user_profile_repository.dart';
 import '../../privacy/domain/data_notes.dart';
 import '../../../core/startup/startup_hint.dart';
 import '../../guide/eye_bar.dart' show askodoxEyeOnProvider, askodoxEyeWatchOn, askodoxGuideSayProvider;
+import '../domain/opening_words.dart';
 import '../domain/signup_voice.dart';
-import 'package:podx/shared/widgets/askodox_brand.dart';
+import 'opening_look.dart';
 import '../../../shared/widgets/show_me_pulse.dart';
-import '../../../core/i18n/talk_lines.dart';
 
 
 /// Digits of the server's account id ("app-phone-919876543210" ->
@@ -123,17 +126,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   int _step = 0;
 
-  /// Owner 2026-11-26: before the number, the first open goes location (0) -> language (1) -> the helper's
-  /// introduction (2) -> terms (3); 4 = the sign-in steps below (`_step`). Skipped when signing in again.
-  // Owner 2026-12-04 (app audit + "only yes / no / stop"): the first open starts at the language. The location page and
-  // the helper intro are no longer screens of their own: location is asked when a nearby answer needs it (and once on
-  // the first Home open), the helper greets on Home. Stages: 1 language -> 3 terms -> 4 the sign-in steps.
-  int _pre = 1;
+  /// The first open, before the sign-in steps (owner 2027-01-02, docs/designs/opening-pages): 0 the first page, 1 language, 2 the three
+  /// picture pages (`_slide`), 3 terms, 4 = the sign-in steps below (`_step`). Skipped when signing in again. Location is asked when a
+  /// nearby answer needs it (and once on the first Home open).
+  int _pre = 0;
+  int _slide = 0;
 
   /// True when the four first-open screens were skipped (signing in again, or a language already chosen).
   bool _preSkipped = false;
-  bool _locationAsked = false;
-  bool _introSpoken = false;
   bool _termsRead = false;
   bool _termsTicked = false;
   final _termsScroll = ScrollController();
@@ -146,8 +146,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Timer? _showMeTimer;
   String? _spokenError;
 
+  /// The name as the mic heard it, waiting for the person's yes ('' = nothing heard); what the mic is doing now.
+  String _nameHeard = '';
+  String _nameMic = 'idle';
+
+  String get _stage => askodoxSignupStageOf(pre: _pre, step: _step, page: _slide);
+
   /// The step's main button pulses with a pointing hand for a while after its line is said (SHOW, not only say).
-  Widget _show(Widget button) => AskodoxShowMe(active: _showMe, child: button);
+  Widget _show(Widget button) => AskodoxShowMe(active: _showMe, radius: 30, child: button);
 
   Future<void> _speakStage(String stage, {bool again = false}) async {
     if (stage.isEmpty || !askodoxEyeWatchOn || !mounted) return;
@@ -162,7 +168,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (said.isNotEmpty) line = said;
     }
     if (!mounted) return;
-    if (!again && askodoxSignupStageOf(pre: _pre, step: _step) != stage) return; // the person already moved on
+    if (!again && _stage != stage) return; // the person already moved on
     unawaited(ref.read(askodoxGuideSpeakerProvider)(line, lang).catchError((Object _) {}));
     _showMeTimer?.cancel();
     setState(() => _showMe = true);
@@ -212,6 +218,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // Back from the SMS app: the code field is ready to type or paste into.
       if (state == AppLifecycleState.resumed && _step == 2 && !_busy && _otp.text.isEmpty) _focusOtp();
     });
+    unawaited(AskodoxFontLoader.instance.ensure(AskodoxLook.freshFont)); // the letters of these pages; the phone's own until they are here
     _restore();
     unawaited(_reportLastCrash());
   }
@@ -320,6 +327,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _pre = 4;
       _preSkipped = true;
     }
+    AskodoxAppPictures.instance.warm(_pre < 4
+        ? [askodoxOpeningPictures.welcome, askodoxOpeningPictures.bag, for (final p in AskodoxOpeningSlides.pages) p.$2, askodoxOpeningPictures.code]
+        : [askodoxOpeningPictures.code]);
     setState(() => _loading = false);
     _methodsLoaded = _loadMethods();
     if (pending != null) {
@@ -397,163 +407,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     super.dispose();
   }
 
-  String _t(String key) {
-    const values = <String, Map<String, String>>{
-      'locTitle': {'en': 'Your location', 'te': 'మీ లొకేషన్', 'hi': 'आपकी लोकेशन'},
-      'locBody': {
-        'en': 'We need your place to show shops and work near you.',
-        'te': 'మీ దగ్గర ఉన్న షాపులు, పనులు చూపించడానికి మీ చోటు కావాలి.',
-        'hi': 'आपके पास की दुकानें और काम दिखाने के लिए आपकी जगह चाहिए।',
-      },
-      'locAuto': {'en': 'Taken automatically', 'te': 'ఆటోమేటిక్‌గా తీసుకున్నాం', 'hi': 'अपने-आप ले ली गई'},
-      'locWaiting': {'en': 'Allow location when the phone asks', 'te': 'ఫోన్ అడిగినప్పుడు లొకేషన్‌కు అనుమతి ఇవ్వండి', 'hi': 'फ़ोन पूछे तो लोकेशन की अनुमति दें'},
-      'locKept': {
-        'en': 'Your place stays on your phone (your shop’s place, if you have one, is for customers). You can change it later by hand.',
-        'te': 'మీ చోటు మీ ఫోన్‌లోనే ఉంటుంది (షాప్ ఉంటే, షాప్ చోటు మాత్రం కస్టమర్లకు). తర్వాత చేత్తో మార్చుకోవచ్చు.',
-        'hi': 'आपकी जगह आपके फ़ोन में ही रहती है (दुकान हो तो दुकान की जगह ग्राहकों को दिखती है)। बाद में खुद बदल सकते हैं।',
-      },
-      'locAllow': {'en': 'Allow location', 'te': 'లొకేషన్ ఇవ్వండి', 'hi': 'लोकेशन की अनुमति दें'},
-      'introHello': {'en': 'Hello', 'te': 'నమస్కారం', 'hi': 'नमस्ते'},
-      'introBody1': {
-        'en': 'I am your assistant. I will explain this app in full and help you get ready to use it.',
-        'te': 'నేను మీ సహాయకురాలిని. ఈ యాప్ గురించి పూర్తిగా వివరంగా చెప్పి, మీరు వాడుకోవడానికి రెడీ చేయడంలో సహాయం చేస్తాను.',
-        'hi': 'मैं आपकी सहायक हूँ। मैं आपको यह ऐप पूरा समझाऊँगी और इसे चलाने के लिए तैयार होने में मदद करूँगी।',
-      },
-      'introBody2': {
-        'en': 'If you like, let us begin.',
-        'te': 'మీకు ఇష్టమైతే మొదలుపెడదాం.',
-        'hi': 'आपको ठीक लगे तो शुरू करें।',
-      },
-      'introHear': {'en': 'Hear it again', 'te': 'మళ్ళీ వినండి', 'hi': 'फिर से सुनें'},
-      'introGo': {'en': 'OK, let us begin', 'te': 'ఓకే, మొదలుపెడదాం', 'hi': 'ठीक है, शुरू करें'},
-      'termsTitle': {'en': 'Terms and conditions', 'te': 'నిబంధనలు, షరతులు', 'hi': 'नियम और शर्तें'},
-      'termsHint': {
-        'en': 'Read it fully and scroll to the end.',
-        'te': 'పూర్తిగా చదివి, కింది వరకు స్క్రోల్ చేయండి.',
-        'hi': 'पूरा पढ़ें और नीचे तक स्क्रॉल करें।',
-      },
-      'termsMore': {'en': 'More below. Read to the end to tick.', 'te': 'ఇంకా కింద ఉంది. చివరి వరకు చదివితే టిక్ చేయగలరు.', 'hi': 'नीचे और है। अंत तक पढ़ें, फिर टिक करें।'},
-      'termsDone': {'en': 'You have read it all.', 'te': 'చివరి వరకు చదివారు.', 'hi': 'आपने पूरा पढ़ लिया।'},
-      'termsCheck': {'en': 'I have read and I agree', 'te': 'నేను చదివాను, అంగీకరిస్తున్నాను', 'hi': 'मैंने पढ़ लिया, मैं सहमत हूँ'},
-      'termsAccept': {'en': 'I agree', 'te': 'అంగీకరిస్తున్నాను', 'hi': 'मैं सहमत हूँ'},
-      'terms1': {
-        'en': 'This app uses your details only to help you.',
-        'te': 'ఈ యాప్ మీకు సహాయం చేయడానికి మాత్రమే మీ వివరాలు వాడుతుంది.',
-        'hi': 'यह ऐप आपकी जानकारी सिर्फ़ आपकी मदद के लिए इस्तेमाल करता है।',
-      },
-      'terms2': {
-        'en': 'Your data is never sold or given to anyone.',
-        'te': 'మీ డేటా ఎవరికీ అమ్మము, ఇవ్వము.',
-        'hi': 'आपका डेटा किसी को बेचा या दिया नहीं जाता।',
-      },
-      'terms3': {
-        'en': 'If you ask, all your data is deleted and does not stay in our database.',
-        'te': 'మీరు కోరితే మీ డేటా మొత్తం తొలగిస్తాం, మా డేటాబేస్‌లో ఉండదు.',
-        'hi': 'आप कहें तो आपका सारा डेटा हटा दिया जाता है, हमारे डेटाबेस में नहीं रहता।',
-      },
-      'terms4': {
-        'en': 'ASKODOX never holds your money. Payment goes straight to the other person.',
-        'te': 'మీ డబ్బు ASKODOX దగ్గర ఉండదు. చెల్లింపు నేరుగా అవతలి వారికే వెళ్తుంది.',
-        'hi': 'आपका पैसा ASKODOX के पास नहीं रहता। पेमेंट सीधे सामने वाले को जाता है।',
-      },
-      'terms5': {
-        'en': 'You choose what to tell. Anything you do not want to share can be left out.',
-        'te': 'ఏం చెప్పాలో మీ ఇష్టం. చెప్పడం ఇష్టం లేనిది వదిలేయొచ్చు.',
-        'hi': 'क्या बताना है आपकी मर्जी। जो न बताना चाहें, छोड़ सकते हैं।',
-      },
-      'terms6': {
-        'en': 'If these terms change, we tell you before.',
-        'te': 'ఈ నిబంధనలు మారితే మీకు ముందే చెప్తాం.',
-        'hi': 'ये शर्तें बदलें तो हम पहले बताएँगे।',
-      },
-      'step': {'en': 'Step', 'te': 'దశ', 'hi': 'स्टेप'},
-      'of': {'en': 'of', 'te': '/', 'hi': '/'},
-      'languageTitle': {'en': 'Language', 'te': 'భాష', 'hi': 'भाषा'},
-      'autoSelected': {
-        'en': 'Device language selected automatically',
-        'te': 'ఫోన్ భాష ఆటోమేటిక్‌గా ఎంపికైంది',
-        'hi': 'डिवाइस की भाषा अपने-आप चुनी गई है',
-      },
-      'changeLanguage': {'en': 'Or choose another language', 'te': 'లేదా మరో భాషను ఎంచుకోండి', 'hi': 'या दूसरी भाषा चुनें'},
-      'continue': {'en': 'Continue', 'te': 'కొనసాగించండి', 'hi': 'जारी रखें'},
-      'mobileTitle': {'en': 'Sign in or create your account', 'te': 'సైన్ ఇన్ చేయండి లేదా కొత్త ఖాతా తెరవండి', 'hi': 'साइन इन करें या खाता बनाएँ'},
-      'otpInfo': {
-        'en': 'Enter your mobile number. We will send a 6-digit verification code.',
-        'te': 'మీ మొబైల్ నంబర్ టైప్ చేయండి. 6 అంకెల వెరిఫికేషన్ కోడ్ పంపిస్తాము.',
-        'hi': 'अपना मोबाइल नंबर दर्ज करें। हम 6 अंकों का वेरिफ़िकेशन कोड भेजेंगे।',
-      },
-      'countryHint': {
-        'en': 'India: just the 10 digits. Other countries: start with + and the country code.',
-        'te': 'భారత్: 10 అంకెలు చాలు. వేరే దేశాలు: +, కంట్రీ కోడ్‌తో మొదలుపెట్టండి.',
-        'hi': 'भारत: सिर्फ़ 10 अंक। दूसरे देश: + और देश कोड से शुरू करें।',
-      },
-      'mobile': {'en': 'Mobile number', 'te': 'మొబైల్ నంబర్', 'hi': 'मोबाइल नंबर'},
-      'sendOtp': {'en': 'Send OTP', 'te': 'OTP పంపండి', 'hi': 'OTP भेजें'},
-      'sending': {'en': 'Sending…', 'te': 'పంపుతోంది…', 'hi': 'भेज रहे हैं…'},
-      'verifyTitle': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP वेरिफ़ाई करें'},
-      'codeSent': {'en': 'Enter the code sent to', 'te': 'ఈ నంబర్‌కు పంపిన కోడ్ టైప్ చేయండి', 'hi': 'इस नंबर पर भेजा गया कोड दर्ज करें'},
-      'otp': {'en': '6-digit OTP', 'te': '6 అంకెల OTP', 'hi': '6 अंकों का OTP'},
-      'verifyOtp': {'en': 'Verify OTP', 'te': 'OTP వెరిఫై చేయండి', 'hi': 'OTP वेरिफ़ाई करें'},
-      'verifying': {'en': 'Verifying…', 'te': 'వెరిఫై అవుతోంది…', 'hi': 'वेरिफ़ाई हो रहा है…'},
-      'resend': {'en': 'Resend OTP', 'te': 'OTP మళ్లీ పంపండి', 'hi': 'OTP फिर भेजें'},
-      'resendIn': {'en': 'Resend OTP in', 'te': 'OTP మళ్లీ పంపడానికి', 'hi': 'OTP दोबारा भेजने में'},
-      'changeNumber': {'en': 'Change number', 'te': 'నంబర్ మార్చండి', 'hi': 'नंबर बदलें'},
-      'retry': {'en': 'Try again', 'te': 'మళ్లీ ప్రయత్నించండి', 'hi': 'फिर कोशिश करें'},
-      'profileTitle': {'en': 'Create your profile', 'te': 'మీ ప్రొఫైల్ తయారు చేయండి', 'hi': 'अपनी प्रोफ़ाइल बनाएँ'},
-      'profileInfo': {
-        'en': 'You can add or change your photo and other details later in Profile.',
-        'te': 'ఫోటో, మిగతా వివరాలు తర్వాత ప్రొఫైల్‌లో చేర్చవచ్చు, మార్చవచ్చు.',
-        'hi': 'फ़ोटो और दूसरी जानकारी बाद में Profile में जोड़ या बदल सकते हैं।',
-      },
-      'name': {'en': 'Your name', 'te': 'మీ పేరు', 'hi': 'आपका नाम'},
-      'roleTitle': {'en': 'What will you use ASKODOX for?', 'te': 'ASKODOX ని దేనికి వాడతారు?', 'hi': 'आप ASKODOX किसलिए इस्तेमाल करेंगे?'},
-      'roleInfo': {
-        'en': 'Pick all that fit. You can change this any time in Profile -> My roles.',
-        'te': 'సరిపోయేవన్నీ ఎంచుకోండి. ప్రొఫైల్ -> నా పాత్రలు పేజీలో ఎప్పుడైనా మార్చవచ్చు.',
-        'hi': 'जो भी लागू हों चुनें। Profile में कभी भी बदल सकते हैं।',
-      },
-      'toAskodox': {'en': 'Continue to ASKODOX', 'te': 'ASKODOXలోకి వెళ్ళండి', 'hi': 'ASKODOX में जाएँ'},
-      'invalidMobile': {
-        'en': 'Enter a valid mobile number with country code.',
-        'te': 'కంట్రీ కోడ్‌తో సరైన మొబైల్ నంబర్ టైప్ చేయండి.',
-        'hi': 'देश कोड के साथ सही मोबाइल नंबर दर्ज करें।',
-      },
-      'invalidOtp': {'en': 'Enter the 6-digit OTP.', 'te': '6 అంకెల OTP టైప్ చేయండి.', 'hi': '6 अंकों का OTP दर्ज करें।'},
-      'invalidName': {'en': 'Enter your name.', 'te': 'మీ పేరు టైప్ చేయండి.', 'hi': 'अपना नाम दर्ज करें।'},
-      'network': {
-        'en': 'No connection. Check the internet and try again.',
-        'te': 'కనెక్షన్ లేదు. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.',
-        'hi': 'कनेक्शन नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।',
-      },
-      'waitResend': {
-        'en': 'A code was sent a moment ago. Enter it, or wait to request a new one.',
-        'te': 'కొద్దిసేపటి క్రితం కోడ్ పంపాం. దాన్ని టైప్ చేయండి, లేదా కొత్తది కోసం కొంచెం ఆగండి.',
-        'hi': 'अभी-अभी कोड भेजा गया। उसे दर्ज करें, या नए के लिए थोड़ा रुकें।',
-      },
-      'welcomeBack': {'en': 'Welcome back', 'te': 'మళ్లీ స్వాగతం', 'hi': 'फिर से स्वागत है'},
-      'sentWhatsapp': {'en': 'Code sent on WhatsApp.', 'te': 'WhatsAppలో కోడ్ పంపాం.', 'hi': 'WhatsApp पर कोड भेजा गया।'},
-      'sentSms': {'en': 'Code sent by SMS.', 'te': 'SMS ద్వారా కోడ్ పంపాం.', 'hi': 'SMS से कोड भेजा गया।'},
-      'sessionLost': {
-        'en': 'That code session was lost. Sending you a new code by SMS now.',
-        'te': 'ఆ కోడ్ సెషన్ పోయింది. కొత్త కోడ్ ఇప్పుడే SMS లో పంపుతున్నాం.',
-        'hi': 'वह कोड अब काम नहीं करेगा। अभी SMS से नया कोड भेज रहे हैं।',
-      },
-      'newCodeSent': {
-        'en': 'New code sent. Enter the code from the newest SMS.',
-        'te': 'కొత్త కోడ్ పంపాం. కొత్తగా వచ్చిన SMS లోని కోడ్ టైప్ చేయండి.',
-        'hi': 'नया कोड भेजा गया। सबसे नए SMS का कोड दर्ज करें।',
-      },
-      'sentFirebase': {'en': 'Code sent by SMS (Google).', 'te': 'SMS ద్వారా కోడ్ పంపాం (Google).', 'hi': 'SMS से कोड भेजा गया (Google)।'},
-      'unexpected': {
-        'en': 'Something went wrong while sending the code. Try again.',
-        'te': 'కోడ్ పంపుతున్నప్పుడు సమస్య వచ్చింది. మళ్లీ ప్రయత్నించండి.',
-        'hi': 'कोड भेजते समय समस्या हुई। फिर कोशिश करें।',
-      },
-    };
-    return askodoxTalk(values[key]?[_languageCode] ?? values[key]?['en'] ?? key);
-  }
+  String _t(String key) => askodoxOpeningWord(key, _languageCode);
 
-  String _languageName(String code) => AskodoxLanguageCatalog.byCode(code).name;
+  /// A language's name in its own letters.
+  String _languageName(String code) => askodoxNativeLanguageName[code] ?? AskodoxLanguageCatalog.byCode(code).name;
 
   void _startCountdown(int seconds) {
     _resendTimer?.cancel();
@@ -943,14 +800,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!mounted) return;
     FocusScope.of(context).unfocus();
+    AskodoxAppPictures.instance.warm([askodoxOpeningPictures.bag, askodoxOpeningPictures.owner]);
     setState(() => _step = 3);
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      _nameFocus.requestFocus();
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      if (!mounted || !_nameFocus.hasFocus) return;
-      await SystemChannels.textInput.invokeMethod<void>('TextInput.show');
-    });
+    // The mic stands first now (owner 2027-01-02): the keyboard opens when the person taps the box. A browser has no such mic.
+    if (kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameFocus.requestFocus();
+      });
+    }
   }
 
   void _nameDone() {
@@ -961,6 +818,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     FocusScope.of(context).unfocus();
     setState(() {
       _error = null;
+      _nameHeard = '';
       _step = 4;
     });
   }
@@ -1076,7 +934,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _languageCode = code;
       _usingDeviceLanguage = true;
       _step = 1;
-      if (_pre < 4) _pre = 3;
+      if (_pre < 4) _pre = 2;
+      _slide = 0;
       _error = null;
     });
   }
@@ -1088,14 +947,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _languageCode = normalized;
       _usingDeviceLanguage = false;
       _step = 1;
-      if (_pre < 4) _pre = 3;
+      if (_pre < 4) _pre = 2;
+      _slide = 0;
       _error = null;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final stage = askodoxSignupStageOf(pre: _pre, step: _step);
+    final stage = _stage;
     if (!_loading && stage != _spokenStage) {
       _spokenStage = stage;
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_speakStage(stage)));
@@ -1146,254 +1006,217 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _guideIntroAsked = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_guideIntro()));
     }
-    return Scaffold(
-      body: SafeArea(
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            filledButtonTheme: FilledButtonThemeData(
-                style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(56),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
-            inputDecorationTheme: InputDecorationTheme(
-                filled: true,
-                fillColor: AskodoxLook.sheet,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.line, width: 1.5)),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.line, width: 1.5)),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: AskodoxLook.accentText, width: 2)))),
-          child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-            child: Center(
-              child: SizedBox(
-                width: constraints.maxWidth > 520 ? 520 : double.infinity,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Owner 2026-11-23: the guide ON / OFF switch, explained once on the first open.
-                    const Align(alignment: Alignment.centerRight, child: AskodoxGuideChip()),
-                    // Canvas intro header: a saffron "A" tile + the name, left aligned.
-                    const Align(alignment: Alignment.centerLeft, child: AskodoxBrand(size: 40)),
-                    const SizedBox(height: 8),
-                    // First open = 6 steps (language, terms, number, code, name, side); signing in again skips the first
-                    // two, so that run counts its own 4 (owner phone 2026-12-15: its first page said "step 2 of 5").
-                    Row(children: [
-                      Expanded(
-                        child: Text(
-                            _preSkipped
-                                ? '${_t('step')} ${_step < 1 ? 1 : _step} ${_t('of')} 4'
-                                : '${_t('step')} ${_pre < 4 ? (_pre <= 1 ? 1 : 2) : 2 + _step} ${_t('of')} 6',
-                            key: const Key('askodoxOnboardingStepCount'),
-                            style: TextStyle(color: AskodoxLook.muted, fontSize: 13)),
-                      ),
-                      // Owner 2026-12-07: hear this step's line again (it is said once by itself).
-                      IconButton(
-                        key: const Key('askodoxSignupHear'),
-                        tooltip: _languageCode == 'te' ? 'మళ్ళీ వినిపించు' : 'Hear it again',
-                        onPressed: () => unawaited(_speakStage(askodoxSignupStageOf(pre: _pre, step: _step), again: true)),
-                        icon: Icon(Icons.volume_up_rounded, color: AskodoxLook.accentText),
-                      ),
-                    ]),
-                    const SizedBox(height: 28),
-                    if (_pre == 0) ..._locationStep(),
-                    if (_pre == 1 || (_pre == 4 && _step == 0)) ..._languageStep(context),
-                    if (_pre == 2) ..._helperIntroStep(),
-                    if (_pre == 3) ..._termsStep(),
-                    if (_pre >= 4 && _step == 1) ..._mobileStep(),
-                    if (_pre >= 4 && _step == 2) ..._otpStep(),
-                    if (_pre >= 4 && _step == 3) ..._profileStep(),
-                    if (_pre >= 4 && _step == 4) ..._roleStep(),
-                    if (_error != null) ...[
-                      const SizedBox(height: 14),
-                      Text(_error!,
-                          key: const Key('askodoxSignInError'),
-                          style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
-                      if (_canRetry)
-                        TextButton.icon(
-                          key: const Key('askodoxSignInRetry'),
-                          onPressed: _busy ? null : (_step == 2 ? _verifyOtp : _sendOtp),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text(_t('retry')),
-                        ),
-                    ],
-                  ],
-                ),
+    final first = _pre < 4; // the first open; later the same language page comes back from the number page
+    if (_pre == 0 || _pre == 2) {
+      return _backOneStep(AskodoxOpeningStage(
+        child: _pre == 0
+            ? AskodoxOpeningWelcome(language: _languageCode, show: _show, onBegin: () => setState(() => _pre = 1))
+            : AskodoxOpeningSlides(
+                language: _languageCode,
+                show: _show,
+                onPage: (page) => setState(() => _slide = page),
+                onHear: () => unawaited(_speakStage(_stage, again: true)),
+                onDone: () => setState(() => _pre = 3),
               ),
-            ),
-          ),
-        ),
+      ));
+    }
+    final languages = _pre == 1 || (!first && _step == 0);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final pictured = !first && (_step == 1 || _step == 2) && !keyboard && MediaQuery.sizeOf(context).height >= askodoxOpeningPictureFrom;
+    final light = languages || pictured || Theme.of(context).brightness == Brightness.dark;
+    return _backOneStep(AnnotatedRegion<SystemUiOverlayStyle>(
+      value: light ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Theme(
+        data: askodoxOpeningTheme(Theme.of(context)),
+        child: Scaffold(
+          backgroundColor: languages || pictured ? AskodoxLook.dock : AskodoxLook.bgTop,
+          // Each page starts at its own top, never where the page before was scrolled to.
+          body: KeyedSubtree(key: ValueKey('askodoxPage-$_stage'), child: switch (_stage) {
+            'language' => _languagePage(),
+            'terms' => _termsPage(),
+            'number' => _numberPage(keyboard),
+            'code' => _codePage(keyboard),
+            'name' => _namePage(keyboard),
+            _ => _usePage(),
+          }),
         ),
       ),
+    ));
+  }
+
+  /// Back goes one page back here; on the first page and on the number page it leaves, as it always did.
+  Widget _backOneStep(Widget page) {
+    final inside = _pre < 4 ? _pre > 0 : (_step == 0 || _step == 2 || _step == 4);
+    return PopScope(
+      canPop: !inside,
+      onPopInvokedWithResult: (popped, _) {
+        if (popped || !mounted || _busy) return;
+        if (_pre == 4 && _step == 2) return _changeNumber();
+        setState(() {
+          _error = null;
+          _slide = 0;
+          if (_pre < 4) {
+            _pre = _pre > 0 ? _pre - 1 : 0;
+          } else {
+            _step = _step == 0 ? 1 : 3;
+          }
+        });
+      },
+      child: page,
     );
   }
 
-  /// Step 1 (owner 2026-11-26): the place is taken by itself -- the phone's own Allow dialog, then the town's name.
-  List<Widget> _locationStep() {
-    if (!_locationAsked && LocationController.askOnStart) {
-      _locationAsked = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(ref.read(locationControllerProvider.notifier).requestPermission());
-      });
-    }
-    final place = ref.watch(locationControllerProvider).displayLocation;
-    return [
-      Text(_t('locTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      Text(_t('locBody')),
-      const SizedBox(height: 12),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            const Icon(Icons.my_location_rounded),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(place == null ? _t('locWaiting') : _t('locAuto'),
-                    key: const Key('askodoxOnboardLocation'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                if (place != null) ...[const SizedBox(height: 4), Text(place)],
-              ]),
+  /// Hear this step's line again (owner 2026-12-07: it is said once by itself).
+  Widget _hear() => AskodoxOpeningHear(
+      key: const Key('askodoxSignupHear'), label: _t('hear'), onTap: () => unawaited(_speakStage(_stage, again: true)));
+
+  /// Where the person is: first open = terms, number, code, name, use (5); signing in again skips the terms (4).
+  Widget _top() => Row(children: [
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AskodoxOpeningSteps(
+              key: const Key('askodoxOnboardingStepCount'),
+              step: _pre < 4 ? 1 : (_preSkipped ? 0 : 1) + (_step < 1 ? 1 : _step),
+              of: _preSkipped ? 4 : 5,
             ),
-          ]),
+          ),
         ),
-      ),
-      const SizedBox(height: 8),
-      Text(_t('locKept'), style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
-      AskodoxDataNote('location', telugu: _languageCode == 'te'),
-      const SizedBox(height: 14),
-      // Canvas "Perm": what the app will ask the phone for, and why, one row each.
-      for (final (icon, en, te) in const [
-        (Icons.location_on_rounded, 'Location|Taken automatically', 'లొకేషన్|ఆటోమేటిక్‌గా తీసుకుంటాను'),
-        (Icons.sms_rounded, 'SMS|For payment sound', 'SMS|పేమెంట్ సౌండ్ కోసం'),
-        (Icons.photo_camera_rounded, 'Camera & photos|For item and bill photos', 'కెమెరా & ఫోటోలు|ఐటెమ్ ఫోటో, బిల్ ఫోటో కోసం'),
-        (Icons.mic_rounded, 'Mic|To speak instead of typing', 'మైక్|మాట్లాడి చెప్పడానికి'),
-        (Icons.notifications_rounded, 'Notifications|For payments and reminders', 'నోటిఫికేషన్లు|పేమెంట్, రిమైండర్ల కోసం'),
-      ])
-        Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-              color: AskodoxLook.sheet,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AskodoxLook.line, width: 1.5)),
-          child: Row(children: [
-            Icon(icon, color: AskodoxLook.accentText),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Builder(builder: (_) {
-                final parts = (_languageCode == 'te' ? te : en).split('|');
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(parts[0], style: const TextStyle(fontWeight: FontWeight.w800)),
-                  Text(parts[1], style: TextStyle(fontSize: 12.5, color: AskodoxLook.muted)),
-                ]);
-              }),
+        // Owner 2026-11-23: the guide ON / OFF switch (drawn only where it is switched on).
+        const AskodoxGuideChip(),
+        _hear(),
+      ]);
+
+  Widget _title(String key) => Text(_t(key), style: askodoxOpeningTitle(AskodoxLook.text));
+
+  /// What went wrong stands right under the thing it is about, with the way out.
+  List<Widget> _trouble() => [
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!,
+              key: const Key('askodoxSignInError'),
+              style: askodoxOpeningText(Theme.of(context).colorScheme.error, 16).copyWith(fontWeight: FontWeight.w600)),
+          if (_canRetry)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('askodoxSignInRetry'),
+                onPressed: _busy ? null : (_step == 2 ? _verifyOtp : _sendOtp),
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text(_t('retry')),
+              ),
             ),
-          ]),
-        ),
-      AskodoxDataNote('voice', telugu: _languageCode == 'te'),
-      const SizedBox(height: 8),
-      FilledButton(
-        key: const Key('askodoxLocationContinue'),
-        onPressed: () => setState(() => _pre = 1),
-        child: Text(_t('continue')),
-      ),
-      if (place == null)
-        TextButton(
-          key: const Key('askodoxLocationAllow'),
-          onPressed: () => unawaited(ref.read(locationControllerProvider.notifier).requestPermission()),
-          child: Text(_t('locAllow')),
-        ),
-    ];
+        ],
+      ];
+
+  Widget _main(String key, {required Key id, VoidCallback? onTap, String? busy}) => _show(FilledButton(
+        key: id,
+        onPressed: _busy ? null : onTap,
+        child: _busy && busy != null
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                const SizedBox(width: 12),
+                Flexible(child: Text(_t(busy))),
+              ])
+            : Text(_t(key), textAlign: TextAlign.center),
+      ));
+
+  Widget _languagePage() {
+    final device = _deviceLanguageCode();
+    final chosen = _usingDeviceLanguage ? device : _languageCode;
+    return AskodoxOpeningLanguages(
+      title: _t('languageTitle'),
+      languages: askodoxLanguagesInOrder(device),
+      chosen: chosen,
+      onPick: _chooseLanguage,
+      corner: _hear(),
+      button: _show(FilledButton(
+        key: const Key('askodoxLanguageContinue'),
+        onPressed: _usingDeviceLanguage ? _useDeviceLanguage : () => _chooseLanguage(chosen),
+        child: Text(askodoxGoOnIn(chosen, _languageName(chosen)), textAlign: TextAlign.center),
+      )),
+    );
   }
 
-  /// Step 3: the helper (a Telugu-sounding woman's voice, the app's one voice) says hello and offers to get the person ready.
-  List<Widget> _helperIntroStep() {
-    final line = '${_t('introBody1')} ${_t('introBody2')}';
-    if (!_introSpoken && LocationController.askOnStart) {
-      _introSpoken = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(ref.read(askodoxGuideSpeakerProvider)('${_t('introHello')}. $line', _languageCode));
-      });
-    }
-    return [
-      Center(child: Icon(Icons.record_voice_over_rounded, size: 72, color: Theme.of(context).colorScheme.primary)),
-      const SizedBox(height: 16),
-      Text(_t('introHello'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 14),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(_t('introBody1'), style: const TextStyle(fontSize: 15)),
-            const SizedBox(height: 10),
-            Text(_t('introBody2'), style: const TextStyle(fontSize: 15)),
-          ]),
-        ),
-      ),
-      const SizedBox(height: 8),
-      TextButton.icon(
-        key: const Key('askodoxIntroHear'),
-        onPressed: () => unawaited(ref.read(askodoxGuideSpeakerProvider)('${_t('introHello')}. $line', _languageCode).catchError((_) {})),
-        icon: const Icon(Icons.volume_up_rounded),
-        label: Text(_t('introHear')),
-      ),
-      const SizedBox(height: 8),
-      FilledButton(key: const Key('askodoxIntroGo'), onPressed: () => setState(() => _pre = 3), child: Text(_t('introGo'))),
-    ];
-  }
-
-  /// Step 4: the terms are opened as a page to read; the tick unlocks only after the person has scrolled to the end.
-  List<Widget> _termsStep() {
+  /// The terms are read, then ticked: the tick opens only when the person has come to the end of them.
+  Widget _termsPage() {
     void check() {
-      if (!_termsScroll.hasClients || _termsRead) return;
+      if (!mounted || !_termsScroll.hasClients || _termsRead) return;
       final p = _termsScroll.position;
       if (p.maxScrollExtent <= 0 || p.pixels >= p.maxScrollExtent - 8) setState(() => _termsRead = true);
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) => check());
-    final lines = [for (var i = 1; i <= 6; i++) '$i. ${_t('terms$i')}'];
-    return [
-      Text(_t('termsTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      Text(_t('termsHint')),
-      const SizedBox(height: 12),
-      Container(
-        height: 300,
-        decoration: BoxDecoration(color: AskodoxLook.sheet, borderRadius: BorderRadius.circular(20), border: Border.all(color: AskodoxLook.adapt(const Color(0xFFFCEED9)))),
-        child: NotificationListener<ScrollNotification>(
-          onNotification: (_) {
-            check();
-            return false;
-          },
-          child: Scrollbar(
-            controller: _termsScroll,
-            thumbVisibility: true,
-            child: ListView(
-              key: const Key('askodoxTermsScroll'),
-              controller: _termsScroll,
-              padding: const EdgeInsets.all(16),
-              children: [for (final l in lines) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l, style: const TextStyle(fontSize: 14, height: 1.6)))],
+    return NotificationListener<ScrollNotification>(
+      onNotification: (_) {
+        check();
+        return false;
+      },
+      child: AskodoxOpeningFrame(
+        scroll: _termsScroll,
+        scrollKey: const Key('askodoxTermsScroll'),
+        footer: [
+          if (!_termsRead) Text(_t('termsMore'), style: askodoxOpeningText(AskodoxLook.muted, 15)),
+          CheckboxListTile(
+            key: const Key('askodoxTermsTick'),
+            value: _termsTicked,
+            onChanged: _termsRead ? (v) => setState(() => _termsTicked = v == true) : null,
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+            activeColor: AskodoxLook.tileTeal,
+            checkColor: AskodoxLook.dockInk,
+            title: Text(_t('termsCheck'),
+                style: askodoxOpeningText(_termsRead ? AskodoxLook.text : AskodoxLook.muted, 17).copyWith(fontWeight: FontWeight.w600)),
+          ),
+          const SizedBox(height: 6),
+          _show(FilledButton(
+            key: const Key('askodoxTermsAccept'),
+            onPressed: _termsRead && _termsTicked ? _acceptTerms : null,
+            child: Text(_t('termsAccept'), textAlign: TextAlign.center),
+          )),
+        ],
+        children: [
+          _top(),
+          _title('termsTitle'),
+          const SizedBox(height: 2),
+          Text(_t('termsHint'), style: askodoxOpeningText(AskodoxLook.muted, 16)),
+          const SizedBox(height: 14),
+          DecoratedBox(
+            decoration: BoxDecoration(
+                color: AskodoxLook.sheet,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: AskodoxLook.line, width: 1.5)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
+              child: Column(children: [
+                for (var i = 1; i <= 6; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(color: AskodoxLook.saidTint, shape: BoxShape.circle),
+                        child: Icon(Icons.check_rounded, size: 19, color: AskodoxLook.accentText),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(_t('terms$i'), style: askodoxOpeningText(AskodoxLook.text, 17))),
+                    ]),
+                  ),
+              ]),
             ),
           ),
-        ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('askodoxTermsFull'),
+              onPressed: () => unawaited(askodoxOpenOutside(context, Uri.parse('https://askodox.com/terms/'), source: 'signin')),
+              child: Text(_t('termsFull')),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height: 8),
-      Text(_termsRead ? _t('termsDone') : _t('termsMore'),
-          style: TextStyle(fontSize: 12.5, color: _termsRead ? AskodoxLook.adapt(const Color(0xFF2A8450)) : AskodoxLook.adapt(const Color(0xFF57432F)))),
-      CheckboxListTile(
-        key: const Key('askodoxTermsTick'),
-        value: _termsTicked,
-        onChanged: _termsRead ? (v) => setState(() => _termsTicked = v == true) : null,
-        controlAffinity: ListTileControlAffinity.leading,
-        contentPadding: EdgeInsets.zero,
-        title: Text(_t('termsCheck')),
-      ),
-      _show(FilledButton(
-        key: const Key('askodoxTermsAccept'),
-        onPressed: _termsRead && _termsTicked ? _acceptTerms : null,
-        child: Text(_t('termsAccept')),
-      )),
-    ];
+    );
   }
 
   Future<void> _acceptTerms() async {
@@ -1408,127 +1231,69 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     });
   }
 
-  List<Widget> _languageStep(BuildContext context) => [
-        Text(_t('languageTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.language_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_t('autoSelected'), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text('${_languageName(_deviceLanguageCode())} • Auto'),
-                    ],
-                  ),
-                ),
-              ],
+  Widget _numberPage(bool keyboard) => AskodoxOpeningFrame(
+        picture: askodoxOpeningPictures.code,
+        keyboard: keyboard,
+        footer: [_main('sendOtp', id: const Key('askodoxSendOtp'), onTap: _sendOtp, busy: 'sending')],
+        children: [
+          _top(),
+          _title('numberTitle'),
+          const SizedBox(height: 12),
+          MergeSemantics(
+            key: const ValueKey('askodoxNumberField'),
+            child: Semantics(
+              label: _t('mobile'),
+              child: TextField(
+                key: const ValueKey('mobile-input'),
+                controller: _mobile,
+                enabled: !_busy,
+                keyboardType: TextInputType.phone,
+                autofillHints: const [AutofillHints.telephoneNumber],
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
+                textDirection: TextDirection.ltr,
+                style: askodoxOpeningTitle(AskodoxLook.text, 24).copyWith(height: 1.3, letterSpacing: .6),
+                onSubmitted: (_) => _busy ? null : _sendOtp(),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(key: const Key('askodoxLanguageContinue'), onPressed: _useDeviceLanguage, child: Text('${_t('continue')} • ${_languageName(_deviceLanguageCode())}')),
-        const SizedBox(height: 20),
-        Text(_t('changeLanguage'), style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        // Owner phone 2026-12-09 ("the entrance looks very ugly"): a neat 2-column grid, each language in its own
-        // script with the English name under it -- not one long list of 23 tall rows.
-        LayoutBuilder(builder: (context, box) {
-          final w = (box.maxWidth - 10) / 2;
-          return Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final language in AskodoxLanguageCatalog.all)
-              SizedBox(
-                width: w,
-                child: Builder(builder: (context) {
-                  final chosen = !_usingDeviceLanguage && language.code == _languageCode;
-                  final native = askodoxNativeLanguageName[language.code] ?? language.name;
-                  return Material(
-                    color: chosen ? AskodoxLook.bg : AskodoxLook.sheet,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: BorderSide(color: chosen ? AskodoxLook.accentText : AskodoxLook.line, width: 1.5)),
-                    child: InkWell(
-                      key: ValueKey('askodoxLanguageBox-${language.code}'),
-                      customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      onTap: () => _chooseLanguage(language.code),
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 56),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Row(children: [
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                              Text(native,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AskodoxLook.text)),
-                              if (native != language.name)
-                                Text(language.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(fontSize: 11.5, color: AskodoxLook.muted)),
-                            ]),
-                          ),
-                          if (chosen) Icon(Icons.check_circle_rounded, color: AskodoxLook.accentText, size: 20),
-                        ]),
-                      ),
-                    ),
-                  );
-                }),
-              ),
-          ]);
-        }),
-      ];
+          ..._trouble(),
+          const SizedBox(height: 10),
+          Text(_t('numberInfo'), style: askodoxOpeningText(AskodoxLook.muted, 16)),
+          // Said only to who needs it: a number that does not start with +91.
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _mobile,
+            builder: (_, value, __) => value.text.trimLeft().startsWith('+91')
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(_t('countryHint'), style: askodoxOpeningText(AskodoxLook.muted, 15)),
+                  ),
+          ),
+          AskodoxDataNote('phone', telugu: _languageCode == 'te'),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('askodoxChangeLanguage'),
+              onPressed: _busy ? null : () => setState(() => _step = 0),
+              icon: const Icon(Icons.language_rounded),
+              label: Text(_languageName(_languageCode)),
+            ),
+          ),
+        ],
+      );
 
-  List<Widget> _mobileStep() => [
-        Text(_t('mobileTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Text(_t('otpInfo')),
-        const SizedBox(height: 18),
-        TextField(
-          key: const ValueKey('mobile-input'),
-          controller: _mobile,
-          enabled: !_busy,
-          keyboardType: TextInputType.phone,
-          autofillHints: const [AutofillHints.telephoneNumber],
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ]'))],
-          onSubmitted: (_) => _busy ? null : _sendOtp(),
-          decoration: InputDecoration(
-              labelText: _t('mobile'), helperText: _t('countryHint'), helperMaxLines: 2, border: const OutlineInputBorder()),
-        ),
-        AskodoxDataNote('phone', telugu: _languageCode == 'te'),
-        const SizedBox(height: 16),
-        _show(FilledButton(
-          key: const Key('askodoxSendOtp'),
-          onPressed: _busy ? null : _sendOtp,
-          child: _busy
-              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  const SizedBox(width: 10),
-                  Text(_t('sending')),
-                ])
-              : Text(_t('sendOtp')),
-        )),
-        TextButton(
-          onPressed: _busy ? null : () => setState(() => _step = 0),
-          child: Text('${_t('languageTitle')}: ${_usingDeviceLanguage ? '${_languageName(_deviceLanguageCode())} (Auto)' : _languageName(_languageCode)}'),
-        ),
-      ];
-
-  List<Widget> _otpStep() => [
-        Text(_t('verifyTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Text('${_t('codeSent')} ${_e164 == null ? _mobile.text.trim() : askodoxDisplayPhone(_e164!)}',
-            key: const Key('askodoxOtpSentTo')),
-        if (_channel != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
+  Widget _codePage(bool keyboard) => AskodoxOpeningFrame(
+        picture: askodoxOpeningPictures.code,
+        keyboard: keyboard,
+        footer: [_main('verifyOtp', id: const Key('askodoxVerifyOtp'), onTap: _verifyOtp, busy: 'verifying')],
+        children: [
+          _top(),
+          _title('codeTitle'),
+          const SizedBox(height: 4),
+          Text('${_t('codeSent')} ${_e164 == null ? _mobile.text.trim() : askodoxDisplayPhone(_e164!)}',
+              key: const Key('askodoxOtpSentTo'), style: askodoxOpeningText(AskodoxLook.text, 17)),
+          if (_channel != null)
+            Text(
                 switch (_channel) {
                   'whatsapp' || 'whatsapp_template' => _t('sentWhatsapp'),
                   'firebase' => _t('sentFirebase'),
@@ -1536,97 +1301,168 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   _ => '',
                 },
                 key: const Key('askodoxOtpChannel'),
-                style: TextStyle(fontSize: 12.5, color: AskodoxLook.adapt(const Color(0xFF4E3C2A)))),
+                style: askodoxOpeningText(AskodoxLook.muted, 15)),
+          const SizedBox(height: 14),
+          AskodoxCodeBoxes(
+            key: const ValueKey('askodoxCodeBoxes'),
+            controller: _otp,
+            focus: _otpFocus,
+            enabled: !_busy,
+            label: _t('otp'),
+            onChanged: (value) {
+              if (value.length == 6 && !_busy) _verifyOtp();
+            },
           ),
-        const SizedBox(height: 18),
-        TextField(
-          key: const ValueKey('otp-input'),
-          controller: _otp,
-          focusNode: _otpFocus,
-          enabled: !_busy,
-          keyboardType: TextInputType.number,
-          // No autofillHints.oneTimeCode: that hint makes Google's own SMS-code
-          // autofill start its own SMS request (a popup over the app) -- the same
-          // inactive / resumed jump that broke Firebase's session. The code comes
-          // from Firebase auto-retrieval or is typed (6 digits verify at once).
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          maxLength: 6,
-          onChanged: (value) {
-            if (value.length == 6 && !_busy) _verifyOtp();
-          },
-          decoration: InputDecoration(labelText: _t('otp'), border: const OutlineInputBorder()),
-        ),
-        const SizedBox(height: 8),
-        _show(FilledButton(
-          key: const Key('askodoxVerifyOtp'),
-          onPressed: _busy ? null : _verifyOtp,
-          child: _busy
-              ? Row(mainAxisSize: MainAxisSize.min, children: [
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  const SizedBox(width: 10),
-                  Text(_t('verifying')),
-                ])
-              : Text(_t('verifyOtp')),
-        )),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          TextButton(
-            key: const Key('askodoxChangeNumber'),
-            onPressed: _changeNumber,
-            child: Text(_t('changeNumber')),
-          ),
-          TextButton(
-            key: const Key('askodoxResendOtp'),
-            onPressed: _busy || _resendIn > 0 ? null : () => _sendOtp(resend: true),
-            child: Text(_resendIn > 0
-                ? '${_t('resendIn')} 0:${_resendIn.toString().padLeft(2, '0')}'
-                : _t('resend')),
-          ),
-        ]),
-      ];
+          ..._trouble(),
+          const SizedBox(height: 6),
+          Wrap(alignment: WrapAlignment.spaceBetween, children: [
+            TextButton(key: const Key('askodoxChangeNumber'), onPressed: _changeNumber, child: Text(_t('changeNumber'))),
+            TextButton(
+              key: const Key('askodoxResendOtp'),
+              onPressed: _busy || _resendIn > 0 ? null : () => _sendOtp(resend: true),
+              child: Text(_resendIn > 0 ? '${_t('resendIn')} 0:${_resendIn.toString().padLeft(2, '0')}' : _t('resend')),
+            ),
+          ]),
+        ],
+      );
 
-  List<Widget> _profileStep() => [
-        Text(_t('profileTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Text(_t('profileInfo')),
-        const SizedBox(height: 18),
+  /// The name as it was heard; the box holds it and the person says yes, change or no. Nothing is kept before the yes.
+  void _nameSaid(String words) {
+    final name = askodoxNameFromSaid(words);
+    setState(() {
+      _error = name.length < 2 ? _t('invalidName') : null;
+      _nameHeard = name.length < 2 ? '' : name;
+      if (_nameHeard.isNotEmpty) _name.text = name;
+    });
+  }
+
+  Widget _namePage(bool keyboard) {
+    final heard = _nameHeard.isNotEmpty;
+    return AskodoxOpeningFrame(
+      keyboard: keyboard,
+      footer: [
+        if (heard)
+          AskodoxOpeningAnswers(
+            yes: _t('yes'),
+            change: _t('change'),
+            no: _t('no'),
+            onYes: _nameDone,
+            onChange: () {
+              setState(() => _nameHeard = '');
+              _nameFocus.requestFocus();
+              _name.selection = TextSelection.collapsed(offset: _name.text.length);
+            },
+            onNo: () => setState(() {
+              _nameHeard = '';
+              _name.clear();
+            }),
+          )
+        else
+          _main('next', id: const Key('askodoxNameNext'), onTap: _nameDone),
+      ],
+      children: [
+        _top(),
+        _title('nameTitle'),
+        // A browser has no such mic; while the keyboard is open the box needs the room.
+        if (!kIsWeb && !keyboard) ...[
+          const SizedBox(height: 14),
+          AskodoxOpeningMic(
+            small: MediaQuery.sizeOf(context).height < 700,
+            child: AskodoxQuestionMic(
+              key: const Key('askodoxNameMic'),
+              lang: _languageCode,
+              always: true,
+              followCentre: false,
+              big: true,
+              recordingInk: AskodoxLook.onAccent,
+              maxDuration: const Duration(seconds: 15),
+              onPhase: (phase) {
+                if (mounted) setState(() => _nameMic = phase);
+              },
+              onText: _nameSaid,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+              _t(switch (_nameMic) {
+                'recording' => 'nameListening',
+                'reading' => 'nameReading',
+                _ => heard ? 'nameHeard' : 'nameTap',
+              }),
+              key: const Key('askodoxNameMicSays'),
+              textAlign: TextAlign.center,
+              style: askodoxOpeningText(AskodoxLook.muted, 17)),
+        ],
+        const SizedBox(height: 12),
         TextField(
           key: const ValueKey('name-input'),
           focusNode: _nameFocus,
           controller: _name,
-          autofocus: true,
           keyboardType: TextInputType.name,
           textInputAction: TextInputAction.next,
           textCapitalization: TextCapitalization.words,
           enableSuggestions: true,
           autocorrect: true,
-          onTap: () {
-            if (!_nameFocus.hasFocus) _nameFocus.requestFocus();
+          textAlign: TextAlign.center,
+          style: askodoxOpeningTitle(AskodoxLook.text, 24).copyWith(height: 1.35),
+          onChanged: (_) {
+            if (_nameHeard.isNotEmpty) setState(() => _nameHeard = ''); // typed over: an ordinary box again
           },
           onSubmitted: (_) => _nameDone(),
-          decoration: InputDecoration(labelText: _t('name'), border: const OutlineInputBorder()),
+          decoration: InputDecoration(
+              hintText: kIsWeb ? _t('name') : _t('nameHint'),
+              hintStyle: askodoxOpeningText(AskodoxLook.muted, 18)),
         ),
-        const SizedBox(height: 16),
-        _show(FilledButton(key: const Key('askodoxNameNext'), onPressed: _nameDone, child: Text(_t('continue')))),
-      ];
+        ..._trouble(),
+        if (!kIsWeb) AskodoxDataNote('voice', telugu: _languageCode == 'te'),
+      ],
+    );
+  }
 
-  List<Widget> _roleStep() => [
-        Text(_t('roleTitle'), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        Text(_t('roleInfo')),
+  Widget _usePage() {
+    void turn(String role) => setState(() => _roles.contains(role) ? _roles.remove(role) : _roles.add(role));
+    Widget tile(String role, String picture, IconData icon) => AskodoxUseTile(
+          key: ValueKey('askodoxSignUpRole-$role'),
+          label: _t('use-$role'),
+          picture: picture,
+          icon: icon,
+          picked: _roles.contains(role),
+          onTap: role == 'buyer' ? null : () => turn(role), // everybody buys: that one stays on
+        );
+    return AskodoxOpeningFrame(
+      footer: [_main('next', id: const Key('askodoxFinishSignUp'), onTap: _finish, busy: 'nameReading')],
+      children: [
+        _top(),
+        _title('useTitle'),
+        const SizedBox(height: 2),
+        Text(_t('useInfo'), style: askodoxOpeningText(AskodoxLook.muted, 16)),
         const SizedBox(height: 14),
-        for (final r in askodoxSignUpRoles)
-          CheckboxListTile(
-            key: ValueKey('askodoxSignUpRole-${r.$1}'),
-            value: _roles.contains(r.$1),
-            onChanged: r.$1 == 'buyer'
-                ? null
-                : (on) => setState(() => on == true ? _roles.add(r.$1) : _roles.remove(r.$1)),
-            title: Text(_languageCode == 'te' ? r.$4 : r.$3),
-            controlAffinity: ListTileControlAffinity.leading,
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: tile('buyer', askodoxOpeningPictures.bag, Icons.shopping_bag_rounded)),
+            const SizedBox(width: 12),
+            Expanded(child: tile('seller', askodoxOpeningPictures.owner, Icons.storefront_rounded)),
+          ]),
+        ),
+        for (final (role, icon) in const [
+          ('service_provider', Icons.build_rounded),
+          ('delivery_partner', Icons.delivery_dining_rounded),
+          ('job_seeker', Icons.work_outline_rounded),
+        ])
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: AskodoxUseRow(
+              key: ValueKey('askodoxSignUpRole-$role'),
+              label: _t('use-$role'),
+              icon: icon,
+              picked: _roles.contains(role),
+              onTap: () => turn(role),
+            ),
           ),
-        const SizedBox(height: 12),
-        _show(FilledButton(key: const Key('askodoxFinishSignUp'), onPressed: _busy ? null : _finish, child: Text(_t('toAskodox')))),
-      ];
+        ..._trouble(),
+      ],
+    );
+  }
 }
 
 /// Each language written in its own script (owner 2026-12-09: a neat language grid at the entrance).
@@ -1636,3 +1472,16 @@ const askodoxNativeLanguageName = <String, String>{
   'ne': 'नेपाली', 'or': 'ଓଡ଼ିଆ', 'pa': 'ਪੰਜਾਬੀ', 'sa': 'संस्कृतम्', 'sat': 'ᱥᱟᱱᱛᱟᱲᱤ', 'sd': 'सिंधी', 'ta': 'தமிழ்',
   'te': 'తెలుగు', 'ur': 'اردو',
 };
+
+/// All 23 languages as (code, its own name, its English name): [first], then the ones most people here speak, then the rest.
+List<(String, String, String)> askodoxLanguagesInOrder(String first) {
+  final codes = <String>{
+    first, 'te', 'hi', 'en', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu', 'pa',
+    for (final l in AskodoxLanguageCatalog.all) l.code,
+  };
+  return [
+    for (final code in codes)
+      if (AskodoxLanguageCatalog.supports(code))
+        (code, askodoxNativeLanguageName[code] ?? AskodoxLanguageCatalog.byCode(code).name, AskodoxLanguageCatalog.byCode(code).name),
+  ];
+}
