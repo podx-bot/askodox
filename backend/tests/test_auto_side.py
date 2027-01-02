@@ -23,6 +23,8 @@ def test_the_ai_always_says_whose_matter_it_is():
     assert svc.side_of_words({"action": "search_food"}, SHOP) == "buyer"  # it chose to look for something to buy
     assert svc.side_of_words({"action": "search_food", "chat_card": "skill"}, SHOP) is None
     assert svc.side_of_words({"action": "clarify_need"}, SHOP) is None
+    assert svc.side_of_words({"side": "shop", "action": "search_products"}, ME) is None  # looks for something to buy: no work of their shop
+    assert svc.side_of_words({"side": "shop", "action": "search_workers"}, ME) == "seller"
     # Chosen by hand, or an older phone: only the one-tap offer.
     kept = [c for c in SHOP if c != "auto_side"]
     assert svc.side_of_words({"side": "me"}, kept) is None and svc.side_of_words({"switch_mode": "buyer"}, kept) == "buyer"
