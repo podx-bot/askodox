@@ -354,6 +354,7 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       return AskodoxOpeningFrame(
         picture: askodoxOpeningPictures.voice,
         pictureIcon: Icons.volume_up_rounded,
+        footer: [_main(askodoxWords(te, 'ముందుకు', 'Continue'), const Key('askodoxPayVoiceFirstContinue'), _leave)],
         children: [
           _top(steps, line),
           const SizedBox(height: 14),
@@ -363,7 +364,6 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
             Text(line.substring(cut + 1).trim(), textAlign: TextAlign.center, style: askodoxOpeningText(AskodoxLook.text, 18)),
           ],
         ],
-        footer: [_main(askodoxWords(te, 'ముందుకు', 'Continue'), const Key('askodoxPayVoiceFirstContinue'), _leave)],
       );
     }
     final grey = _grey && next.id == 'access';

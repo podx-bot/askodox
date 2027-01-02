@@ -2,7 +2,6 @@
 // docs/designs/opening-pages, part 2). With SHOTS=<folder> every page is saved as a picture (.github/workflows/look-opening.yml).
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
