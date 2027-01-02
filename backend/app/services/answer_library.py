@@ -103,7 +103,7 @@ def keepable(decision: Dict[str, Any]) -> bool:
         return False
     if decision.get("transactional") or decision.get("search_ready") or decision.get("action") == "make_video":
         return False
-    if any(decision.get(k) for k in ("app_action", "shop_menu", "grounding", "honesty", "switch_mode", "switch_shop", "advice")):
+    if any(decision.get(k) for k in ("app_action", "shop_menu", "grounding", "honesty", "switch_mode", "switch_shop", "app_language", "advice")):
         return False
     # Something the AI chose to MAKE / show for this person (a file token dies in 24 h), a refusal, a card, or a make
     # that failed: never kept for the next person (owner 2026-12-11).

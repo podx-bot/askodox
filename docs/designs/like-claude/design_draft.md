@@ -21,6 +21,7 @@ The insurance talk of that evening (deploy log): every answer by the smallest mo
 | Sonnet 5.5, no thinking | 19 | 1 | 2 | 3.5 s | 10.0 s |
 | Sonnet 5.5, low effort, beside the reading | 16 | 2 | 4 | 3.4 s | 9.8 s |
 | **Sonnet 5.6, low effort, beside the reading** | **20** | 2 | **0** | 4.8 s | 9.9 s |
+| the same once more, as it ships | 22 | 0 | 0 | 5.4 s | 9.9 s |
 | Sonnet 5.6, medium | 20 | 2 | 0 | 6.4 s | 10.7 s |
 
 22 questions are few, and the points a right answer needs were written by the same developer session: a direction, not a promise.

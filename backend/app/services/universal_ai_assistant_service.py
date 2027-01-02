@@ -2441,8 +2441,11 @@ class UniversalAIAssistantService:
         work_now: str = "",
         places: dict[str, Any] | None = None,
         keep: Any = None,
+        app_language: str = "",
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
+
+        ``app_language``: they spoke of the language of the app's own buttons (auto_language.py heard it; ``work_now`` tells the brain).
 
         ``on_text`` (optional, per request): receives the long answer (guide / advice) piece
         by piece while it is written, for the streaming route. The returned decision is the
@@ -2675,7 +2678,7 @@ class UniversalAIAssistantService:
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "keep", "confidence": 1.0, "entities": {}}
             keep()  # made ready beside the answer
         plan_ms = int((time.monotonic() - plan_started) * 1000)
-        guide_early = bool(plan.get("steps")) and not self.split_app_context(clean)[2]
+        guide_early = bool(plan.get("steps")) and not app_language and not self.split_app_context(clean)[2]
         _REQUEST.level = "hard" if getattr(_REQUEST, "deep", False) else plan.get("level", "")
         if getattr(_REQUEST, "deep", False):
             plan = {**plan, "level": "hard"}
@@ -2815,6 +2818,10 @@ class UniversalAIAssistantService:
                     return {"reply": asks, "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
                             "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": chips}
             data = one_setup.filled(data, capabilities)
+            if app_language:  # the app changes its own language now: no page and no way through menus for it; what else they asked for stays
+                data = {**data, "where": "", "go_page": "", "app_action": None}
+                if not transactional and not data.get("chat_card") and not data.get("make"):
+                    action = "app_language"
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True, **moved(data)}
@@ -2822,10 +2829,10 @@ class UniversalAIAssistantService:
                     and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
                 action = "shop_talk"
-            opened, page_button = one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
+            opened, page_button = "" if app_language else one_setup.to_open(data, self.own_words(clean), action, reply, capabilities), None
             if not opened and action == "open_page" and one_setup.said_open(self.own_words(clean)) and not data.get("app_action") and not data.get("chat_card"):
                 opened = one_setup.ask_which(self.write_text, self.own_words(clean), capabilities)  # "opening it", and which page was left out
-            where = "" if opened else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
+            where = "" if opened or app_language else (one_setup.which(data.get("where") or data.get("go_page"), self.own_words(clean), reply, action, capabilities)
                                        or one_setup.told_unasked(data.get("where"), self.own_words(clean), reply, action, capabilities))
             if opened:
                 line, page_button = one_setup.opening(opened, locale, capabilities)
@@ -3137,7 +3144,7 @@ class UniversalAIAssistantService:
                     and action not in {"search_videos", "find_local", "act_on_option", "order", "book"}:
                 reply = self._buying_answer(reply, said, compact_history, locale, capabilities, grounding_block,
                                             brain["state"]["facts"])
-            reply = self._native_script_fix(reply, said)
+            reply = reply if app_language else self._native_script_fix(reply, said)  # "the app in Tamil" asks for no text in Tamil
             # Safety net: a crisis in the person's own words (any language, romanised too) always gets its help line.
             reply, _crisis = crisis_support.ensure_help_line(said, reply, locale)
             if _crisis:

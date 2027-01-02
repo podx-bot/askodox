@@ -18063,6 +18063,45 @@
     },
     {
       "api": [
+        {"method": "POST", "path": "/api/in-app/assistant", "response_model": "app.api.routes.in_app_assistant:AssistantDecision", "response_keys": ["reply", "suggestions", "app_language"]}
+      ],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "expected_behavior": "Saying it in the chat or on a page's bar, in any words and any language, changes the language of the app's own buttons and pages at once; one line says so, no page opens. Somebody signed in who keeps talking in another language than the buttons (three times in a row, in letters they read) is asked once under an ordinary answer, in their language, with yes / change / no; nothing changes before the yes; after a question 21 days quiet, then 90, then never again. The answers keep following what the person speaks.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2027-01-01: language is a big problem, put it in auto like Claude; 2027-01-02: your wish); NOT PHONE VERIFIED",
+          "date": "2027-01-02"
+        }
+      ],
+      "id": "app_language_by_chat",
+      "name": "The app's own language, by talking",
+      "purpose": "Whoever began with English buttons stayed with them, and asked in the chat ASKODOX only told where to tap.",
+      "roles": [
+        "any"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_screen_language.py"
+        ],
+        "flutter": [
+          "test/look/app_language_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [],
+        "symbols": [
+          "askodoxSetScreensLanguage"
+        ]
+      }
+    },
+    {
+      "api": [
         {"method": "POST", "path": "/api/in-app/assistant", "response_model": "app.api.routes.in_app_assistant:AssistantDecision", "response_keys": ["reply", "suggestions", "keep"]},
         {"method": "GET", "path": "/api/me/due", "response_keys": ["reminders"]}
       ],
