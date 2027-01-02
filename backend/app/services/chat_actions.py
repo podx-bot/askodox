@@ -80,8 +80,8 @@ CATALOG: tuple[tuple[str, str, str, str, str], ...] = (
     ("shop_customers", "/my-shop/customers", "Customer list", "కస్టమర్ల లిస్ట్",
      "my shop's customers, baaki / credit / dues, who owes me"),
     # Owner 2026-12-30: asked where his kept bill is, the chat named the page of what customers owe, the nearest name it had.
-    ("to_pay_list", "/me/due-reminders", "Due reminders", "గడువు గుర్తులు",
-     "the page of what THIS person has to PAY and gave ASKODOX to keep (supplier's bill, rent, EMI, fee) with its reminders; "
+    ("to_pay_list", "/me/due-reminders", "Reminders", "గుర్తులు",
+     "the page of everything ASKODOX reminds THIS person of: tablets, a visit, a service, and what they have to PAY (supplier's bill, rent, EMI, fee); "
      "never what customers owe the shop (that is shop_dues)"),
     ("shop_dues", "/my-shop/dues", "Baaki reminders", "బాకీ గుర్తులు",
      "remind customers who owe me (baaki / credit due date), send baaki reminder on WhatsApp, overdue credit"),

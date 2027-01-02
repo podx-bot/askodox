@@ -18027,6 +18027,48 @@
       }
     },
     {
+      "api": [
+        "POST /api/in-app/assistant",
+        "GET /api/me/due"
+      ],
+      "dependencies": [],
+      "domains": [
+        "any"
+      ],
+      "flags": {},
+      "expected_behavior": "When a person's matter is finished in the chat and ASKODOX can keep one thing for them (a reminder, a day to pay, a warranty, a buying list), the answer ends with one line that offers it in their own language; choices: show / not now. Show reads it out (what, when, how it comes) with yes / change / no; nothing is kept before the yes, a time nobody told is asked, never guessed. Asked for directly = the same talk at once. Reminders (several times a day, days of the week, every month) live in me_due_reminders and come as a must-be-seen notification, listed on the page Reminders (/me/due-reminders); a warranty is kept on the phone only and its bill's photo joins it; a list goes to the home's list and says who else sees it. Never on top of a question, a search, a card, a sad / urgent / safety talk; at most 2 a day, never the same again within 90 days, a refused kind rests 30 days.",
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (owner 2027-01-02: after the talk is finished, say I have prepared this for you, will you look, and show step by step how it is kept); NOT PHONE VERIFIED",
+          "date": "2027-01-02"
+        }
+      ],
+      "id": "prepared_for_you",
+      "name": "I have prepared this for you",
+      "purpose": "Owner 2027-01-02, after a video of personal tools: people do not know these features exist; the talk itself should bring the fitting one, ready, and keep it only with their yes.",
+      "roles": [
+        "any"
+      ],
+      "status": "approved",
+      "tests": {
+        "backend": [
+          "tests/test_prepared.py"
+        ],
+        "flutter": [
+          "test/look/prepared_for_you_test.dart"
+        ]
+      },
+      "ui": {
+        "keys": [
+          "askodoxDueReminders"
+        ],
+        "symbols": [
+          "askodoxVaultOfChat"
+        ]
+      }
+    },
+    {
       "api": [],
       "dependencies": [],
       "domains": [

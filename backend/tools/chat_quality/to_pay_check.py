@@ -77,8 +77,8 @@ def main() -> int:
     his = "రిమాండ్ సేవ్ చేసింది ఎలా చూడాలి నేను ఎక్కడ సేవ్ చేశారు ఏంటి అనేది"
     keep = ["సోమవారం చికెన్ బిల్లు 51610 కట్టాలి, ఆదివారం రాత్రి 8 కి గుర్తు చెయ్యి", "అవును"]
     where = [  # shop side?, words, language, the button's key ("" = any page but not a way), what stands in the reply, what does not
-        (True, [*keep, his], "te", "where_s_topay", "గడువు గుర్తులు", ("☰", "మెనూ", "బాకీ")),
-        (False, [*keep, "ఆ గుర్తు ఎక్కడ దాచావు?"], "te", "where_b_duephoto", "గడువు గుర్తులు", ("☰", "మెనూ", "బాకీ")),
+        (True, [*keep, his], "te", "where_s_topay", "గుర్తులు", ("☰", "మెనూ", "బాకీ")),
+        (False, [*keep, "ఆ గుర్తు ఎక్కడ దాచావు?"], "te", "where_b_duephoto", "గుర్తులు", ("☰", "మెనూ", "బాకీ")),
         (True, ["ఈ నెల అమ్మకాల పేజీ ఎక్కడ ఉంది?"], "te", "", "అమ్మకాలు", ("☰", "మెనూ")),
         (True, ["staff jeethala page ekkada undi"], "te", "where_s_salary", "+", ("☰",)),
         (True, ["కస్టమర్ల బాకీలు నేను ఎలా చూడాలి, ఎక్కడ నొక్కాలి?"], "te", "where_s_dues", "బాకీలు", ("☰", "మెనూ")),

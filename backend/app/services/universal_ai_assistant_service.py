@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, auto_language, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, exact_sums, my_places, openai_models, to_pay_talk
+from app.services import company_rest, exact_sums, my_places, openai_models, prepared, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -2487,6 +2487,7 @@ class UniversalAIAssistantService:
             + ai_choice.prompt_block()
             + exact_sums.prompt_block(capabilities)
             + to_pay_talk.prompt_block(capabilities)
+            + prepared.prompt_block(capabilities)
             + one_setup.where_block(capabilities)
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
@@ -2624,7 +2625,7 @@ class UniversalAIAssistantService:
                     "action": "explain_steps", "confidence": 0.9, "entities": {},
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
-                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
+                                                     "letters", "corrected", "app_action", "suggestions", "to_pay", "prepared", "where", "go_page",
                                                      "side", "shop", "points", "shop_use", "home_use", "for_words", "said_for", "switch_mode") if key in fields}}
 
         else:
@@ -2695,6 +2696,12 @@ class UniversalAIAssistantService:
                     return {"reply": asks, "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
                             "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": chips}
             data = one_setup.filled(data, capabilities)
+            ready = prepared.clean(data.get("prepared"), capabilities)  # something ASKODOX can keep for them (prepared.py)
+            if ready and ready["asked"] and ready["kind"] == "to_pay":
+                data = {**data, "to_pay": True}
+            elif ready and ready["asked"] and not to_pay_talk.chosen(data, capabilities):
+                return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "keep", "confidence": confidence,
+                        "entities": entities, "prepared": ready, **moved(data)}
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
                         "entities": entities, "to_pay": True, **moved(data)}
@@ -2876,7 +2883,8 @@ class UniversalAIAssistantService:
                 else:
                     advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
                                                        user_memory=user_memory, lessons=lessons, reading=reading,
-                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean),
+                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean)
+                                                       + (prepared.NO_QUESTION if prepared.clean(data.get("prepared"), capabilities) else ""),
                                                        on_text=on_text)
                 if advice:
                     reply = advice
@@ -3032,7 +3040,7 @@ class UniversalAIAssistantService:
             suggestions = ([] if action == "clarify_need" or suggestions_raw is None
                            else reply_suggestions.clean(suggestions_raw, reply=reply))
             deep_turn = bool(getattr(_REQUEST, "deep", False))
-            if chips_wanted and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
+            if chips_wanted and not ready and action != "clarify_need" and deep_think.should_offer(plan.get("level", ""), mode, deep_turn,
                                                                                          plan.get("fuller")):
                 offer = deep_think.chip(said, locale)
                 suggestions = [c for c in suggestions if c != offer][:reply_suggestions.MAX_CHIPS - 1] + [offer]
@@ -3066,6 +3074,7 @@ class UniversalAIAssistantService:
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),
                 **({"deep": True} if deep_turn else {}),
+                **({"prepared": ready} if ready else {}),
                 **({"corrected": True} if data.get("corrected") is True else {}),
                 **{key: value for key, value in chose.items() if value},
             }

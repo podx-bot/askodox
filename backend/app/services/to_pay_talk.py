@@ -12,7 +12,7 @@ from typing import Any, Callable, Optional
 
 from app.services import exact_sums
 from app.services.aloud import SAY_LITTLE
-from app.services.due_reminders import EVERY, IST, KINDS, MAX_PER_USER, day_words, time_words
+from app.services.due_reminders import EVERY, IST, KINDS, MAX_PER_USER, REMEMBER, day_words, time_words
 from app.services.work_talk import CHIPS, _LANG, _at
 
 CAPABILITY = "to_pay"  # put in by the route only
@@ -180,7 +180,7 @@ def question(waiting: list[dict[str, Any]], at: int) -> str:
 def _page_hi() -> str:
     from app.services import app_words
 
-    return app_words.checked("hi").get("Due reminders", "Due reminders")
+    return app_words.checked("hi").get("Reminders", "Reminders")
 
 
 def _refuses(reply: str) -> bool:
@@ -200,7 +200,7 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
     shown = exact_sums.with_facts(words, facts)
     talk = list(state.get("talk") or []) or [{"role": "assistant" if t.get("role") == "assistant" else "user", "text": exact_sums.cut(t.get("text"), 600)}
                                              for t in (before or [])[-8:] if str(t.get("text") or "").strip()]
-    mine = {str(r["id"]): r for r in book.mine(user)}
+    mine = {str(r["id"]): r for r in book.mine(user) if r["kind"] != REMEMBER}  # tablets and visits are keep_talk.py's
     lang = language if language in _LANG else "en"
 
     def done(reply: str, *, waits: Any = None, asks: bool = False, wrote: int = 0) -> dict[str, Any]:
@@ -221,7 +221,7 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
                 book.delete(user, c["instead_of"])
         return done(("సేవ్ చేశాను. ", "सहेज लिया। ", "Saved. ")[at] + listed(waiting, at) + ("." if at != 1 else "।")
                     + (" కట్టేశాక నాకు చెప్పండి.", " चुका दें तो मुझे बताइए।", " Tell me when you have paid.")[at]
-                    + (" ఇది గడువు గుర్తులు పేజీలో ఉంది.", " यह \"" + _page_hi() + "\" पेज में है।", " It is on the Due reminders page.")[at], wrote=1)
+                    + (" ఇది గుర్తులు పేజీలో ఉంది.", " यह \"" + _page_hi() + "\" पेज में है।", " It is on the Reminders page.")[at], wrote=1)
 
     if asked and said in _YES:
         return save()

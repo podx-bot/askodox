@@ -53,6 +53,14 @@ class AskodoxVaultPaper {
   }
 }
 
+/// A warranty kept by talk in the chat ({id, item, shop, bought_on, until}); null = not one.
+AskodoxVaultPaper? askodoxVaultOfChat(Map<String, Object?> kept) => kept['kind'] != 'warranty'
+    ? null
+    : AskodoxVaultPaper.from({
+        'id': kept['id'], 'item': kept['item'], 'shop': kept['shop'], 'bought': kept['bought_on'], 'until': kept['until'],
+        'at': DateTime.now().toIso8601String(),
+      });
+
 /// A real `YYYY-MM-DD` day, else ''.
 String askodoxVaultDay(String text) {
   final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(text.trim());

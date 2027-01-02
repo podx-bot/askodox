@@ -302,7 +302,7 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         if "fin_callbacks" in tables:  # finance call-back requests (they hold the number) go with the account
             conn.execute("DELETE FROM fin_callbacks WHERE user_id=?", (user_id,))
         for own_table in ("phone_health_reports", "automation_dismissals", "guide_facts", "guide_sessions", "guide_reminder_dismissals",
-                          "guide_feature_waiters", "me_due_reminders", "buyer_cart_items", "buyer_baskets", "buddy_uses", "ondc_orders", "ondc_txns",
+                          "guide_feature_waiters", "me_due_reminders", "prepared_offers", "buyer_cart_items", "buyer_baskets", "buddy_uses", "ondc_orders", "ondc_txns",
                           "notice_deliveries", "notice_asks"):
             if own_table in tables:  # phone reports the person sent + the cards they put away go with the account
                 conn.execute(f"DELETE FROM {own_table} WHERE user_id=?", (user_id,))

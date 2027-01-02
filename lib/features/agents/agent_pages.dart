@@ -164,7 +164,7 @@ List<AskodoxLaunchPage> askodoxAgentExtraPages({String? shop, bool rechargeWork 
         if (owner)
           AskodoxLaunchPage('s.notice', 'Send an offer', 'ఆఫర్ అందరికీ పంపు', Icons.campaign_rounded, AskodoxLook.accentText,
               route: '/notices/new?shop=$shop'),
-        AskodoxLaunchPage('s.topay', 'Due reminders', 'గడువు గుర్తులు', Icons.alarm_add, AskodoxLook.warnStrong,
+        AskodoxLaunchPage('s.topay', 'Reminders', 'గుర్తులు', Icons.alarm_add, AskodoxLook.warnStrong,
             route: '/me/due-reminders'),
         ...askodoxEarnPages,
         if (rechargeWork)

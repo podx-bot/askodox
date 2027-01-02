@@ -174,6 +174,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "సెటప్ గుర్తులు (ఏ స్టెప్ మిగిలింది): సెటప్ అయిపోయాక 180 రోజులు."},
     {"id": "company_reports", "days": 180, "en": "ASKODOX's own nightly work reports: counts, and which shop our team should help (no customer's name, number or words): 180 days, removed earlier with the shop owner's account.",
      "te": "ASKODOX సొంత రాత్రి రిపోర్టులు: లెక్కలు, మా టీమ్ ఏ షాపుకి సాయం చేయాలి అన్నది (కస్టమర్ పేరు, నంబర్, మాటలు ఉండవు): 180 రోజులు; షాపు ఓనర్ అకౌంట్ తొలగిస్తే ముందే పోతాయి."},
+    {"id": "prepared_offers", "days": 90, "en": "What ASKODOX offered to keep for you in the chat (a reminder, a warranty, a list) and whether you wanted it: 90 days, so it is not offered again; removed with the account. The reminders themselves stay until you stop them. A warranty stays on your phone only.",
+     "te": "చాట్‌లో మీ కోసం ఏది ఉంచనా అని అడిగాం (గుర్తు, వారంటీ, లిస్ట్), మీరు కావాలన్నారా లేదా: 90 రోజులు, మళ్ళీ అదే అడగకుండా; అకౌంట్‌తో పాటు తొలగిస్తాం. గుర్తులు మీరు వద్దనే వరకు ఉంటాయి. వారంటీ మీ ఫోన్‌లోనే ఉంటుంది."},
     {"id": "answer_checks", "days": 14, "en": "Our own staff and testers only: chat questions and answers, without numbers that identify anyone, kept to check that the AI answered right: 14 days; removed with the account.",
      "te": "మా స్టాఫ్, టెస్టర్లకు మాత్రమే: AI సరిగా చెప్పిందా అని చూడటానికి చాట్ ప్రశ్న, జవాబు (ఎవరిదో తెలిపే నంబర్లు లేకుండా): 14 రోజులు; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "talk_days", "days": 7, "en": "How many AI answers you had each day from shops (a count, no words): 7 days. We also keep a code, without its number, that shows a shop had its free trial.",
