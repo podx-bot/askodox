@@ -176,6 +176,8 @@ RETENTION: List[Dict[str, Any]] = [
      "te": "ASKODOX సొంత రాత్రి రిపోర్టులు: లెక్కలు, మా టీమ్ ఏ షాపుకి సాయం చేయాలి అన్నది (కస్టమర్ పేరు, నంబర్, మాటలు ఉండవు): 180 రోజులు; షాపు ఓనర్ అకౌంట్ తొలగిస్తే ముందే పోతాయి."},
     {"id": "answer_checks", "days": 14, "en": "Our own staff and testers only: chat questions and answers, without numbers that identify anyone, kept to check that the AI answered right: 14 days; removed with the account.",
      "te": "మా స్టాఫ్, టెస్టర్లకు మాత్రమే: AI సరిగా చెప్పిందా అని చూడటానికి చాట్ ప్రశ్న, జవాబు (ఎవరిదో తెలిపే నంబర్లు లేకుండా): 14 రోజులు; అకౌంట్‌తో పాటు తొలగిస్తాం."},
+    {"id": "answer_again", "days": 180, "en": "Our own staff and testers only: a question the AI once answered wrong, with the talk before it (without numbers that identify anyone), asked again to see that the mistake stays repaired: 180 days; removed with the account.",
+     "te": "మా స్టాఫ్, టెస్టర్లకు మాత్రమే: AI ఒకసారి తప్పు చెప్పిన ప్రశ్న, దాని ముందు మాటలు (ఎవరిదో తెలిపే నంబర్లు లేకుండా), ఆ తప్పు మళ్లీ రాలేదని అడిగి చూడటానికి: 180 రోజులు; అకౌంట్‌తో పాటు తొలగిస్తాం."},
     {"id": "talk_days", "days": 7, "en": "How many AI answers you had each day from shops (a count, no words): 7 days. We also keep a code, without its number, that shows a shop had its free trial.",
      "te": "షాపుల AI నుంచి రోజుకి ఎన్ని జవాబులు వచ్చాయి (లెక్క మాత్రమే, మాటలు కాదు): 7 రోజులు. ఒక షాపు ఫ్రీ ట్రయల్ వాడిందని నంబర్ లేకుండా ఒక కోడ్‌గా ఉంచుతాం."},
     {"id": "offer_notices", "days": 180, "en": "Offer notifications: the offer, who it reached and whether they opened it (the sender sees only counts, never names): 180 days; the picture 60 days.",

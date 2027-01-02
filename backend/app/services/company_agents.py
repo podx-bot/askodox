@@ -662,7 +662,7 @@ def work_list(db: str) -> Dict[str, Any]:
         fill, photos = _names(conn, False), _photo_ok(conn)
         some = lambda state, order: [dict(_proposal(r, fill, photos), note=r["words"] if state == "done" else "") for r in conn.execute(  # noqa: E731
             f"SELECT * FROM company_proposals WHERE day = '' AND state = ? AND kind IN {WORK} ORDER BY answered_at {order} LIMIT 60", (state,))]
-        return {"open": some("yes", "ASC"), "done": some("done", "DESC")[:20], "answers": answer_checker.latest(db)["to_fix"]}
+        return {"open": some("yes", "ASC"), "done": some("done", "DESC")[:20], "answers": (seen := answer_checker.latest(db))["to_fix"], "back": seen["again"]["back"]}
 
 
 def finish(db: str, proposal_id: str, note: str = "", *, now: Optional[datetime] = None) -> Dict[str, Any]:

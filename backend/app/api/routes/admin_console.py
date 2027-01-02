@@ -523,7 +523,11 @@ function tdChecker(c,may){if(!c)return '<div class="card muted">ఇంకా ఏ
    '<div>గత 7 రోజుల్లో చూసినవి: <b>'+w.looked+'</b>, తప్పు: <b>'+w.wrong+'</b></div></div>'+
    W.map((r,i)=>'<div class="card">'+turn(r)+(can("feedback:edit")?'<div class="bar"><button class="p" onclick="tdWrong('+i+',\'yes\')">అవును, తప్పే</button><button onclick="document.querySelector(\'#tw_c'+i+'\').hidden=false">సరిచెయ్యి</button><button onclick="tdWrong('+i+',\'no\')">కాదు, జవాబు సరైనదే</button></div>'+
     '<div id="tw_c'+i+'" hidden><input id="tw_w'+i+'" placeholder="సరైన జవాబు మీ మాటల్లో"> <button class="p" onclick="tdWrong('+i+',\'change\')">పంపు</button></div>':'')+'</div>').join("")+
-   ((c.to_fix||[]).length?'<h3>కోడ్‌లో సరిచేయాల్సినవి (Claude కి చెప్పండి)</h3>'+c.to_fix.map(r=>'<div class="card">'+turn(r)+'</div>').join(""):'')}
+   ((c.to_fix||[]).length?'<h3>కోడ్‌లో సరిచేయాల్సినవి (Claude కి చెప్పండి)</h3>'+c.to_fix.map(r=>'<div class="card">'+turn(r)+'</div>').join(""):'')+tdAgain(c.again)}
+/* Repaired mistakes, asked again by themselves (services/answer_again.py): nothing to tap. */
+function tdAgain(g){if(!g||!g.cases)return '';
+  return '<div class="card"><b>సరిచేసిన తప్పులు మళ్లీ వస్తున్నాయా?</b> <span class="muted">ఒక AI వాటిని మళ్లీ మళ్లీ అడిగి చూస్తుంది.</span><div>మొత్తం <b>'+g.cases+'</b>, సరిగ్గా ఉన్నవి <b>'+g.good+'</b>, మళ్లీ వచ్చినవి <b>'+g.back.length+'</b>'+(g.waiting?', ఇంకా చూడాల్సినవి '+g.waiting:'')+(g.cannot?', తేల్చలేనివి '+g.cannot:'')+'</div></div>'+
+   g.back.map(r=>'<div class="card"><div><span class="badge b-warn">మళ్లీ వచ్చింది</span></div><div><span class="muted">అడిగింది:</span> '+esc(r.asked)+'</div><div><span class="muted">ఇప్పుడు చెప్పింది:</span> '+esc((r.answer||"").slice(0,400)||"(మాట లేదు)")+'</div><div><b>ఏం తప్పు:</b> '+esc(r.why)+'</div><div><b>సరైనది:</b> '+esc(r.right_answer)+'</div></div>').join("")}
 async function tdWrong(i,answer){const r=STATE.tdWrong[i],w=document.querySelector("#tw_w"+i),words=w?w.value.trim():"";if(answer==="change"&&!words){w.focus();return}
   try{await call("answer-checks/"+encodeURIComponent(r.id),"POST",{answer,words:answer==="change"?words:""});today()}catch(e){alert(errText(e))}}
 /* His answer to an agent's proposal, the same way here and in the meeting: the page and the ready words come under r.open. */
