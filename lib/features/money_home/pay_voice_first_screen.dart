@@ -381,22 +381,16 @@ class _PayVoiceFirstState extends ConsumerState<AskodoxPayVoiceFirstScreen> with
       footer: [
         _main(askodoxWords(te, 'అవును', 'Yes'), const Key('askodoxPayVoiceFirstYes'), _busy ? null : () => _yes(next)),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            flex: 3,
-            // the step's other way; 'askodoxPayVoiceFirstNo' kept on it (it carries the old "this step later" job too)
-            child: KeyedSubtree(
-              key: const Key('askodoxPayVoiceFirstEdit'),
-              child: AskodoxQuietButton(askodoxPayVoiceEditLabel(next.id, te: te, grey: grey),
-                  key: const Key('askodoxPayVoiceFirstNo'), onTap: () => unawaited(_edit(next))),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            flex: 2,
-            child: AskodoxQuietButton(askodoxWords(te, 'కాదు', 'No'), key: const Key('askodoxPayVoiceFirstStop'), onTap: () => unawaited(_stop())),
-          ),
-        ]),
+        // the step's other way; 'askodoxPayVoiceFirstNo' kept on it (it carries the old "this step later" job too)
+        AskodoxQuietPair(
+          aroundLong: const Key('askodoxPayVoiceFirstEdit'),
+          long: askodoxPayVoiceEditLabel(next.id, te: te, grey: grey),
+          longKey: const Key('askodoxPayVoiceFirstNo'),
+          onLong: () => unawaited(_edit(next)),
+          short: askodoxWords(te, 'కాదు', 'No'),
+          shortKey: const Key('askodoxPayVoiceFirstStop'),
+          onShort: () => unawaited(_stop()),
+        ),
       ],
       children: [
         _top(steps, again),

@@ -229,7 +229,53 @@ class AskodoxQuietButton extends StatelessWidget {
           shape: const StadiumBorder(),
           textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.25, fontWeight: FontWeight.w700),
         ),
-        // A long way of saying it takes two lines: shrunk to one it could not be read (Tamil, Malayalam).
-        child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
+        child: AskodoxButtonWord(label),
       );
+}
+
+/// Two quiet buttons: side by side when both are read well there, else the long one over the whole width with the short one under
+/// it. A word is never cut and never shrunk until nobody can read it (Tamil, Malayalam, big letters).
+class AskodoxQuietPair extends StatelessWidget {
+  const AskodoxQuietPair(
+      {super.key,
+      this.aroundLong,
+      required this.long, required this.longKey,
+      required this.onLong,
+      required this.short,
+      required this.shortKey,
+      required this.onShort});
+
+  /// A second key for the long one (tests and the guide know it by both names).
+  final Key? aroundLong;
+  final String long;
+  final Key longKey;
+  final VoidCallback? onLong;
+  final String short;
+  final Key shortKey;
+  final VoidCallback? onShort;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final room = (box.maxWidth - 10) * .6 - 28;
+        final words = TextPainter(
+          text: TextSpan(text: long, style: askodoxOpeningText(AskodoxLook.text, 16).copyWith(fontWeight: FontWeight.w700)),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+          maxLines: 1,
+        )..layout();
+        final beside = words.width <= room * 1.08;
+        words.dispose();
+        final first = KeyedSubtree(key: aroundLong, child: AskodoxQuietButton(long, key: longKey, onTap: onLong));
+        if (beside) {
+          return Row(children: [
+            Expanded(flex: 3, child: first),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: AskodoxQuietButton(short, key: shortKey, onTap: onShort)),
+          ]);
+        }
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          first,
+          TextButton(key: shortKey, onPressed: onShort, child: AskodoxButtonWord(short)),
+        ]);
+      });
 }

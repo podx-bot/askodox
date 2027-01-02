@@ -357,9 +357,10 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             child: FilledButton.icon(
               key: const Key('askodoxInterviewPin'),
               style: FilledButton.styleFrom(
-                  backgroundColor: AskodoxLook.accentText,
-                  foregroundColor: AskodoxLook.paperWhite,
+                  backgroundColor: AskodoxLook.dock,
+                  foregroundColor: AskodoxLook.dockInk,
                   minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27)),
                   textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.25, fontWeight: FontWeight.w600)),
               onPressed: _busy ? null : () => unawaited(_pin()),
               icon: const Icon(Icons.place_rounded),
@@ -376,8 +377,8 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                 foregroundColor: AskodoxLook.text,
                 backgroundColor: AskodoxLook.sheet,
                 side: BorderSide(color: AskodoxLook.line, width: 1.5),
-                shape: const StadiumBorder(),
-                textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(fontWeight: FontWeight.w600)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.3, fontWeight: FontWeight.w600)),
             onPressed: _busy ? null : () => unawaited(_pinOnMap()),
             icon: const Icon(Icons.map_outlined),
             label: Text(askodoxWords(te, 'మ్యాప్‌లో చూపిస్తాను', 'I will show it on the map')),
