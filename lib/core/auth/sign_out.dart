@@ -177,6 +177,7 @@ const askodoxPhoneSettingKeys = <String>[
   'askodox.counts.', // this phone told its town this month, and how the app was installed (nobody in it)
   'askodox.livecheck.others.front.v1', // which camera of this phone takes a helper's face check
   'askodox.web.iphone.setup.v1', // this iPhone's browser finished / closed the Home Screen setup strip
+  'askodox.opening.v1', // this phone has seen the first pages and its terms were accepted
   'askodox.locale',
   'askodox.local.language',
   'askodox.local.theme',

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../config/theme/askodox_look.dart';
+import '../auth/presentation/opening_preview.dart';
 import '../../core/api/api_models.dart';
 import '../../core/diagnostics/test_mode.dart';
 import '../../core/providers/backend_providers.dart';
@@ -176,6 +177,13 @@ class _AskodoxTestGuideScreenState extends ConsumerState<AskodoxTestGuideScreen>
                   onChanged: (on) => ref.read(askodoxTestModeProvider.notifier).setEnabled(on),
                 ),
               if (_who.allowed) ...[
+                const SizedBox(height: 12),
+                // A person meets the first pages once, before the sign-in: here they are looked at again.
+                FilledButton(
+                  key: const Key('askodoxSeeOpening'),
+                  onPressed: () => AskodoxOpeningPreview.show(context, language: Localizations.localeOf(context).languageCode),
+                  child: Text(askodoxWords(te, 'యాప్ మొదటి పేజీలు చూడు', 'See the first pages of the app')),
+                ),
                 const SizedBox(height: 12),
                 FilledButton(
                   key: const Key('askodoxOpenShopkeeperTalk'),
