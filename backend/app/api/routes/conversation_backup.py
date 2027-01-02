@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
 from app.services import conversation_backup as backup
-from app.services import rate_limit
+from app.services import home_for_you, rate_limit
 
 router = APIRouter(prefix="/api/me/conversations", tags=["history"])
 
@@ -49,4 +49,5 @@ def save_conversation(conversation_id: str, body: SnapshotIn, request: Request) 
 @router.delete("/{conversation_id}")
 def delete_conversation(conversation_id: str, request: Request) -> dict:
     user = _authenticated_app_user(request)
+    home_for_you.forget(_db(request), user)  # the first page's lines may have been made from it
     return {"deleted": backup.delete(_db(request), user, conversation_id)}

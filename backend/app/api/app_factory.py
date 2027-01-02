@@ -651,6 +651,9 @@ def create_app() -> FastAPI:
     from app.api.routes.automations import admin_router as automations_admin_router, router as automations_router
 
     app.include_router(automations_router)
+    from app.api.routes.home_for_you import router as home_for_you_router
+
+    app.include_router(home_for_you_router)
     from app.api.routes.paper_vault import router as paper_vault_router
     from app.api.routes.due_reminders import router as due_reminders_router
 

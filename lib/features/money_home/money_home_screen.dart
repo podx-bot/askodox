@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/flags/early_access.dart';
 
 import '../../core/providers/backend_providers.dart';
+import '../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider, askodoxBizRoute;
 import '../home/domain/shopping_mode.dart';
 import '../pos/data/pos_payment_alerts.dart';
@@ -272,10 +273,7 @@ class _AskodoxMoneyHomeScreenState extends ConsumerState<AskodoxMoneyHomeScreen>
       error: (e, _) => _retry(te, () => ref.invalidate(askodoxMyShopsProvider)),
       data: (list) {
         if (list.isEmpty) {
-          return AskodoxEarnStart(onCreated: (id) async {
-            await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
-            ref.invalidate(askodoxMyShopsProvider);
-          });
+          return AskodoxEarnStart(onCreated: (id) => askodoxShowNewShop(ref, id));
         }
         final shop = askodoxPickShop(list, ref.watch(askodoxMoneyShopProvider))!;
         final id = '${shop['id']}';

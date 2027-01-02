@@ -167,6 +167,26 @@ void main() {
     expect(chips, findsNothing, reason: 'an answer without choices opens nothing');
     expect(tab, findsOneWidget);
 
+    // A tap on the name at the top goes to the other side, the next one comes back; Auto stays Auto.
+    final top = find.byKey(const Key('askodoxHeaderSideSwitch'));
+    expect(tester.getSize(top).height, greaterThanOrEqualTo(48));
+    await tester.tap(top);
+    await _frames(tester, 4);
+    expect(box.read(askodoxSellerModeProvider), isFalse);
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxHeaderSide'))).data, 'నేను');
+    expect(box.read(askodoxSideFixedProvider), isFalse);
+    await _save(tester, 'side-4b-tapped');
+    await tester.tap(top);
+    await _frames(tester, 4);
+    expect(box.read(askodoxSellerModeProvider), isTrue);
+
+    // From the shop's side, words about something to buy move it back by themselves.
+    await say('frize konali', {'reply': 'Enta pedda fridge kavali?', 'switch_mode': 'buyer'});
+    expect(box.read(askodoxSellerModeProvider), isFalse);
+    expect(find.byKey(const ValueKey('askodoxSideLine-buyer')), findsOneWidget);
+    await tester.tap(top);
+    await _frames(tester, 4);
+
     // Chosen by hand: the words move nothing, the old one-tap offer comes instead.
     box.read(askodoxSideFixedProvider.notifier).state = true;
     await _frames(tester, 4);

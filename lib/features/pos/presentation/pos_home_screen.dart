@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import 'pos_payment_alerts_screen.dart';
 import 'pos_queue_card.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../agents/agent_picker.dart' show askodoxShowNewShop;
 import 'package:podx/shared/widgets/page_loading.dart';
 
 const askodoxPosTemplates = <String, (String, String)>{
@@ -97,6 +100,7 @@ class _AskodoxPosSetupFormState extends ConsumerState<AskodoxPosSetupForm> {
         'invoice_prefix': _prefix.text.trim().toUpperCase(),
         'turnover_above_5cr': _above5cr,
       });
+      if (mounted) unawaited(askodoxShowNewShop(ref, '${created['id'] ?? ''}'));
       widget.onCreated('${created['id']}');
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _error = e.message(te));

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../data/pos_repository.dart';
 import 'pos_common.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
+import '../../agents/agent_picker.dart' show askodoxShowNewShop;
 import 'package:podx/shared/widgets/page_loading.dart';
 import '../../../shared/widgets/guess_chips.dart';
 
@@ -108,12 +111,13 @@ class _AskodoxMyPaymentAlertsScreenState extends ConsumerState<AskodoxMyPaymentA
   }
 
   Future<void> _create() => _run((repo) async {
-        await repo.createBusiness({
+        final made = await repo.createBusiness({
           'name': _name.text.trim(),
           'template': 'general',
           'registration_type': 'unregistered',
           if (_state != null) 'state_code': _state,
         });
+        if (mounted) unawaited(askodoxShowNewShop(ref, '${made['id'] ?? ''}'));
         _name.clear();
       });
 

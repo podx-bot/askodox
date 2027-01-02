@@ -28,6 +28,44 @@ Future<void> askodoxSetSideFixed(WidgetRef ref, bool fixed) async {
   }
 }
 
+/// When the app was left, and whether this person owns a shop (as the server said last, home_for_you.dart).
+const askodoxLeftAtPrefsKey = 'askodox.mode.at.v1';
+const askodoxOwnShopPrefsKey = 'askodox.mode.ownshop.v1';
+
+/// The side the app opens on by itself (owner 2027-01-02: "who has a business too, show business"): back within 3 hours =
+/// where they were; later My Business for whoever owns a shop, Me for everybody else. Nothing known = as it was left.
+bool askodoxOpeningSide({required bool last, bool? ownShop, DateTime? leftAt, required DateTime now}) =>
+    leftAt == null || ownShop == null || now.difference(leftAt) < const Duration(hours: 3) ? last : ownShop;
+
+Future<void> askodoxLeftNow(DateTime now) async {
+  try {
+    await (await SharedPreferences.getInstance()).setInt(askodoxLeftAtPrefsKey, now.millisecondsSinceEpoch);
+  } catch (_) {
+    // Not kept: the app opens on the side it was left on.
+  }
+}
+
+/// The empty Home comes to the front again: the same rule as at a start (an app that stayed in memory overnight).
+Future<void> askodoxBackOnEmptyHome(WidgetRef ref, DateTime now) async {
+  if (ref.read(askodoxSideFixedProvider)) return;
+  final side = ref.read(askodoxSellerModeProvider.notifier);
+  final last = ref.read(askodoxSellerModeProvider);
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final left = prefs.getInt(askodoxLeftAtPrefsKey);
+    final opens = askodoxOpeningSide(
+        last: last,
+        ownShop: prefs.getBool(askodoxOwnShopPrefsKey),
+        leftAt: left == null ? null : DateTime.fromMillisecondsSinceEpoch(left),
+        now: now);
+    if (opens == last || !side.mounted) return;
+    side.state = opens;
+    await prefs.setBool(askodoxSellerModePrefsKey, opens);
+  } catch (_) {
+    // As it was left.
+  }
+}
+
 /// The side an answer belongs to, when it is not the one in view: what the brain said, or a card of the person's own shop
 /// opened on the Me side. Null = the side stays.
 bool? askodoxSideOfAnswer({required bool seller, String? switchMode, String chatCard = '', String skill = ''}) {

@@ -16,6 +16,7 @@ import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxHubShows, a
 import '../../pos/domain/pos_money.dart' show askodoxShortPaise;
 import '../../pos/domain/money_ledger.dart' show askodoxItemsFromPhone;
 import '../../profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
+import '../data/home_for_you.dart';
 import '../domain/shopping_mode.dart';
 import 'chat_confirm_row.dart' show askodoxConfirmWords;
 import '../../../core/i18n/how_many.dart';
@@ -178,11 +179,17 @@ class AskodoxFreshHome extends ConsumerStatefulWidget {
   ConsumerState<AskodoxFreshHome> createState() => _AskodoxFreshHomeState();
 }
 
+/// The offer made for this person (the others are the shop's own numbers).
+const _you = 'you';
+
 class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with WidgetsBindingObserver {
   Timer? _every;
   bool _front = true;
   String _noDay = '';
   Set<String> _no = {};
+
+  /// The language of the screens, not of the last answer ([AskodoxFreshHome.lang] follows the talk).
+  String get _page => Localizations.localeOf(context).languageCode;
 
   String get _today {
     final d = widget.clock();
@@ -195,6 +202,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
     WidgetsBinding.instance.addObserver(this);
     _every = Timer.periodic(const Duration(minutes: 3), (_) => _fetchAgain());
     unawaited(_loadNo());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(_page));
+    });
   }
 
   /// Back on Home from a page over it (a bill was made, an order taken): the numbers are read again at once.
@@ -216,7 +226,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _fetchAgain();
+    if (state != AppLifecycleState.resumed) return;
+    if (!widget.chosen) unawaited(askodoxBackOnEmptyHome(ref, widget.clock()));
+    _fetchAgain();
   }
 
   /// The numbers and the greeting are read again (the old ones stay on screen until the new ones are here).
@@ -230,6 +242,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
       ref.invalidate(_yesterdayProvider(shop));
     }
     ref.invalidate(_cameTodayProvider);
+    unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(_page));
     setState(() {});
   }
 
@@ -278,9 +291,13 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
         : ref.watch(_yesterdayProvider(shop)).valueOrNull;
     final came = seller ? 0 : (ref.watch(_cameTodayProvider).valueOrNull ?? 0);
     final quiet = _noDay == _today ? _no : const <String>{};
-    final offer = shop == null || hub == null
-        ? null
-        : askodoxHomeOffers(hub, shop, lang, money: money).where((o) => !quiet.contains(o.id)).firstOrNull;
+    final you = ref.watch(askodoxHomeForYouProvider);
+    final offer = !seller && you.hasOffer
+        // Their own side: the one thing they were looking for (made for this person, home_for_you.dart).
+        ? AskodoxHomeOffer(_you, you.offerWords, say: you.offerSay)
+        : shop == null || hub == null
+            ? null
+            : askodoxHomeOffers(hub, shop, lang, money: money).where((o) => !quiet.contains(o.id)).firstOrNull;
 
     return Column(key: const Key('askodoxFreshHome'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // No friend's face here (owner 2026-12-28, "take it off"): he lives on /me/buddy.
@@ -357,8 +374,10 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
 
   Widget _offer(AskodoxHomeOffer offer, bool small) {
     String t(String te, String hi, String en) => switch (widget.lang) { 'te' => te, 'hi' => hi, _ => en };
-    // Dues are something ASKODOX sends (it may be changed first); orders and stock are only shown.
-    final sends = offer.id == 'dues';
+    // Dues are something ASKODOX sends (it may be changed first); orders and stock are only shown. [_you] is a question of its own.
+    final own = offer.id == _you, sends = offer.id == 'dues' || own;
+    final words = askodoxConfirmWords(widget.lang);
+    void done() => unawaited(ref.read(askodoxHomeForYouProvider.notifier).answeredOffer());
     const shape = StadiumBorder();
     // A button's own style replaces the theme's: name the letters again.
     final letters = TextStyle(
@@ -380,8 +399,15 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
               textStyle: letters),
           onPressed: widget.busy
               ? null
-              : () => offer.open.isNotEmpty ? unawaited(context.push(offer.open)) : widget.onSay(offer.say),
-          child: Text(sends ? t('పంపు', 'भेजो', askodoxSaid('Send')) : t('చూపించు', 'दिखाओ', askodoxSaid('Show'))),
+              : () {
+                  if (own) done();
+                  if (offer.open.isNotEmpty) {
+                    unawaited(context.push(offer.open));
+                  } else {
+                    widget.onSay(offer.say);
+                  }
+                },
+          child: Text(own ? words.yes : sends ? t('పంపు', 'भेजो', askodoxSaid('Send')) : t('చూపించు', 'दिखाओ', askodoxSaid('Show'))),
         ),
         if (sends) OutlinedButton(
           key: const Key('askodoxHomeOfferEdit'),
@@ -394,14 +420,14 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
               shape: shape,
               textStyle: letters),
           onPressed: widget.busy ? null : () => widget.onEdit(offer.say),
-          child: Text(askodoxConfirmWords(widget.lang).edit),
+          child: Text(words.edit),
         ),
         TextButton(
           key: const Key('askodoxHomeOfferNo'),
           style: TextButton.styleFrom(
               minimumSize: const Size(60, 52), foregroundColor: AskodoxLook.muted, shape: shape, textStyle: letters),
-          onPressed: () => unawaited(_sayNo(offer.id)),
-          child: Text(sends ? t('వద్దు', 'नहीं', askodoxSaid('No')) : t('తర్వాత', 'बाद में', askodoxSaid('Later'))),
+          onPressed: () => own ? done() : unawaited(_sayNo(offer.id)),
+          child: Text(own ? words.no : sends ? t('వద్దు', 'नहीं', askodoxSaid('No')) : t('తర్వాత', 'बाद में', askodoxSaid('Later'))),
         ),
       ]),
     ]);

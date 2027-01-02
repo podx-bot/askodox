@@ -30447,10 +30447,54 @@
       ]
     },
     {
+      "id": "home_follows_the_person",
+      "name": "The first page follows the person",
+      "purpose": "Home shows what fits THIS person (buying, looking for work, running a tailor shop ...), never the same fixed lines for everybody.",
+      "expected_behavior": "GET /api/me/home-asks gives four ready lines for Me, four for My Business and at most one offer, written by the AI from what ASKODOX already knows of the signed-in person (memory on) and their shops. Made in the background: at once when their life changed (a shop, another kind of work, another language), else a few times a day at most; nothing known or no AI = the fixed lines stay. Never an illness, a debt, a name or a number nobody said. An answered offer never comes again. On Auto the app opens where it was left within 3 hours, later on My Business for whoever owns a shop, else on Me; a side kept by hand stays. A business registered anywhere in the app opens My Business with that shop.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "chat"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/home-asks"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxHomeOfferYes"
+        ],
+        "symbols": [
+          "AskodoxHomeForYouStore",
+          "askodoxOpeningSide"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "side_chips_auto_side"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_home_for_you.py"
+        ],
+        "flutter": [
+          "test/look/home_for_you_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2027-01-02 owner asked: the Home cards are only fixed, show them by the buyer's way"
+      ]
+    },
+    {
       "id": "side_chips_auto_side",
       "name": "Chips at the side of the chat; the side follows the words",
       "purpose": "The talk stays empty and neat; nobody has to know whether they are on Me or My Business.",
-      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves between Me and My Business by the brain's switch_mode and says so in the talk and the header; a side or work chosen on the chat box's button stays until Auto. The three lines hold no side; the history shows both sides, each row says which.",
+      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves between Me and My Business by the brain's switch_mode (the AI says with every answer whose matter it is) and says so in the talk and the header; a tap on the name in the header goes to the other side; a side or work chosen on the chat box's button stays until Auto. The three lines hold no side; the history shows both sides, each row says which.",
       "roles": [
         "buyer",
         "seller"
@@ -30468,7 +30512,8 @@
         "keys": [
           "askodoxSideTab",
           "askodoxSideChips",
-          "askodoxHeaderSide"
+          "askodoxHeaderSide",
+          "askodoxHeaderSideSwitch"
         ],
         "symbols": [
           "AskodoxSideChips",

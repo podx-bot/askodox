@@ -12,6 +12,7 @@ import '../../core/ui/ui_switches.dart' show askodoxSkillCardsOn;
 import '../home/presentation/skill_cards.dart' show askodoxSkillOfPage, askodoxSkillCardRequestProvider, AskodoxSkillCardRequest;
 import '../../core/providers/backend_providers.dart';
 import '../business/presentation/biz_hub.dart' show askodoxBizHubProvider;
+import '../home/data/home_for_you.dart' show askodoxHomeForYouProvider;
 import '../home/domain/shopping_mode.dart';
 import '../money_home/money_home_pages.dart';
 import '../money_home/money_home_store.dart';
@@ -53,10 +54,12 @@ void askodoxOpenAgentPage(BuildContext context, AskodoxLaunchPage page, String? 
 /// next (owner audit 2026-12-26: a new seller landed on the Me side, where there is no shop).
 Future<void> askodoxShowNewShop(WidgetRef ref, String shopId) async {
   if (shopId.isEmpty) return;
-  final shop = ref.read(askodoxMoneyShopProvider.notifier);
+  // Read before the first wait: the page that made the shop may be gone by then.
+  final shop = ref.read(askodoxMoneyShopProvider.notifier), lines = ref.read(askodoxHomeForYouProvider.notifier);
   ref.invalidate(askodoxMyShopsProvider);
   ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
   await askodoxSetSellerMode(ref, true);
+  lines.again(); // another life, other lines on Home
   await shop.choose(shopId);
 }
 
@@ -540,10 +543,7 @@ class AskodoxOneShopSetup extends ConsumerWidget {
         // The card is a scrolling page of its own: inside another scroll it needs a height.
         builder: (context, box) => SizedBox(
           height: box.hasBoundedHeight ? box.maxHeight : MediaQuery.sizeOf(context).height * .62,
-          child: AskodoxEarnStart(onCreated: (id) async {
-            await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
-            ref.invalidate(askodoxMyShopsProvider);
-          }),
+          child: AskodoxEarnStart(onCreated: (id) => askodoxShowNewShop(ref, id)),
         ),
       );
 }
