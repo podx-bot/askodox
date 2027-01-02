@@ -19,10 +19,10 @@ NEW = "no shop or business on ASKODOX"
 # (who, what is known, language, letters, an offer is possible, words one of which must be in a list: (side, pattern) or None)
 LIVES = [
     ("wants a fridge", [NEW, "buyer -- fridge (budget: 20000) [active]", '2027-01-01: asked about "frize konali" (active)'], "te", "native", True, ("me", r"ఫ్రిజ్|ఫ్రిడ్జ్")),
-    ("looks for a driver's job", [NEW, "service_taker -- driver job (location: Vuyyuru) [active]", '2027-01-01: asked about "driver job undha" (active)'], "te", "native", True, ("me", r"ఉద్యోగ|జాబ్|పని|డ్రైవర")),
+    ("looks for a driver's job", [NEW, "looks for a job, a worker or a service -- driver job (location: Vuyyuru) [active]", '2027-01-01: asked about "driver job undha" (active)'], "te", "native", True, ("me", r"ఉద్యోగ|జాబ్|పని|డ్రైవర")),
     ("owns a tailor shop", ["owns: Sai Tailors [Tailor]", "buyer -- sewing machine [completed]"], "te", "native", False, ("shop", r"బట్ట|కొలత|బ్లౌజ్|కుట్ట|ఆర్డర్|బిల్")),
     ("owns a chicken shop", ["owns: Chicken and Mutton Shop [Chicken / mutton shop]", "buyer -- deep freezer [active]", 'About this person (they said earlier) -- Town: Vuyyuru'], "te", "native", True, ("me", r"ఫ్రీజర్|ఫ్రిజ్")),
-    ("gives jobs now", ["owns: Ravi Tiffins [Tiffin centre]", '2027-01-01: asked about "iddaru panivallu kavali" (active)', "service_taker -- workers for a tiffin centre [active]"], "te", "native", True, ("shop", r"పని|వర్కర్|మనుషు")),
+    ("gives jobs now", ["owns: Ravi Tiffins [Tiffin centre]", '2027-01-01: asked about "iddaru panivallu kavali" (active)', "looks for a job, a worker or a service -- workers for a tiffin centre [active]"], "te", "native", True, ("shop", r"పని|వర్కర్|మనుషు")),
     ("works in a shop", ["works in (not the owner): Lakshmi Kirana [Kirana]", 'asked about "cricket score"'], "te", "native", False, None),
     ("a student", [NEW, "About this person (they said earlier) -- Work: 10th class student", '2027-01-01: asked about "fractions ante enti" (active)'], "te", "native", False, None),
     ("an English phone", [NEW, "buyer -- washing machine [active]", '2027-01-01: asked about "washing machine 7kg kavali" (active)'], "en", "native", True, ("me", r"(?i)washing|machine")),

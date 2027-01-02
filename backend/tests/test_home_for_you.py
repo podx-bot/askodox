@@ -122,7 +122,7 @@ def test_no_answer_keeps_the_old_lines_and_rests_an_hour(db):
 
 
 @pytest.mark.parametrize("line", ["షుగర్ మందులు చూపించు", "9848012345 కి కాల్ చెయ్యి", "₹4500 ఫ్రిజ్ చూపించు", "https://x.in చూడు", "Show me fridges now",
-                                  "అ", "ఇది చాలా చాలా పెద్ద వాక్యం దీన్ని ఎవరూ బటన్ మీద చదవలేరు కదా మరి"])
+                                  "అ", "నాకు వ్యాపారం లేదు", "ఇది చాలా చాలా పెద్ద వాక్యం దీన్ని ఎవరూ బటన్ మీద చదవలేరు కదా మరి"])
 def test_what_never_stands_on_a_screen(line):
     made = home_for_you.clean(json.dumps({"me": [line, *GOOD["me"][:2]], "shop": [], "offer": {"words": line, "say": line}}), "buyer -- fridge", "te", "native", "n1")
     assert made["me"] == GOOD["me"][:2] and made["offer"] is None

@@ -56,7 +56,7 @@ A line = what THE PERSON would say to ASKODOX (a tap says it for them): a reques
 ASKODOX does: find, compare and order things; shops and services near them; jobs and workers; a ride or a parcel; reminders of bills to pay; what they spent
 (from payment messages); what to cook; explain, teach, write, make a poster or a picture; for a business: bills, dues, stock, today's sales, orders, tables,
 bookings, workers' attendance, offers, the shop's link, item photos, GST. Nothing else.
-Never a person's name, a phone number, a price or a number that is not below.
+Never a person's name or a phone number; a place, a price or a number only when it is below.
 
 WHAT IS KNOWN
 {known}
@@ -69,6 +69,7 @@ _YES = re.compile(r"^(?:అవును|ఆ|హా|हाँ|हां|yes|avunu
 _PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|అప్పు|డాక్టర్|లాయర్|విడాకు|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|कर्ज|उधार|डॉक्टर|वकील|तलाक"
                       r"|\b(?:fever|patient|pain|sugar|bp|appu\w*|karz\w*|loans?|jwaram|bukhar|doctor|lawyer|divorce)\b", re.IGNORECASE)
 _NO_OFFER = re.compile(r"health|medic|doctor|hospital|clinic|pharm|lawyer|legal|advocate|matrimon|loan|insur|డాక్టర్|ఆస్పత్రి|ఆసుపత్రి|లాయర్|మందు|డాక్టరు|डॉक्टर|अस्पताल|वकील|दवा", re.IGNORECASE)
+_HAS_NONE = re.compile(r"(?:లేదు|కాదు|नहीं(?: है)?)$|^i (?:have|do) (?:no|not)\b", re.IGNORECASE)
 _ODD = re.compile(r"https?:|www\.|[@#*{}\[\]<>|\\]")
 
 
@@ -166,6 +167,8 @@ def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, w
     line = " ".join(str(text or "").split()).strip(" .।\"'-")
     if not 2 < len(line) <= longest or len(line.split()) > words or _ODD.search(line) or re.search(r"\d[\d\s-]{5,}\d", line):
         return ""
+    if _HAS_NONE.search(line):  # "I have no business": asks for nothing
+        return ""
     if not shop and (_PRIVATE.search(line) or memory_facts._blocked(line)):
         return ""
     if any(n not in known for n in re.findall(r"\d{2,}", line)):
@@ -250,7 +253,7 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
         if start:
             _making.add(user)
     if start:
-        known = "\n".join([*mine, *(["no shop or business on ASKODOX"] if not mine else []), *past])[:3000]
+        known = "\n".join([*mine, *(["no shop or business on ASKODOX"] if not mine else []), *past]).replace("service_taker -- ", "looks for a job, a worker or a service -- ")[:3000]
 
         def make() -> None:
             made = None
