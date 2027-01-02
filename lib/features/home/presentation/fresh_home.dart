@@ -7,9 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../config/theme/askodox_fonts.dart';
 import '../../../config/theme/askodox_look.dart';
+import '../../../core/app_files/app_picture.dart';
 import '../../../core/i18n/talk_lines.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../agents/agent_picker.dart' show askodoxSidePagesProvider;
+import '../../auth/presentation/opening_look.dart' show askodoxOpeningPictures;
 import '../../business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider, askodoxBizRoute;
 import '../../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider;
 import '../../pos/data/pos_repository.dart' show AskodoxJson, askodoxHubShows, askodoxPosInt, askodoxPosMap, askodoxPosRepositoryProvider;
@@ -301,13 +303,16 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
 
     return Column(key: const Key('askodoxFreshHome'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       // No friend's face here (owner 2026-12-28, "take it off"): he lives on /me/buddy.
-      Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
-          key: const Key('askodoxHomeGreeting'),
-          style: TextStyle(
-              fontSize: widget.guidance != null ? 21 : (small ? 23 : 27),
-              height: 1.45,
-              fontWeight: FontWeight.w700,
-              color: AskodoxLook.text)),
+      if (widget.guidance == null && !small && !widget.chosen)
+        _band(askodoxDayGreeting(widget.clock(), lang, name), seller: seller)
+      else
+        Text(widget.guidance ?? askodoxDayGreeting(widget.clock(), lang, name),
+            key: const Key('askodoxHomeGreeting'),
+            style: TextStyle(
+                fontSize: widget.guidance != null ? 21 : (small ? 23 : 27),
+                height: 1.45,
+                fontWeight: FontWeight.w700,
+                color: AskodoxLook.text)),
       if (sales != null)
         _number(
           key: const Key('askodoxHomeToday'),
@@ -330,6 +335,44 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
       widget.asks(offer != null && !widget.chosen),
     ]);
   }
+
+  /// The greeting over a picture of the side one stands on: the bazaar for oneself, the street of shops for a business (owner
+  /// 2027-01-02, docs/designs/opening-pages, part 3). The picture comes from the server and is kept on the phone; without it the
+  /// band is plain teal. Small phones keep only the words.
+  Widget _band(String words, {required bool seller}) => Container(
+        key: const Key('askodoxHomeBand'),
+        height: 180,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: AskodoxLook.dock, borderRadius: BorderRadius.circular(30)),
+        child: Stack(fit: StackFit.expand, children: [
+          ExcludeSemantics(
+            child: AskodoxAppPicture(seller ? askodoxOpeningPictures.join : askodoxOpeningPictures.welcome,
+                fallback: ColoredBox(color: AskodoxLook.dock)),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AskodoxLook.dock.withValues(alpha: 0), AskodoxLook.dock.withValues(alpha: .9)],
+                stops: const [.35, 1],
+              ),
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.bottomStart,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Text(words,
+                  key: const Key('askodoxHomeGreeting'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                  style: const TextStyle(fontSize: 28, height: 1.4, fontWeight: FontWeight.w700, color: AskodoxLook.dockInk)),
+            ),
+          ),
+        ]),
+      );
 
   Widget _number({
     required Key key,

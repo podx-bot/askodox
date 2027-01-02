@@ -18,6 +18,7 @@ import 'package:podx/config/router/app_router.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import 'package:podx/config/theme/askodox_new_look.dart';
 import 'package:podx/core/api/api_client.dart';
+import 'package:podx/core/app_files/app_picture.dart';
 import 'package:podx/core/offline/offline_models.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
@@ -47,6 +48,9 @@ Future<void> _save(WidgetTester tester, String name) async {
   if (_folder.isEmpty) return;
   await tester.runAsync(() async {
     await Future<void>.delayed(const Duration(milliseconds: 400));
+    for (final e in find.byType(Image, skipOffstage: false).evaluate().toList()) {
+      await precacheImage((e.widget as Image).image, e, onError: (_, __) {});
+    }
   });
   await _frames(tester, 6);
   await tester.runAsync(() async {
@@ -66,7 +70,9 @@ void main() {
     await lookFont('Roboto', ['$material/Roboto-Regular.ttf', '$material/Roboto-Medium.ttf', '$material/Roboto-Bold.ttf']);
     await lookFont('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
     askodoxApplyOwnerUi();
+    AskodoxAppPictures.instance.fetch = (name) async => File('$files/$name').readAsBytesSync();
   });
+  tearDownAll(() => AskodoxAppPictures.instance.fetch = null);
   tearDown(() {
     AskodoxLook.setFresh(false);
     askodoxSellerMode = false;
