@@ -27,6 +27,7 @@ MINE: Dict[str, Tuple[str, ...]] = {
     "pos_month_members": ("customer_user", "customer_phone"), "pos_term_members": ("customer_user", "phone"),
     "pos_seat_tickets": ("customer_user", "phone"), "pos_table_reservations": ("customer_user",),
     "pos_selfshop_sessions": ("customer_user",), "pos_advance_consents": ("phone_key",), "escrow_holds": ("buyer_user",),
+    "pos_runs_out": ("phone_key",), "pos_runs_out_made": ("phone_key",),  # how long what I took from a shop lasts
     "fu_plans": ("customer_user", "phone"), "hk_tokens": ("customer_user", "phone"), "hk_prescriptions": ("phone",),
     # my rides, parcels, home work
     "delivery_jobs": ("requester",), "dispatch_ratings": ("by_user",), "mobility_reports": ("reporter",),
@@ -45,6 +46,7 @@ MINE: Dict[str, Tuple[str, ...]] = {
 # Never handed over, whatever the row: staff's own notes about a claim (owner 2026-12-26: "tell nobody").
 LEFT_OUT: Dict[str, Tuple[str, ...]] = {"pos_fair": ("mark", "verdict", "rider_user"), "app_calls": ("offer", "answer"),
                                         "pos_reviews": ("reports", "checked_at"),  # who reported it, when staff looked
+                                        "pos_runs_out": ("by_user",),  # who in the shop wrote it
                                         "driver_kyc_profiles": ("reviewed_by",), "driver_kyc_documents": ("reviewed_by",)}
 
 # Tables that name a person and are NOT part of that person's file, with the reason.
