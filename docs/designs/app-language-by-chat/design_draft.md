@@ -21,9 +21,12 @@ The answers never depend on it: whoever wants English buttons and Telugu answers
   - the words now are in X's own letters (voice is written so), or they chose to read those letters. Somebody who types Telugu in English letters
     may not read Telugu letters: never asked.
   - the answer is an ordinary one: no search, card, page, chips of its own question, nothing offered already, asks nothing.
+  - the words of X are all there (English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi today); the others are still being written line by line;
+  - the buttons have been in this language for a day, and nobody changed them in the last 90 days: a change seen between two turns (menu, sign-up, or
+    said in the chat) is their own wish, never questioned;
   - not asked in the last 21 days; after a second time 90 days; after a third never again by itself.
 - The words of the question, and what is said after yes / change / no, are written by the AI in one small call when the moment comes (about one
-  call a person in three weeks). The same call may say "not now": sad, ill, angry, in a hurry, in danger.
+  call a person in three weeks). The same call may say "not now": sad, ill, angry, in a hurry, in danger. It gets 3 seconds: later = not today.
 
 ## Where
 - `backend/app/services/screen_language.py`: the rule for the brain, the moment, the question, their answer. Kept: two columns on
@@ -36,3 +39,11 @@ The answers never depend on it: whoever wants English buttons and Telugu answers
 ## Not in it
 - Somebody who is not signed in is never asked (nothing is kept about them); saying it works for them too.
 - The voice of payment messages has its own language setting.
+
+## After one fresh review (2027-01-02), built in
+- "Put it back in English" was followed by "in Telugu too?" under the next answer: their own changes are noticed now.
+- A yes to a bill or a reminder could have been taken for ours: never asked under an answer of a talk that may wait for a yes, nor beside result cards.
+- "English" said to "in which language?" is no wish for the answers.
+- The rest of a message stays ("in Telugu, and show me fridges"); the language the buttons are in already changes nothing.
+- The shop's helper does not take the turn from it; the checker of testers' answers knows the question is no mistake.
+- The look on every turn uses the thread's own connection and no write lock.

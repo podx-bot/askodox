@@ -1039,7 +1039,7 @@ PLANNER_PROMPT = (
     "buy, to find shops / people, for videos, for advice / a decision, or when they tell ASKODOX to do it for them (save this "
     "bill, remind me on Sunday). Always false when they ask for a figure, a record or a fact of their OWN shop or money (how much did I sell, who owes me, what "
     "came in, who is on leave): that is read from their books, never explained. Always false for ASKODOX itself, the app they are talking in: where one of its pages is, where it "
-    "saved something, how to see, open or use a part of it.\n"
+    "saved something, how to see, open or use a part of it, how to change its language.\n"
     "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
     "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
@@ -2364,6 +2364,7 @@ class UniversalAIAssistantService:
         work_now: str = "",
         places: dict[str, Any] | None = None,
         keep: Any = None,
+        screens: str = "",
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -2412,8 +2413,8 @@ class UniversalAIAssistantService:
 
         def moved(answer: dict[str, Any]) -> dict[str, str]:
             """Where the app goes with this answer, and the language its buttons get."""
-            language = screen_language.of(answer.get("app_language")) if screen_language.CAPABILITY in (capabilities or ()) else ""
-            return {**place(answer), **({"app_language": language} if language else {})}
+            language = screen_language.of(answer.get("app_language")) if screens else ""
+            return {**place(answer), **({"app_language": language} if language not in ("", screens) else {})}
 
         def place(answer: dict[str, Any]) -> dict[str, str]:
             if places is None:
@@ -2506,7 +2507,7 @@ class UniversalAIAssistantService:
             + exact_sums.prompt_block(capabilities)
             + to_pay_talk.prompt_block(capabilities)
             + one_setup.where_block(capabilities)
-            + (screen_language.RULES if screen_language.CAPABILITY in (capabilities or ()) else "")
+            + (screen_language.RULES if screens else "")
             + law_library.prompt_block(clean)
             + money_library.prompt_block(clean)
             + "Known user location rule: if a known location is given below, treat the location "
@@ -2726,10 +2727,10 @@ class UniversalAIAssistantService:
                             "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": chips}
             data = one_setup.filled(data, capabilities)
             screens_to = moved(data).get("app_language", "")
-            if screens_to:  # the app changes its own language now: no page, no way through menus, no card beside it
-                data = {**data, "where": "", "go_page": "", "app_action": None, "chat_card": "", "skill": "", "make": "", "sums": False}
-                domain, transactional, action = "GENERAL", False, "app_language"
-                entities.pop("skill", None)
+            if screens_to:  # the app changes its own language now: no page and no way through menus for it; what else they asked for stays
+                data = {**data, "where": "", "go_page": "", "app_action": None}
+                if not transactional and not data.get("chat_card") and not data.get("make"):
+                    action = "app_language"
                 print(f"ASKODOX SCREENS: to={screens_to}", flush=True)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,

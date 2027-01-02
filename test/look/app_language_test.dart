@@ -116,7 +116,17 @@ void main() {
       await _frames(tester, 40);
     }
 
+    // The three lines: what the language of the buttons means to the person.
+    Future<void> menu(String shot) async {
+      await tester.tap(find.byKey(const Key('askodoxHeaderMenu')).first);
+      await _frames(tester, 16);
+      await _save(tester, shot);
+      await tester.tapAt(const Offset(380, 800));
+      await _frames(tester, 16);
+    }
+
     expect(locale(), 'en');
+    await menu('language-0-menu-english');
     const ask = 'బటన్లు, పేజీలు కూడా తెలుగులో పెట్టనా?';
     await say('పిల్లలకి పొద్దున్నే ఏ టిఫిన్ పెడితే మంచిది?', {
       'reply': 'ఇడ్లీ, పెసరట్టు మంచివి. ఒక గుడ్డు లేదా పాలు కూడా ఇస్తే మధ్యాహ్నం వరకు ఆకలి వేయదు.\n\n$ask',
@@ -131,6 +141,7 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString('askodox.locale'), 'te', reason: 'also after the app was closed');
     expect(find.textContaining('ఇప్పుడు తెలుగులో ఉన్నాయి'), findsWidgets, reason: 'the talk stays on the screen');
     await _save(tester, 'language-2-telugu');
+    await menu('language-3-menu-telugu');
 
     // English buttons again, in the same talk: the answers stay in Telugu.
     await say('బటన్లు మళ్ళీ ఇంగ్లీష్‌లో పెట్టు', {'action': 'app_language', 'reply': 'సరే, బటన్లు ఇంగ్లీష్‌లో ఉన్నాయి.', 'app_language': 'en'});

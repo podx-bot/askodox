@@ -169,6 +169,7 @@ one text, one translation or one answer in a language is no wish, and neither is
 "oru veedu venam" -> {{"shows": "ml", "before": "", "means": "wants a house", "wish": ""}}
 "ekta bari bhara nebo" -> {{"shows": "bn", "before": "", "means": "wants to rent a house", "wish": ""}}
 "mala ghar pahije" -> {{"shows": "mr", "before": "", "means": "wants a house", "wish": ""}}
+"app motham english lo pettu" -> {{"shows": "te", "before": "", "means": "wants the app's buttons in English", "wish": ""}}
 "how much petrol for 50 km" -> {{"shows": "en", "before": "", "means": "how much petrol 50 km needs", "wish": ""}}
 
 {before}THE MESSAGE: {words}

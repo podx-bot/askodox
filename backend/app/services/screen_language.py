@@ -12,23 +12,29 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Optional
 
+from app.database.reader import read_conn
 from app.services import app_words, auto_language, read_script, romanized_language
 
-CAPABILITY = "app_language"
+WHICH = "which"  # the open question is "in which language?"
 AUTO = auto_language.AUTO  # like the phone
 NAMES = {"en": "English", "te": "Telugu", **{code: name.split(" (")[0] for code, name in app_words.LANGUAGES.items()}}  # what the app can show its buttons and pages in
+READY = ("en", "te", *(code for code in app_words.LANGUAGES if app_words.checked(code)))  # every word is there; the others are still being written
 OWN = {"te": "తెలుగు", "hi": "हिन्दी", "ta": "தமிழ்", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "mr": "मराठी", "bn": "বাংলা", "gu": "ગુજરાતી", "pa": "ਪੰਜਾਬੀ",
        "or": "ଓଡ଼ିଆ", "ur": "اردو", "as": "অসমীয়া", "en": "English"}
 QUIET_DAYS = (0, 21, 90)  # before the first, the second and the third time; after that it is never asked again by itself
+WAIT = 3.0  # seconds the answer may wait for the question
 TALKED = 3  # so many times in a row in another language than the buttons
 
 RULES = (
     "THE APP'S OWN LANGUAGE: the app changes the language of its buttons, menus and pages by itself when you return one more key, app_language = one of these codes: "
-    + ", ".join(f"{code} {name}" for code, name in NAMES.items()) + "; or auto = like the phone. Return it when they want the APP, its buttons, menu, screens, pages or 'everything' in a "
+    + ", ".join(f"{code} {name}" for code, name in NAMES.items()) + "; or auto when they want it the same as their phone. Return it when they want the APP, its buttons, menu, screens, pages or 'everything' in a "
     "language, in any words or spelling, also when they ask how or where to change the app's language and name one, or say yes to your own question about it. "
     "The reply is then ONE short line that the buttons and pages are now in that language, said in the language THEY speak: never where to tap, no where, no app_action, no steps. "
-    "They want to change it and name no language: ask in one line which one, without the key. It is ONLY about the app itself: an answer, a text or a translation in "
-    "a language ('tell me in Hindi', 'write this in English') and the language of the payment voice are never app_language. "
+    "Every word is ready in " + ", ".join(NAMES[code] for code in READY) + "; for any other language add that the words will change little by little. "
+    "When they ask for something else in the same message, do that too, as always. Never return it for the language the buttons are in already. "
+    "They want to change it and NAME no language ('change the app language'): leave the key out and ask in one line which language they want; never take the one they speak "
+    "or the one it is in now. It is ONLY about the app itself: an answer, a text or a translation in a language ('tell me in Hindi', 'write this in English') is never app_language, and "
+    "the payment voice has its own page, as always. "
 )
 
 
@@ -39,8 +45,16 @@ def of(value: Any) -> str:
     return AUTO if text == AUTO else short if short in NAMES else next((code for code, name in NAMES.items() if name.lower() == text), "")
 
 
-def line(screens: str) -> str:
-    return f"The app's buttons and pages are in {NAMES[screens]} now.\n" if screens in NAMES else ""
+def line(screens: str, asked: str = "") -> str:
+    """For this turn: what they are in now, and our own open question about it (``asked`` = a language, or WHICH)."""
+    if screens not in NAMES:
+        return ""
+    if asked == WHICH:
+        return (f"The app's buttons and pages are in {NAMES[screens]} now. You have just asked them in which language these should be: the language they name now is app_language, and "
+                "not the language of your answers.\n")
+    return f"The app's buttons and pages are in {NAMES[screens]} now.\n" + (
+        f"You have just asked them whether the app's buttons and pages should be in {NAMES[asked]} too. When these words agree, in any way, return app_language = {asked} and say it is done; "
+        "when they name another language, that one; when they refuse or speak of something else, leave it out and answer them.\n" if asked in NAMES else "")
 
 
 # ------------------------------------------------------------------------------------------------------------------ the moment
@@ -54,46 +68,52 @@ def _connect(db: str) -> sqlite3.Connection:
     return conn
 
 
-def _asked(db: str, user: str) -> dict[str, Any]:
-    with closing(_connect(db)) as conn:
-        row = conn.execute("SELECT screens_asked FROM spoken_languages WHERE user_id = ?", (user,)).fetchone()
+def _kept(db: str, user: str) -> tuple[list[str], dict[str, Any]]:
+    """(the languages of their last turns, what is known about asking). Runs on every turn: the thread's own connection, one row."""
     try:
-        kept = json.loads(row[0]) if row and row[0] else {}
+        row = read_conn(db).execute("SELECT recent, screens_asked FROM spoken_languages WHERE user_id = ?", (user,)).fetchone()
+    except sqlite3.OperationalError:  # the first turn of this server
+        _connect(db).close()
+        return [], {}
+    try:
+        kept = json.loads(row[1]) if row and row[1] else {}
     except ValueError:
         kept = {}
-    return kept if isinstance(kept, dict) else {}
+    return str(row[0]).split() if row else [], kept if isinstance(kept, dict) else {}
 
 
-def may_ask(db: str, user: str, now: datetime) -> bool:
-    kept = _asked(db, user)
-    times = int(kept.get("times") or 0)
-    if times >= len(QUIET_DAYS):
-        return False
-    wait = max(QUIET_DAYS[times], 1 if kept.get("tried") else 0)
-    last = max(str(kept.get("at") or ""), str(kept.get("tried") or ""))
-    return not last or now - datetime.fromisoformat(last) >= timedelta(days=wait)
-
-
-def note(db: str, user: str, now: datetime, *, asked: bool) -> None:
-    """Asked: counted. Not asked after all (a bad moment, no good words): tomorrow at the earliest."""
-    kept = _asked(db, user)
-    kept = {**kept, "at": now.isoformat(), "times": int(kept.get("times") or 0) + 1} if asked else {**kept, "tried": now.isoformat()}
+def _keep(db: str, user: str, kept: dict[str, Any]) -> None:
     with closing(_connect(db)) as conn:
         conn.execute("INSERT INTO spoken_languages(user_id, screens_asked) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET screens_asked = excluded.screens_asked",
                      (user, json.dumps(kept)))
         conn.commit()
 
 
-def keeps_talking(db: str, user: str, words: str, screens: str) -> str:
-    """The language they have been speaking for a while, when the buttons are in another one and they can read it; else ''. These words are not
-    learned yet."""
-    if not user or screens not in NAMES or len(auto_language.words_of(words)) < 2:
+def may_ask(kept: Mapping[str, Any], now: datetime) -> bool:
+    times = int(kept.get("times") or 0)
+    waits = [("since", 1), ("chosen", QUIET_DAYS[-1]), ("tried", 1), ("at", QUIET_DAYS[min(times, len(QUIET_DAYS) - 1)])]
+    return times < len(QUIET_DAYS) and bool(kept.get("since")) and all(
+        not kept.get(key) or now - datetime.fromisoformat(str(kept[key])) >= timedelta(days=days) for key, days in waits)
+
+
+def note(db: str, user: str, now: datetime, *, asked: bool) -> None:
+    """Asked: counted. Not asked after all (a bad moment, no good words, too slow): tomorrow at the earliest."""
+    kept = _kept(db, user)[1]
+    _keep(db, user, {**kept, "at": now.isoformat(), "times": int(kept.get("times") or 0) + 1} if asked else {**kept, "tried": now.isoformat()})
+
+
+def due(db: str, user: str, words: str, screens: str, now: datetime) -> str:
+    """The language they have been speaking for a while, when the buttons are in another one, they can read it and it may be asked; else ''. These
+    words are not learned yet. Buttons that changed since the last turn were changed by them (in the menu or by talking): long quiet."""
+    if not user or screens not in NAMES:
         return ""
-    with closing(auto_language._connect(db)) as conn:
-        row = conn.execute("SELECT recent FROM spoken_languages WHERE user_id = ?", (user,)).fetchone()
-    before = str(row[0]).split()[-(TALKED - 1):] if row else []
+    recent, kept = _kept(db, user)
+    if kept.get("seen") != screens:
+        _keep(db, user, {**kept, "seen": screens, **({"chosen": now.isoformat()} if kept.get("seen") else {"since": now.isoformat()})})
+        return ""
+    before = recent[-(TALKED - 1):]
     spoken = before[-1] if len(before) == TALKED - 1 and len(set(before)) == 1 else ""
-    if spoken not in NAMES or spoken == screens:
+    if spoken not in READY or spoken == screens or len(auto_language.words_of(words)) < 2 or not may_ask(kept, now):
         return ""
     script = romanized_language.script_language(words)
     if script:
@@ -115,7 +135,7 @@ Then your whole reply is {{"now": false}}
 
 Otherwise one JSON, every line in simple spoken {spoken}, {letters}, polite, one short sentence, no name, no number, no mark:
 {{"now": true, "ask": "the question, ending in ?", "yes": "said after they agree: the buttons and pages are in {spoken} now", "no": "said after they refuse: fine, it stays as it is",
-"which": "said when they want another language: which language do they want?", "chips": ["Yes", "Change", "No" as the three short words people say in {spoken}]}}"""
+"which": "said when they want another language: which language do they want, ending in ?", "chips": ["Yes", "Change", "No" as the three short words people say in {spoken}]}}"""
 
 
 def write(service: Any, words: str, reply: str, spoken: str, screens: str) -> Optional[dict[str, Any]]:
@@ -133,7 +153,7 @@ def write(service: Any, words: str, reply: str, spoken: str, screens: str) -> Op
     if not isinstance(said, dict) or said.get("now") is not True:
         return None
     lines = {key: " ".join(str(said.get(key) or "").split()) for key in ("ask", "yes", "no", "which")}
-    if not all(_fits(text, spoken) for text in lines.values()) or not lines["ask"].endswith(("?", "؟")):
+    if not all(_fits(text, spoken) for text in lines.values()) or not all(asks(lines[key]) for key in ("ask", "which")):
         return None
     chips = CHIPS.get(spoken) or [" ".join(str(c).split()) for c in said.get("chips") or []]
     if len(chips) != 3 or len(set(chips)) != 3 or not all(0 < len(c) <= 20 and _fits(c, spoken) for c in chips):
@@ -147,6 +167,14 @@ def _fits(text: str, spoken: str) -> bool:
         script is None and text.isascii() if spoken == "en" else script == spoken or spoken in auto_language._SHARED.get(script or "", ()))
 
 
+def asks(text: str) -> bool:
+    return str(text or "").rstrip(" *_\n").endswith(("?", "؟"))
+
+
+# Answers of a talk that may still wait for a yes, or that the app shows in its own way (the same as answer_checker._may_tell).
+_NOT_UNDER = {"ask_side", "clarify_need", "sums", "exact_sums", "work_talk", "act_on_option", "create_poster", "to_pay", "keep", "refuse", "shop_talk", "app_language"}
+
+
 def ordinary(out: Any) -> bool:
     """An answer that is finished and has nothing else of its own on it: one more line may stand under it."""
     from app.services import prepared
@@ -154,16 +182,21 @@ def ordinary(out: Any) -> bool:
     return bool(out.source == "universal_ai" and out.reply.strip() and not (
         out.transactional or out.search_ready or out.chat_card or out.app_action or out.card or out.keep or out.to_chat or out.open_page or out.shop_menu
         or out.intelligence or out.buying_guide or out.next_question or out.story_pictures or out.switch_mode or out.switch_shop or out.app_language
-        or (out.entities or {}).get("offered_to_keep")
-        or out.action in ("ask_side", "clarify_need", "sums", "exact_sums")) and not prepared.asks(out.reply))
+        or (out.entities or {}).get("offered_to_keep") or (out.entities or {}).get("waits") or out.action in _NOT_UNDER) and not prepared.asks(out.reply))
 
 
 # ------------------------------------------------------------------------------------------------------------------ their answer
+def just_asked(state: Mapping[str, Any], last: str) -> bool:
+    from app.services import shop_talk
+
+    return bool(state.get("ask")) and shop_talk._bare(state["ask"]) in shop_talk._bare(last)
+
+
 def heard(state: Mapping[str, Any], words: str, last: str) -> str:
     """'yes' / 'change' / 'no' to the question, when it is the last thing they read; '' = something else (the AI hears it)."""
     from app.services import shop_talk
 
-    if not state.get("ask") or shop_talk._bare(state["ask"]) not in shop_talk._bare(last):
+    if not just_asked(state, last) or state.get("to") == WHICH:
         return ""
     said = re.sub(r"[.!,।\s]+", " ", str(words or "")).strip().casefold()
     yes, change, no = (str(c).casefold() for c in (*(state.get("chips") or ()), "", "", "")[:3])

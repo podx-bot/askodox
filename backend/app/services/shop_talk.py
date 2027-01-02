@@ -1859,6 +1859,13 @@ class TalkStore:
             row = conn.execute("SELECT state FROM shop_talks WHERE app_user_id = ?", (user,)).fetchone()
         return json.loads(row["state"]) if row else {}
 
+    def peek(self, user: str) -> dict[str, Any]:
+        """The same for a look on many turns: no tidying, no write lock."""
+        from app.database.reader import read_conn
+
+        row = read_conn(self.db_path).execute("SELECT state, at FROM shop_talks WHERE app_user_id = ?", (user,)).fetchone()
+        return json.loads(row[0]) if row and row[1] >= time.time() - FRESH_S else {}
+
     def keep_bill_read(self, user: str, business: str, bill: dict[str, Any]) -> None:
         """A supplier bill the camera / chat card just read: "save it" said later, or after the app was closed, still finds it."""
         if not bill.get("lines"):

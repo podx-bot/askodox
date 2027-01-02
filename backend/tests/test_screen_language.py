@@ -27,40 +27,60 @@ def test_only_languages_the_app_has():
     assert "app_language" in sl.RULES and sl.line("te") == "The app's buttons and pages are in Telugu now.\n" and sl.line("auto") == ""
 
 
+def seen(db, screens="en", days=5):
+    """The buttons have been in this language for some days."""
+    assert sl.due(db, ME, TALK, screens, NOW - timedelta(days=days)) == ""
+
+
+def due(db, words=TALK, screens="en", now=NOW, who=ME):
+    return sl.due(db, who, words, screens, now)
+
+
 def test_three_in_a_row_in_letters_they_read(db):
-    assert sl.keeps_talking(db, ME, TALK, "en") == "", "nothing is known yet"
+    seen(db)
+    assert due(db) == "", "nothing is known yet"
     spoke(db, "te")
-    assert sl.keeps_talking(db, ME, TALK, "en") == ""
+    assert due(db) == ""
     spoke(db, "te")
-    assert sl.keeps_talking(db, ME, TALK, "en") == "te" and sl.keeps_talking(db, ME, TALK, "te") == "" and sl.keeps_talking(db, "", TALK, "en") == ""
-    assert sl.keeps_talking(db, ME, "naaku manchi fridge cheppu", "en") == "", "types in English letters: may not read Telugu letters"
+    assert due(db) == "te" and due(db, who="") == ""
+    assert due(db, "naaku manchi fridge cheppu") == "", "types in English letters: may not read Telugu letters"
     read_script.save(db, ME, read_script.NATIVE)
-    assert sl.keeps_talking(db, ME, "naaku manchi fridge cheppu", "en") == "te", "chose to read Telugu letters"
-    assert sl.keeps_talking(db, ME, "मुझे फ्रिज लेना है", "en") == "" and sl.keeps_talking(db, ME, "సరే", "en") == ""
+    assert due(db, "naaku manchi fridge cheppu") == "te", "chose to read Telugu letters"
+    assert due(db, "मुझे फ्रिज लेना है") == "" and due(db, "సరే") == ""
     spoke(db, "hi")
-    assert sl.keeps_talking(db, ME, TALK, "en") == "", "mixed: no language of theirs"
+    assert due(db) == "", "mixed: no language of theirs"
 
 
-def test_english_and_a_shared_script(db):
-    spoke(db, "en", "en")
-    assert sl.keeps_talking(db, ME, "Please tell me which fridge uses less electricity", "te") == "en" and sl.keeps_talking(db, ME, "Samsung 253L", "te") == ""
+def test_english_a_shared_script_and_words_that_are_not_there_yet(db):
+    spoke(db, "en", "en"), seen(db, "te")
+    assert due(db, "Please tell me which fridge uses less electricity", "te") == "en" and due(db, "Samsung 253L", "te") == ""
     spoke(db, "mr", "mr")
-    assert sl.keeps_talking(db, ME, "मला फ्रीज घ्यायचा आहे", "en") == "mr"
+    assert due(db, "मला फ्रीज घ्यायचा आहे", "te") == "mr"
+    spoke(db, "bn", "bn")
+    assert "bn" not in sl.READY and due(db, "আমার একটা ফ্রিজ লাগবে", "te") == "", "the buttons would stay half English"
+
+
+def test_not_on_the_first_day_and_not_after_they_changed_it_themselves(db):
+    spoke(db, "te", "te")
+    assert due(db) == "" and due(db, now=NOW + timedelta(hours=20)) == "" and due(db, now=NOW + timedelta(days=1)) == "te"
+    later = NOW + timedelta(days=2)
+    assert due(db, screens="te", now=later) == "" == due(db, screens="en", now=later), "Telugu, then back to English: their own wish"
+    assert due(db, now=later + timedelta(days=89)) == "" and due(db, now=later + timedelta(days=90)) == "te"
 
 
 def test_asked_seldom_and_never_a_fourth_time(db):
-    assert sl.may_ask(db, ME, NOW)
+    spoke(db, "te", "te"), seen(db)
     sl.note(db, ME, NOW, asked=False)
-    assert not sl.may_ask(db, ME, NOW + timedelta(hours=5)) and sl.may_ask(db, ME, NOW + timedelta(days=1)), "a bad moment: tomorrow"
+    assert due(db, now=NOW + timedelta(hours=5)) == "" and due(db, now=NOW + timedelta(days=1)) == "te", "a bad moment: tomorrow"
     at = NOW
     for wait in (21, 90):
         sl.note(db, ME, at, asked=True)
-        assert not sl.may_ask(db, ME, at + timedelta(days=wait - 1)) and sl.may_ask(db, ME, at + timedelta(days=wait))
+        assert due(db, now=at + timedelta(days=wait - 1)) == "" and due(db, now=at + timedelta(days=wait)) == "te"
         at += timedelta(days=wait)
     sl.note(db, ME, at, asked=True)
-    assert not sl.may_ask(db, ME, at + timedelta(days=4000))
+    assert due(db, now=at + timedelta(days=4000)) == ""
     spoke(db, "te", "te")
-    assert not sl.may_ask(db, ME, at + timedelta(days=4000)) and al.remembered(db, ME)[1] == "te", "learning a language forgets none of it"
+    assert due(db, now=at + timedelta(days=4000)) == "" and al.remembered(db, ME)[1] == "te", "learning a language forgets none of it"
 
 
 class Writer:
@@ -76,7 +96,7 @@ class Writer:
         return self.said if isinstance(self.said, str) else "Here: " + json.dumps(self.said, ensure_ascii=False)
 
 
-@pytest.mark.parametrize("change", [{"now": False}, {"ask": "బటన్లు తెలుగులో పెట్టాను."}, {"ask": "Shall I put the buttons in Telugu?"}, {"yes": ""}, {"no": "1800 కి కాల్ చేయండి"}, "no json"])
+@pytest.mark.parametrize("change", [{"now": False}, {"ask": "బటన్లు తెలుగులో పెట్టాను."}, {"ask": "Shall I put the buttons in Telugu?"}, {"yes": ""}, {"which": "భాష చెప్పండి."}, {"no": "1800 కి కాల్ చేయండి"}, "no json"])
 def test_words_that_are_not_good_enough_are_not_shown(change):
     assert sl.write(Writer(change if isinstance(change, str) else {**SAID, **change}), "w", "r", "te", "en") is None
 
@@ -111,8 +131,8 @@ def _chat(monkeypatch, tmp_path, decision=ANSWER, said=SAID):
     service, db = app.state.container.universal_ai_assistant_service, str(app.state.container.settings.database_path)
     writer = Writer(said)
 
-    def decide(message, history=None, locale="te", location="", capabilities=(), work_now="", **_more):
-        seen.append({"caps": list(capabilities), "line": work_now})
+    def decide(message, history=None, locale="te", location="", capabilities=(), work_now="", screens="", searched_for=None, **_more):
+        seen.append({"screens": screens, "line": work_now, "locale": locale})
         return json.loads(json.dumps(decision))
 
     monkeypatch.setattr(service, "decide", decide)
@@ -121,6 +141,7 @@ def _chat(monkeypatch, tmp_path, decision=ANSWER, said=SAID):
     who = f"app-phone-93{abs(hash(str(tmp_path))) % 10**8:08d}"
     for _ in range(2):
         al.learn(db, who, "te", "two words")
+    sl.due(db, who, TALK, "en", sl.today() - timedelta(days=5))
     head = {"Authorization": "Bearer " + issue_token(who, app.state.container.settings.session_token_secret)}
     client, history = TestClient(app), []
 
@@ -138,7 +159,7 @@ def test_asked_under_an_ordinary_answer_then_yes(monkeypatch, tmp_path):
     say, seen, writer, *_ = _chat(monkeypatch, tmp_path)
     first = say(TALK)
     assert first["reply"] == ANSWER["reply"] + "\n\n" + ASK and first["suggestions"] == ["అవును", "సరిచెయ్యి", "కాదు"] and first["app_language"] == ""
-    assert "app_language" in seen[0]["caps"] and "are in English now" in seen[0]["line"]
+    assert seen[0]["screens"] == "en" and "are in English now" in seen[0]["line"]
     done = say("అవును")
     assert (done["app_language"], done["reply"], len(seen)) == ("te", SAID["yes"], 1), "changed at once, no AI"
     assert ASK not in say(TALK)["reply"] and len(writer.asked) == 1, "asked once"
@@ -154,10 +175,15 @@ def test_no_and_change(monkeypatch, tmp_path):
     which = say("సరిచెయ్యి")
     assert which["reply"] == SAID["which"] and which["suggestions"] == ["తెలుగు", "हिन्दी"] and which["app_language"] == "" and len(seen) == 1
     say("हिन्दी")
-    assert len(seen) == 2, "the AI hears which one"
+    assert len(seen) == 2 and "in which language" in seen[1]["line"] and seen[1]["locale"] == "te", "the AI hears which one, and goes on in their language"
+    say, seen, *_ = _chat(monkeypatch, tmp_path / "c")
+    say(TALK), say("హా పెట్టేయ్ అలాగే")
+    assert "return app_language = te" in seen[1]["line"] and "just asked" not in seen[0]["line"], "a yes in other words: the AI hears it, told what was asked"
+    say("ఇంకో ప్రశ్న అడుగుతాను")
+    assert "just asked" not in seen[2]["line"]
 
 
-@pytest.mark.parametrize("change", [{"reply": "ఎంత మంది ఉన్నారు?"}, {"search_ready": True}, {"chat_card": "skill"}, {"transactional": True}, {"action": "clarify_need"}, {"next_question": "ఎంత?"},
+@pytest.mark.parametrize("change", [{"reply": "ఎంత మంది ఉన్నారు?"}, {"search_ready": True}, {"chat_card": "skill"}, {"transactional": True}, {"action": "clarify_need"}, {"next_question": "ఎంత?"}, {"action": "to_pay"}, {"action": "act_on_option"},
                                     {"app_action": {"key": "pos_bill", "route": "/pos", "label": "x"}}])
 def test_never_on_top_of_something_else(monkeypatch, tmp_path, change):
     say, _, writer, *_ = _chat(monkeypatch, tmp_path, {**ANSWER, **change})
@@ -166,11 +192,16 @@ def test_never_on_top_of_something_else(monkeypatch, tmp_path, change):
 
 def test_never_in_a_bad_moment_on_a_bar_or_for_an_older_app(monkeypatch, tmp_path):
     say, _, writer, *_ = _chat(monkeypatch, tmp_path)
-    for more in ({"screens": ""}, {"screens": "te"}, {"work": {"open": True}}, {"work": {"asked": "shop_items"}}, {"page": {"title": "Bills"}}, {"capabilities": []}):
+    for more in ({"screens": ""}, {"searched_for": {"subject": "fridge"}}, {"work": {"open": True}}, {"work": {"asked": "shop_items"}}, {"page": {"title": "Bills"}}, {"capabilities": []}):
         assert ASK not in say(TALK, **more)["reply"] and writer.asked == [], more
     assert ASK not in say("నాకు బతకాలని లేదు, చచ్చిపోవాలని ఉంది")["reply"] and writer.asked == []
     say, _, writer, *_ = _chat(monkeypatch, tmp_path / "b", said={"now": False})
     assert say(TALK)["reply"] == ANSWER["reply"] == say(TALK)["reply"] and len(writer.asked) == 1, "not now: not tried again today"
+    say, _, writer, *_ = _chat(monkeypatch, tmp_path / "c")
+    monkeypatch.setattr(sl, "WAIT", 0.05)
+    write = sl.write
+    monkeypatch.setattr(sl, "write", lambda *a: (__import__("time").sleep(0.5), write(*a))[1])
+    assert say(TALK)["reply"] == ANSWER["reply"], "the finished answer waits for nobody"
 
 
 def test_the_brain_changes_it_and_nothing_else_opens():
@@ -180,8 +211,25 @@ def test_the_brain_changes_it_and_nothing_else_opens():
     import inspect
 
     source = inspect.getsource(UniversalAIAssistantService.decide)
-    assert 'data = {**data, "where": "", "go_page": "", "app_action": None, "chat_card": ""' in source and "screen_language.RULES if" in source
+    assert 'data = {**data, "where": "", "go_page": "", "app_action": None}' in source and 'language not in ("", screens)' in source and "screen_language.RULES if screens" in source
     assert not answer_library.keepable({"reply": "x", "app_language": "te"}), "one person's wish is nobody else's answer"
+
+
+def test_the_checker_knows_the_question():
+    from app.services import answer_checker
+
+    assert "asked_screens=te" in answer_checker.what_it_did({"action": "answer", "entities": {"asked_screens": "te"}}) and "asked_screens" in answer_checker._PROMPT
+    assert "app_language=te" in answer_checker.what_it_did({"action": "app_language", "app_language": "te"}) and answer_checker._made({"app_language": "te"})
+
+
+def test_the_question_is_looked_for_without_tidying(tmp_path):
+    import inspect
+
+    from app.services.shop_talk import TalkStore
+
+    store = TalkStore(str(tmp_path / "t.db"))
+    store.save("x#screens", {"ask": ASK})
+    assert store.peek("x#screens") == {"ask": ASK} and store.peek("y") == {} and "DELETE" not in inspect.getsource(TalkStore.peek)
 
 
 def test_goes_with_the_account():
