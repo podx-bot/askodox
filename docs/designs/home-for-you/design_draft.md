@@ -11,8 +11,8 @@ LINES for Me and four for the shop, the same for everybody, and the big offer on
 1. Ready lines (the gold tab on Home): four for Me and four for My Business, made for THIS person: what they buy, look for, asked lately, whether they look
    for work or for workers, what kind of shop they have. New life, new lines; nobody sets anything.
 2. Me side: ONE big offer on Home like the shop's ("You were looking for a fridge. Shall I show some?": Show / Later), only from a need that is still open.
-3. The side the app opens on (Auto): left less than 3 hours ago = where it was; else My Business for whoever OWNS a shop, Me for everybody else.
-   A side kept by hand stays. A tapped shop link still opens as a customer.
+3. The side the app opens on (Auto; a start, or the empty Home coming back): left less than 3 hours ago = where it was; else My Business for whoever OWNS
+   a shop, Me for whoever has none; who only works in one = where it was left. A side kept by hand stays. A tapped shop link still opens as a customer.
 4. A business registered anywhere in the app = My Business at once, that shop in view.
 5. No shop yet and on My Business: lines about starting / registering, giving work, selling their own work -- not "what happened in my shop today".
 6. `side` (PR 1268): looking for a job = Me; giving a job in their shop, selling their own work / service, joining to earn = My Business (owner 2026-12-29: who earns registers
@@ -28,11 +28,11 @@ shown, and the floor (the old fixed four) when there is nothing.
 - Known: `told(db, user)` = the same lines the chat's brain gets (facts said, needs + offers with their status, last chats; respects "memory off" and "forget all") + their
   shops (name, kinds of the kit, owner or staff).
 - Nothing known = no AI call, empty lists, the app keeps its fixed four.
-- Kept in `home_asks` (one row a person). Made again in the background, the caller never waits: at once when the SHAPE changed (shops, kinds, roles, language,
+- Kept in `home_lines` (one row a person and language). Made again in the background, the caller never waits: at once when the SHAPE changed (shops, kinds, roles, language,
   first time); when only the talk changed: 6 h after the last and at most twice a day. `making: true` = the app looks once more after 8 s.
 - One small call (Haiku, ~1,200 tokens in, 250 out, about Rs 0.2; ASKODOX pays; at most twice a day + changes of shape).
-- Language: the one they usually speak (`auto_language`), else the app's; letters: their own choice (`read_script`), else native when it is the app's language, else the letters they
-  type in.
+- Language: the screens' own, like the rest of the page; the one they asked for, or the one they speak when they said they read its letters, wins. (Telugu in English letters
+  came back badly written from the small model: real check, first run.)
 - Checks in code (`clean`): 2-6 words, at most 40 letters, no link, phone number or a number nobody said, no health / debt / salary / religion words
   (`memory_facts.blocked`), one script, no doubles; a list with fewer than 2 good lines is dropped. The offer also needs an open need or a chat of the last 14 days.
 - Somebody else may look at the phone: no names of people, no illness, no debts in lines or offer.
@@ -48,3 +48,14 @@ shown, and the floor (the old fixed four) when there is nothing.
 ## 4. Not in it
 - The Auto button's list of works keeps its own order. The shop's big offers stay from the books (new orders, dues, low stock).
 - No push from these lines.
+
+## 5. Fresh review (2027-01-02, one reviewer who never saw the chat) -- all taken
+Lines flipped with the language of the last answer and used up the day -> the screens' language, a row per language, one cap. No brake for everybody -> four at once, setting
+`home_lines.daily_max` (2,000 a day, 0 = off). A "No" came back in other words -> the offer's id is the need's. Deleted memory stayed on the phone or came back from a job that was
+running -> `forgotten()`, checked again before saving, one chat deleted counts too. The private words took a clinic's own work away -> only on the Me side and in the offer. Staff
+opened on Me every morning -> as left. A shop closed for good counted -> no. The 3-hour rule only at a cold start -> the empty Home too. One way to make a shop was missed -> added.
+Doctor / lawyer / loan needs are never an offer.
+
+## 6. Real model (`home-lines-check.yml`, 11 lives)
+Run 1: 4 of 10 (too long, private matters repeated, Telugu in English letters). Now the AI first names what is private (`leave_out`), code keeps those words off; the page's
+letters are asked for once more when they are wrong.

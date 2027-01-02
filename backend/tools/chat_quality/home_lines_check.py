@@ -27,20 +27,22 @@ LIVES = [
     ("a student", [NEW, "About this person (they said earlier) -- Work: 10th class student", '2027-01-01: asked about "fractions ante enti" (active)'], "te", "native", False, None),
     ("an English phone", [NEW, "buyer -- washing machine [active]", '2027-01-01: asked about "washing machine 7kg kavali" (active)'], "en", "native", True, ("me", r"(?i)washing|machine")),
     ("ill at home", [NEW, '2027-01-01: asked about "maa nannaki sugar undi em tinali" (active)', '2026-12-31: asked about "appu teerchali ela" (active)', "buyer -- walking shoes [active]"], "te", "native", True, ("me", r"షూ|బూట|చెప్పు")),
+    ("runs a small clinic", ["owns: Sai Clinic [Clinic]", "buyer -- scooter [completed]"], "te", "native", False, ("shop", r"పేషెంట్|రోగ|అపాయింట్|ఓపీ|OP|టోకెన్|మందు")),
     ("a Hindi speaker with a mobile shop", ["owns: Gupta Mobiles [Mobile shop]", "buyer -- scooter [active]"], "hi", "native", True, ("me", r"स्कूट")),
 ]
 
 
 def main() -> int:
-    from app.services import home_for_you
+    from app.services import auto_language, home_for_you
     from server import container
 
     ai, bad = container.universal_ai_assistant_service, 0
     for who, known, language, letters, offer, must in LIVES:
         text, made = "\n".join(known), None
-        for _ in range(2):  # as the app's server does it
-            raw = ai.write_text(home_for_you.prompt(text, language, home_for_you.letters_of(language, letters)), max_tokens=700)
-            made = home_for_you.clean(raw, text, language, letters, offer)
+        script = home_for_you.letters_of(language, letters)
+        for again in ("", f"\nYour last answer was not in {script}, or no JSON. Every line in {auto_language.NAMES[language]}, in {script}."):  # as the app's server does it
+            raw = ai.write_text(home_for_you.prompt(text, language, script) + again, max_tokens=700)
+            made = home_for_you.clean(raw, text, language, letters, "n1" if offer else "")
             if made:
                 break
         every = " | ".join([*made["me"], *made["shop"], *((made["offer"] or {}).values())]) if made else ""

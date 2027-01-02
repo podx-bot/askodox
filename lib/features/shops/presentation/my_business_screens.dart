@@ -13,7 +13,7 @@ import '../../../shared/maps/place_row.dart';
 import '../../growth/data/growth_repository.dart' show AskodoxPlace;
 import '../../home/presentation/question_mic.dart';
 import '../../location/presentation/map_pin_picker.dart';
-import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider;
+import '../../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../../money_home/shop_place_card.dart' show AskodoxShopPlaceFoundCard, askodoxShopPlaceFoundProvider;
 import '../application/shop_place_taker.dart' show askodoxShopPlaceStateProvider;
 import '../../pos/data/pos_repository.dart';
@@ -137,8 +137,7 @@ class _AskodoxMyBusinessScreenState extends ConsumerState<AskodoxMyBusinessScree
       if (id.isNotEmpty) {
         _selected = id;
         if (mounted) {
-          ref.invalidate(askodoxMyShopsProvider);
-          await ref.read(askodoxMoneyShopProvider.notifier).choose(id);
+          await askodoxShowNewShop(ref, id);
         }
         // Owner 2026-12-18: the old "My business" hub is gone -- the new shop opens on its side page (step groups).
         final router = mounted ? GoRouter.maybeOf(context) : null;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../shared/widgets/open_actions.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../config/theme/askodox_look.dart';
 import '../../../core/providers/backend_providers.dart';
+import '../../home/data/home_for_you.dart';
 import '../data/profile_memory_repository.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../../core/i18n/app_words.dart';
@@ -43,7 +46,9 @@ class ProfileMemoryScreen extends ConsumerWidget {
     final memory = ref.watch(profileMemoryProvider);
     final repo = ref.read(profileMemoryRepositoryProvider);
     Future<void> act(Future<bool> Function() call) async {
+      final home = ref.read(askodoxHomeForYouProvider.notifier); // before the wait: the page may be gone
       final ok = await call();
+      unawaited(home.forgotten()); // the first page's lines were made from it
       ref.invalidate(profileMemoryProvider);
       if (!ok && context.mounted) {
         ScaffoldMessenger.of(context)

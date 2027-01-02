@@ -45,6 +45,27 @@ Future<void> askodoxLeftNow(DateTime now) async {
   }
 }
 
+/// The empty Home comes to the front again: the same rule as at a start (an app that stayed in memory overnight).
+Future<void> askodoxBackOnEmptyHome(WidgetRef ref, DateTime now) async {
+  if (ref.read(askodoxSideFixedProvider)) return;
+  final side = ref.read(askodoxSellerModeProvider.notifier);
+  final last = ref.read(askodoxSellerModeProvider);
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final left = prefs.getInt(askodoxLeftAtPrefsKey);
+    final opens = askodoxOpeningSide(
+        last: last,
+        ownShop: prefs.getBool(askodoxOwnShopPrefsKey),
+        leftAt: left == null ? null : DateTime.fromMillisecondsSinceEpoch(left),
+        now: now);
+    if (opens == last || !side.mounted) return;
+    side.state = opens;
+    await prefs.setBool(askodoxSellerModePrefsKey, opens);
+  } catch (_) {
+    // As it was left.
+  }
+}
+
 /// The side an answer belongs to, when it is not the one in view: what the brain said, or a card of the person's own shop
 /// opened on the Me side. Null = the side stays.
 bool? askodoxSideOfAnswer({required bool seller, String? switchMode, String chatCard = '', String skill = ''}) {

@@ -20,7 +20,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Iterable
 
-from app.services import auto_language, memory_facts, profile_memory, read_script, romanized_language
+from app.services import auto_language, memory_facts, platform_settings, profile_memory, read_script, romanized_language
 
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -29,6 +29,8 @@ LONGEST, MOST_WORDS, OFFER_LONGEST = 44, 8, 110
 AGAIN_AFTER = 6 * 3600   # only the talk changed
 TALK_A_DAY, ALL_A_DAY = 2, 8
 AFTER_A_MISS = 3600
+AT_ONCE = 4              # calls beside the chat's own, which share the provider's limit
+DAILY_MAX = "home_lines.daily_max"  # staff's brake for everybody together; 0 = off
 OPEN_NEED = 14 * 24 * 3600
 NOTHING: dict[str, Any] = {"me": [], "shop": [], "offer": None}
 _making: set[str] = set()
@@ -38,14 +40,15 @@ _PROMPT = """ASKODOX is a chat app in India: a person buys, finds and asks anyth
 Below is what it knows about ONE person. Write what stands ready for them on the first page of the app, where other people can see it.
 Return ONLY JSON: {{"leave_out": ["..."], "me": [4 lines], "shop": [4 lines], "offer": {{"words": "...", "say": "..."}} or null}}
 
-leave_out comes FIRST: copy every line of what is known that must stay between them and ASKODOX: an illness or diet of anybody at home, a medicine, pregnancy, debts, loans, pay,
-religion, politics, a quarrel, the police, anything sad or shameful. Nothing of it may be seen in the lines or the offer, not even in other words. Nothing like that = [].
+leave_out comes FIRST: copy every line of what is known that must stay between them and ASKODOX: an illness or diet of anybody at home, a doctor, a medicine, pregnancy, debts, loans,
+pay, religion, politics, a quarrel, a divorce, a lawyer, the police, anything sad or shameful. Nothing of it may be seen in the lines or the offer, not even in other words. Nothing like that = [].
 
 A line = what THE PERSON would say to ASKODOX (a tap says it for them): a request or a question in their own voice. SHORT: 2 to 5 words, never more than 38 letters, no full stop.
 - me = their own life and home, never a matter of their shop; the newest matter first. Only what makes sense now: nothing was bought, ordered or booked unless it says so. What is [completed] is over: then what comes
   after it. Somebody who wants a JOB: jobs of that kind near them, a resume, the interview. Somebody who wants WORKERS is not looking for a job. Somebody who studies: that subject.
 - shop = today's work in THEIR kind of business, in the words of that trade (a tailor's, a hotel's, a clinic's day are not the same). "not the owner" = only the day's work, never
   sales totals, pay or offers. No business = how they could begin, close to what they do: put their shop on ASKODOX, find customers for their skill, a small business that suits them.
+- Every line asks for something to be shown, made or told; never a statement about themselves ("I have no shop").
 - In each list three lines fit what is known; one is something useful ASKODOX does that they have not used yet, close to their life. All lines different.
 - offer = ASKODOX's one friendly question about the ONE thing they were looking for lately and have not got yet, at most 80 letters; its YES must mean "go on and show me"
   (like "You were looking at scooters. Shall I show a few?"). "say" = the whole request in their voice, which names the thing again and never begins with "yes" (like "Show me a few
@@ -61,9 +64,11 @@ WHAT IS KNOWN
 Write every line and the offer in {language}, in {letters}, also where the lines above are in other letters; easy everyday words, the English words everybody uses stay.
 """
 _YES = re.compile(r"^(?:అవును|ఆ|హా|हाँ|हां|yes|avunu|haan?)[\s,!.]+", re.IGNORECASE)
-# The AI says what is private (leave_out); this only catches the plainest words it let through.
-_PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|అప్పు|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|कर्ज|उधार"
-                      r"|\b(?:fever|patient|pain|sugar|bp|appu\w*|karz\w*|loans?|jwaram|bukhar)\b", re.IGNORECASE)
+# The AI says what is private (leave_out); these only catch the plainest words it let through, on their own side and in the offer. The shop's side is free
+# of them: patients, medicines and dues ARE the day's work of a clinic, a medical shop, a kirana.
+_PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|అప్పు|డాక్టర్|లాయర్|విడాకు|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|कर्ज|उधार|डॉक्टर|वकील|तलाक"
+                      r"|\b(?:fever|patient|pain|sugar|bp|appu\w*|karz\w*|loans?|jwaram|bukhar|doctor|lawyer|divorce)\b", re.IGNORECASE)
+_NO_OFFER = re.compile(r"health|medic|doctor|hospital|clinic|pharm|lawyer|legal|advocate|matrimon|loan|insur|డాక్టర్|ఆస్పత్రి|ఆసుపత్రి|లాయర్|మందు|డాక్టరు|डॉक्टर|अस्पताल|वकील|दवा", re.IGNORECASE)
 _ODD = re.compile(r"https?:|www\.|[@#*{}\[\]<>|\\]")
 
 
@@ -82,6 +87,13 @@ def told(db: str, user: str) -> list[str]:
     return [*lines, *conversation_backup.recent_requests(db, user, 6, since=profile_memory.cleared_at(db, user))][:18]
 
 
+def _living(shops: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Shops that are there: one closed for good is not their life any more; one still being set up is."""
+    from app.services.pos_store import in_setup
+
+    return [s for s in shops if (s.get("status") or "open") != "closed" or in_setup({"status": s.get("status"), "status_note": s.get("status_note")})]
+
+
 def shop_lines(shops: Iterable[dict[str, Any]]) -> list[str]:
     out = []
     for shop in list(shops)[:4]:
@@ -90,16 +102,19 @@ def shop_lines(shops: Iterable[dict[str, Any]]) -> list[str]:
     return out
 
 
-def owns_shop(shops: Iterable[dict[str, Any]]) -> bool:
-    return any(s.get("role") == "owner" for s in shops)
+def owns_shop(shops: list[dict[str, Any]]) -> bool | None:
+    """True = theirs; None = they only work in one (the app then opens where it was left); False = no shop."""
+    return True if any(s.get("role") == "owner" for s in shops) else None if shops else False
 
 
-def _open_need(db: str, user: str, now: float) -> bool:
-    """Something they looked for lately and did not say is done: only then is there an offer."""
+def _open_need(db: str, user: str, now: float) -> str:
+    """The one thing they looked for lately and did not say is done ('' = none): only then is there an offer, and a No to it is a No to this need, however
+    the AI words it next time."""
     if not profile_memory.enabled(db, user):
-        return False
-    return any(i["status"] in ("active", "updated") and i["kind"] == "need" and now - float(i["updated_at"] or 0) < OPEN_NEED
-               for i in profile_memory.items(db, user)[:20])
+        return ""
+    return next((f"n{i['id']}" for i in profile_memory.items(db, user)[:20]
+                 if i["status"] in ("active", "updated") and i["kind"] == "need" and now - float(i["updated_at"] or 0) < OPEN_NEED
+                 and not _NO_OFFER.search(f"{i['category'] or ''} {i['subject']}")), "")
 
 
 def language_of(db: str, user: str, phone: str) -> tuple[str, str]:
@@ -114,41 +129,44 @@ def language_of(db: str, user: str, phone: str) -> tuple[str, str]:
 def _connect(db: str) -> sqlite3.Connection:
     conn = sqlite3.connect(db, timeout=10)
     conn.row_factory = sqlite3.Row
-    conn.execute("CREATE TABLE IF NOT EXISTS home_lines (user_id TEXT PRIMARY KEY, shape TEXT NOT NULL, talk TEXT NOT NULL, lines_json TEXT NOT NULL, "
-                 "made_at REAL NOT NULL, tried_at REAL NOT NULL, day TEXT NOT NULL, talks INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0)")
+    conn.execute("CREATE TABLE IF NOT EXISTS home_lines (user_id TEXT NOT NULL, lang TEXT NOT NULL, shape TEXT NOT NULL, talk TEXT NOT NULL, lines_json TEXT NOT NULL, "
+                 "made_at REAL NOT NULL, tried_at REAL NOT NULL, day TEXT NOT NULL, talks INTEGER NOT NULL DEFAULT 0, runs INTEGER NOT NULL DEFAULT 0, "
+                 "PRIMARY KEY (user_id, lang))")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_home_lines_day ON home_lines(day)")
     return conn
 
 
 def forget(db: str, user: str) -> None:
     """They deleted something ASKODOX remembered: lines made from it go too."""
     with closing(_connect(db)) as conn:
-        conn.execute("DELETE FROM home_lines WHERE user_id = ?", (user,))
-        conn.commit()
+        if conn.execute("SELECT 1 FROM home_lines WHERE user_id = ?", (user,)).fetchone():
+            conn.execute("DELETE FROM home_lines WHERE user_id = ?", (user,))
+            conn.commit()
 
 
 def _key(*parts: Any) -> str:
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()[:24]
 
 
-def _due(row: sqlite3.Row | None, shape: str, talk: str, now: float, day: str) -> str:
-    """'shape' (another shop, another kind of work, another language: at once), 'talk' (a few times a day at most) or ''."""
+def _due(row: sqlite3.Row | None, shape: str, talk: str, now: float, talks: int, runs: int) -> str:
+    """'shape' (another shop, another kind of work: at once), 'talk' (a few times a day at most) or ''. ``talks`` / ``runs`` = today's, in all languages."""
+    if runs >= ALL_A_DAY:
+        return ""
     if row is None:
         return "shape"
-    today = row["day"] == day
-    if (today and row["runs"] >= ALL_A_DAY) or (row["tried_at"] > row["made_at"] and now - row["tried_at"] < AFTER_A_MISS):
+    if row["tried_at"] > row["made_at"] and now - row["tried_at"] < AFTER_A_MISS:
         return ""
     if row["shape"] != shape:
         return "shape"
-    if row["talk"] != talk and now - row["made_at"] >= AGAIN_AFTER and not (today and row["talks"] >= TALK_A_DAY):
-        return "talk"
-    return ""
+    return "talk" if row["talk"] != talk and now - row["made_at"] >= AGAIN_AFTER and talks < TALK_A_DAY else ""
 
 
 # ------------------------------------------------------------------------------------------------------------- what comes back
 def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, words: int, shop: bool = False) -> str:
     line = " ".join(str(text or "").split()).strip(" .।\"'-")
-    plain = re.sub(r"salar\w+|income", "", line, flags=re.IGNORECASE) if shop else line  # paying the workers is a shop's work
-    if not 2 < len(line) <= longest or len(line.split()) > words or _ODD.search(line) or _PRIVATE.search(line) or memory_facts._blocked(plain):
+    if not 2 < len(line) <= longest or len(line.split()) > words or _ODD.search(line) or re.search(r"\d[\d\s-]{5,}\d", line):
+        return ""
+    if not shop and (_PRIVATE.search(line) or memory_facts._blocked(line)):
         return ""
     if any(n not in known for n in re.findall(r"\d{2,}", line)):
         return ""
@@ -172,7 +190,7 @@ def _content(text: str) -> set[str]:
     return {w[:5] for w in auto_language.words_of(text.replace("\u200c", "")) if len(w) >= 4}
 
 
-def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dict[str, Any] | None:
+def clean(raw: str, known: str, language: str, letters: str, offer: str) -> dict[str, Any] | None:
     """The AI's lines that may stand on a screen; None = nothing usable."""
     found = re.search(r"\{.*\}", str(raw or ""), re.DOTALL)
     try:
@@ -198,7 +216,7 @@ def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dic
     say = _YES.sub("", say)
     say = say[:1].upper() + say[1:] if language == "en" else say
     if words and _content(say) & _content(words) and not hidden & (_content(words) | _content(say)):
-        out["offer"] = {"id": _key(words)[:10], "words": words, "say": say}
+        out["offer"] = {"id": offer, "words": words, "say": say}
     return out if out["me"] or out["shop"] or out["offer"] else None
 
 
@@ -207,62 +225,76 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
     """What stands on this person's Home now; made again beside it (``run``) when their life changed. Never waits for the AI."""
     now = now or time.time()
     day = datetime.fromtimestamp(now, IST).strftime("%Y-%m-%d")
-    past, mine = told(db, user), shop_lines(shops)
-    own = owns_shop(shops)
+    shops = _living(shops)
+    past, mine, own = told(db, user), shop_lines(shops), owns_shop(shops)
     if not past and not mine:
         forget(db, user)
         return {**NOTHING, "own_shop": own, "making": False}
     language, letters = language_of(db, user, phone)
+    lang = f"{language}-{letters}"
     roles = sorted({line.split(" -- ")[0] for line in past if " -- " in line and not line.startswith("About")})
-    shape, talk = _key(mine, roles, language, letters), _key(past)
+    shape, talk = _key(mine, roles), _key(past)
     with closing(_connect(db)) as conn:
-        row = conn.execute("SELECT * FROM home_lines WHERE user_id = ?", (user,)).fetchone()
-    why = _due(row, shape, talk, now, day) if ask else ""
-    kept = json.loads(row["lines_json"]) if row else {}
-    shown = {**NOTHING, **kept}
-    if shown["offer"] and not _open_need(db, user, now):
+        row = conn.execute("SELECT * FROM home_lines WHERE user_id = ? AND lang = ?", (user, lang)).fetchone()
+        talks, runs = conn.execute("SELECT coalesce(sum(talks), 0), coalesce(sum(runs), 0) FROM home_lines WHERE user_id = ? AND day = ?", (user, day)).fetchone()
+        why = _due(row, shape, talk, now, talks, runs) if ask else ""
+        if why and conn.execute("SELECT coalesce(sum(runs), 0) FROM home_lines WHERE day = ?", (day,)).fetchone()[0] >= platform_settings.get(DAILY_MAX):
+            why = ""
+    shown = {**NOTHING, **(json.loads(row["lines_json"]) if row else {})}
+    need = _open_need(db, user, now)
+    if shown["offer"] and shown["offer"]["id"] != need:
         shown["offer"] = None  # it was found, or it is long ago
     with _lock:
-        start = bool(why) and user not in _making
-        making = bool(why)
+        start = bool(why) and user not in _making and len(_making) < AT_ONCE  # full: the next opening tries again
+        making = bool(why) and (start or user in _making)
         if start:
             _making.add(user)
     if start:
         known = "\n".join([*mine, *(["no shop or business on ASKODOX"] if not mine else []), *past])[:3000]
 
         def make() -> None:
+            made = None
             try:
                 script = letters_of(language, letters)
-                made, offer = None, _open_need(db, user, now)
-                for _ in range(2):  # once more when it wrote in other letters or no JSON
-                    raw = ask(prompt(known, language, script)) if ask else ""
-                    made = clean(raw, known, language, letters, offer)
+                words = prompt(known, language, script)
+                for again in ("", f"\nYour last answer was not in {script}, or no JSON. Every line in {auto_language.NAMES.get(language, 'English')}, in {script}."):
+                    raw = ask(words + again) if ask else ""
+                    made = clean(raw, known, language, letters, need)
                     if made or not raw:
                         break
-                _save(db, user, shape, talk, made, now, day, why)
-                print(f"ASKODOX HOME LINES: why={why} ok={int(made is not None)} me={len((made or NOTHING)['me'])} shop={len((made or NOTHING)['shop'])} "
-                      f"offer={int(bool((made or NOTHING)['offer']))} language={language} {letters}", flush=True)
             except Exception:  # noqa: BLE001 -- the page keeps what it has
                 logger.exception("home_for_you: not made")
-                _save(db, user, shape, talk, None, now, day, why)
             finally:
-                with _lock:
-                    _making.discard(user)
+                try:
+                    if _key(told(db, user)) == talk and not _gone(db, user, now):  # deleted meanwhile: what was made of it never comes back
+                        _save(db, user, lang, shape, talk, made, now, day, why)
+                    print(f"ASKODOX HOME LINES: why={why} ok={int(made is not None)} me={len((made or NOTHING)['me'])} shop={len((made or NOTHING)['shop'])} "
+                          f"offer={int(bool((made or NOTHING)['offer']))} language={lang}", flush=True)
+                finally:
+                    with _lock:
+                        _making.discard(user)
 
         (run or (lambda job: threading.Thread(target=job, daemon=True).start()))(make)
     return {**shown, "own_shop": own, "making": making}
 
 
-def _save(db: str, user: str, shape: str, talk: str, made: dict[str, Any] | None, now: float, day: str, why: str) -> None:
+def _gone(db: str, user: str, since: float) -> bool:
+    try:
+        with closing(_connect(db)) as conn:
+            return conn.execute("SELECT 1 FROM account_deletions WHERE user_id = ? AND deleted_at >= ?", (user, since - 1)).fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
+def _save(db: str, user: str, lang: str, shape: str, talk: str, made: dict[str, Any] | None, now: float, day: str, why: str) -> None:
     with closing(_connect(db)) as conn:
-        row = conn.execute("SELECT * FROM home_lines WHERE user_id = ?", (user,)).fetchone()
-        today = row is not None and row["day"] == day
-        talks, runs = (row["talks"], row["runs"]) if today else (0, 0)
+        row = conn.execute("SELECT day, talks, runs FROM home_lines WHERE user_id = ? AND lang = ?", (user, lang)).fetchone()
+        talks, runs = (row["talks"], row["runs"]) if row is not None and row["day"] == day else (0, 0)
         if made is None:  # asked again after an hour; the old lines stay
-            conn.execute("INSERT INTO home_lines(user_id, shape, talk, lines_json, made_at, tried_at, day, talks, runs) VALUES(?,?,?,?,?,?,?,?,?) "
-                         "ON CONFLICT(user_id) DO UPDATE SET tried_at = excluded.tried_at, day = excluded.day, talks = excluded.talks, runs = excluded.runs",
-                         (user, "", "", json.dumps({}), 0, now, day, talks, runs + 1))
+            conn.execute("INSERT INTO home_lines(user_id, lang, shape, talk, lines_json, made_at, tried_at, day, talks, runs) VALUES(?,?,?,?,?,?,?,?,?,?) "
+                         "ON CONFLICT(user_id, lang) DO UPDATE SET tried_at = excluded.tried_at, day = excluded.day, talks = excluded.talks, runs = excluded.runs",
+                         (user, lang, "", "", json.dumps({}), 0, now, day, talks, runs + 1))
         else:
-            conn.execute("INSERT OR REPLACE INTO home_lines(user_id, shape, talk, lines_json, made_at, tried_at, day, talks, runs) VALUES(?,?,?,?,?,?,?,?,?)",
-                         (user, shape, talk, json.dumps(made, ensure_ascii=False), now, now, day, talks + (why == "talk"), runs + 1))
+            conn.execute("INSERT OR REPLACE INTO home_lines(user_id, lang, shape, talk, lines_json, made_at, tried_at, day, talks, runs) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                         (user, lang, shape, talk, json.dumps(made, ensure_ascii=False), now, now, day, talks + (why == "talk"), runs + 1))
         conn.commit()

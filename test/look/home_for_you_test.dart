@@ -193,6 +193,30 @@ void main() {
     expect(box.read(askodoxSellerModeProvider), isTrue);
   });
 
+  testWidgets('something remembered was deleted: the lines leave the phone at once; they only work in a shop: nothing is kept', (tester) async {
+    final api = _Api([
+      {..._lines(me: ['ఉంగరం చూపించు', 'ఉంగరం ధరలు']), 'own_shop': null},
+    ]);
+    final (box, _) = await open(tester, api, more: {askodoxOwnShopPrefsKey: false});
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(askodoxOwnShopPrefsKey), isNull);
+    expect(box.read(askodoxHomeForYouProvider).me, hasLength(2));
+    await box.read(askodoxHomeForYouProvider.notifier).forgotten();
+    expect(box.read(askodoxHomeForYouProvider).me, isEmpty);
+    expect(prefs.getString(askodoxHomeForYouKey), isNull);
+  });
+
+  testWidgets('the app stayed in memory overnight: the empty Home opens on their side all the same', (tester) async {
+    final (box, _) = await open(tester, _Api([_lines(own: true)]));
+    expect(box.read(askodoxSellerModeProvider), isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(askodoxLeftAtPrefsKey, DateTime.now().subtract(const Duration(hours: 9)).millisecondsSinceEpoch);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await _frames(tester, 6);
+    expect(box.read(askodoxSellerModeProvider), isTrue);
+  });
+
   test('the side the app opens on', () {
     final now = DateTime(2027, 1, 2, 9);
     bool opens({required bool last, bool? own, int? hours}) => askodoxOpeningSide(

@@ -113,14 +113,32 @@ class AskodoxHomeForYouStore extends StateNotifier<AskodoxHomeForYou> {
       }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(askodoxHomeForYouKey, jsonEncode(state.toJson()));
-      if (got.data['own_shop'] case final bool own) await prefs.setBool(askodoxOwnShopPrefsKey, own);
+      // true = a shop of their own, false = none; anything else (they work in one) = the app opens where it was left.
+      if (got.data['own_shop'] case final bool own) {
+        await prefs.setBool(askodoxOwnShopPrefsKey, own);
+      } else {
+        await prefs.remove(askodoxOwnShopPrefsKey);
+      }
     } catch (_) {
       // No net: what stands there stays.
     }
   }
 
-  /// A shop was just made: another life, other lines.
-  void again() => unawaited(fresh(_lang, now: true));
+  /// A shop was just made: another life, other lines. (Home not seen yet in this run = it asks by itself when it comes.)
+  void again() {
+    if (_lang.isNotEmpty) unawaited(fresh(_lang, now: true));
+  }
+
+  /// Something ASKODOX remembered was deleted or changed: lines made from it leave this phone at once.
+  Future<void> forgotten() async {
+    state = AskodoxHomeForYou(answered: state.answered);
+    _asked = null;
+    try {
+      await (await SharedPreferences.getInstance()).remove(askodoxHomeForYouKey);
+    } catch (_) {
+      // Gone from the screen all the same.
+    }
+  }
 
   /// The offer was answered, yes or no.
   Future<void> answeredOffer() async {

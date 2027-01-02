@@ -1426,6 +1426,8 @@ _register(Resource(
 
 SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # key: (minimum, maximum, default)
+    # The lines made for each person's Home (home_for_you.py): small AI calls a day for everybody together, about Rs 0.2 each; 0 = off.
+    "home_lines.daily_max": (0, 1000000, 2000),
     # Commission way (owner 2026-12-26, docs/designs/market-money): starting figures at the low end of the known apps; no money moves yet.
     "market.food_percent": (0, 40, 18),
     "market.goods_percent": (0, 40, 4),

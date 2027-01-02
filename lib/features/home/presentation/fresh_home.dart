@@ -188,6 +188,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
   String _noDay = '';
   Set<String> _no = {};
 
+  /// The language of the screens, not of the last answer ([AskodoxFreshHome.lang] follows the talk).
+  String get _page => Localizations.localeOf(context).languageCode;
+
   String get _today {
     final d = widget.clock();
     return '${d.year}-${d.month}-${d.day}';
@@ -200,7 +203,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
     _every = Timer.periodic(const Duration(minutes: 3), (_) => _fetchAgain());
     unawaited(_loadNo());
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(widget.lang));
+      if (mounted) unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(_page));
     });
   }
 
@@ -223,7 +226,9 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _fetchAgain();
+    if (state != AppLifecycleState.resumed) return;
+    if (!widget.chosen) unawaited(askodoxBackOnEmptyHome(ref, widget.clock()));
+    _fetchAgain();
   }
 
   /// The numbers and the greeting are read again (the old ones stay on screen until the new ones are here).
@@ -237,7 +242,7 @@ class _AskodoxFreshHomeState extends ConsumerState<AskodoxFreshHome> with Widget
       ref.invalidate(_yesterdayProvider(shop));
     }
     ref.invalidate(_cameTodayProvider);
-    unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(widget.lang));
+    unawaited(ref.read(askodoxHomeForYouProvider.notifier).fresh(_page));
     setState(() {});
   }
 
