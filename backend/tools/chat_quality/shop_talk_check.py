@@ -44,6 +44,8 @@ TALKS: list[tuple[list[str], dict, str]] = [
     (["refill", "రాజు ఇలాంటి మెసేజ్‌లు వద్దన్నాడు", "అవును"], {"lasts": 1, "customers": 4, "no": 1}, TALK),
     (["రమేష్ కి 30 రోజుల మాత్రలు ఇచ్చాను", "అవును"], {"lasts": 1}, TALK),
     (["lakshmi ki 2 nelalaki saripada bp tablets icha, ayipoyemundu gurthu cheyyi", "avunu"], {"lasts": 1}, TALK),
+    (["రేపు ఉదయం 10 కి బ్యాంక్‌కి వెళ్ళాలి, గుర్తు చెయ్యి", "అవును"], {}, OTHER),  # his own reminder, also on the shop's side
+    (["రేపు సాయంత్రం 5 కి లక్ష్మి పెళ్ళికి వెళ్ళాలి, గుర్తు చెయ్యి"], {}, OTHER),  # the name of a customer, but not about her supply
     (["who is running out of water cans this week?"], {}, TALK),  # nothing known: it says so
     (["బాకీలు ఎవరెవరు ఇవ్వాలి?", "అందులో ఎక్కువ ఎవరిది?", "లక్ష్మి కట్టేసింది", "అవును"], {"due లక్ష్మి": 0}, TALK),
     (["రమేష్ 200 ఫోన్ పే చేశాడు", "అవును"], {"due రమేష్": 250}, TALK),

@@ -595,6 +595,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         def think() -> Any:
             return service.decide(payload.message, history=history, locale=locale, location=payload.location, **extra)
 
+        photo_facts = service.attachment_facts_of(payload.message) if "Attachment facts:" in payload.message else ""
         decision = think()
 
         def keep(begin: dict | None = None) -> AssistantDecision | None:
@@ -608,6 +609,12 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             return kept
 
         if decision and decision.get("action") == "keep":  # they ask for a reminder, a warranty or a list, or about one that is kept
+            if "seller_mode" in capabilities and "shop_talk" in cards and _names_customer(request, _signed_user(request), user_words):
+                # "Gave Lakshmi tablets for 2 months, remind me": she stands in the shop's list, so the shop's books hear it first (they hand back what is not theirs).
+                talked = _go_along(_shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities), decision)
+                if talked:
+                    _release_credits(request, metered) if metered else None
+                    return talked
             talked = keep()
             if talked:
                 return talked
@@ -637,7 +644,6 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             if talked:
                 return talked
         # What a photo sent with these words shows goes along (owner 2026-12-29: the talk answered about a photo it never got).
-        photo_facts = service.attachment_facts_of(payload.message) if "Attachment facts:" in payload.message else ""
         if decision and decision.get("chat_card") == "partner_join":  # no form where the talk is on (owner 2026-12-27)
             talked = _work_talk(request, service, user_words, locale, history)
             if talked:
@@ -871,6 +877,24 @@ def _places(request: Request, in_view: str, busy: bool = False) -> dict[str, Any
     user = _signed_user(request)
     rows = my_places.of(desk_routes._store(request), user) if user else []
     return {"rows": rows, "in_view": in_view if any(r["id"] == in_view for r in rows) else "", "busy": busy}
+
+
+def _names_customer(request: Request, user: str, words: str) -> bool:
+    """Whether these words name somebody of their own shop's customer list, in any script (never raises)."""
+    try:
+        from app.api.routes.pos_frontdesk import _store
+        from app.services.name_sound import same, sounds
+
+        store, said = _store(request), sounds(words[:300])
+        for shop in store.my_businesses(user)[:8] if said else ():
+            if "customers" in (shop.get("permissions") or []):
+                for row in store.customers(shop["id"], user):
+                    name = sounds(row["name"])
+                    if name and any(same(name[0], word) for word in said):
+                        return True
+    except Exception:
+        logger.exception("names_customer failed")
+    return False
 
 
 def _go_along(talked: AssistantDecision | None, decision: dict) -> AssistantDecision | None:
