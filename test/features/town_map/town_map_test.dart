@@ -145,6 +145,8 @@ void main() {
     await _pump(tester, _Api(_order()), size: const Size(320, 568), letters: 1.6);
     expect(tester.takeException(), isNull, reason: 'the order page itself');
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxTownBig')), 60, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.byKey(const Key('askodoxTownBig')));
+    await tester.pump();
     expect(tester.takeException(), isNull, reason: 'the order page, further down');
     await tester.tap(find.byKey(const Key('askodoxTownBig')));
     await tester.pumpAndSettle();
