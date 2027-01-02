@@ -641,10 +641,11 @@ def run(container: Any) -> Dict[str, Any]:
         store.look("errors", lambda: check_errors(store.clock()))
         store.look("bills", lambda: check_bills(own_bills(container)))
         store.look("backup", lambda: check_backup(auto_backup.status(db), store.clock()))
-        from app.services import answer_checker, app_checks
+        from app.services import answer_again, answer_checker, app_checks
         from app.services.trip_safety import check_trips
 
         store.look("answers", lambda: answer_checker.found_wrong(db))  # what the answer checker found and nobody has answered
+        store.look("answers_back", lambda: answer_again.found_back(db))  # a repaired mistake that is there again
         store.look("trips", lambda: check_trips(db))  # SOS / unanswered ride checks / many unpaid fees
         with httpx.Client() as http:
             if store.due("builds", 3600):

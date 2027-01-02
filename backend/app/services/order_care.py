@@ -18,6 +18,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from app.services import care_ticket
+from app.services.account_identity import link_customer
 from app.services.pii_mask import mask_sensitive
 from app.services.pos_store import PosError, _clean
 
@@ -301,7 +302,7 @@ def waiting(db_path: str) -> List[Dict[str, Any]]:
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     """The account is deleted: what they said goes, an open case ends (nobody is left to tell)."""
     try:
-        link = user.replace("app-phone-", "weblink-", 1)  # the same number on a shop's link page
+        link = link_customer(user)  # the same number on a shop's link page
         mine = [r[0] for r in conn.execute("SELECT id FROM care_cases WHERE order_id IN (SELECT id FROM pos_desk_orders WHERE customer_user IN (?, ?))", (user, link))]
         conn.execute("UPDATE care_cases SET words = '', closed_at = CASE closed_at WHEN '' THEN ? ELSE closed_at END, close_why = CASE close_why WHEN '' THEN"
                      " 'account deleted' ELSE close_why END WHERE order_id IN (SELECT id FROM pos_desk_orders WHERE customer_user IN (?, ?))",

@@ -23,7 +23,7 @@ LANE_OF: Dict[str, str] = {
                                 "table_watch", "care_tick", "commerce_chief", "camera_eyes_watch", "camera_jobs_tick", "followup_nudges",
                                 "ondc_tick", "usage_flush")},
     **{name: OUTSIDE for name in ("feeds", "site_sync", "skill_runs", "correction_agent", "camera_lessons", "selfheal",
-                                  "availability", "escrow_release", "company_agents", "customer_links")},
+                                  "availability", "escrow_release", "company_agents", "customer_links", "answer_again")},
     "ops_alerts": ANY,  # tells the owner that a lane stands still, so whichever lane still moves starts it
 }
 WAKE = {QUICK: 5.0, SLOW: 15.0, OUTSIDE: 30.0}
@@ -831,6 +831,13 @@ def _answer_checker(container: Any) -> Any:
     return answer_checker.look_soon(container)
 
 
+def _answer_again(container: Any) -> Any:
+    """A mistake that was put right is asked again, until it stays right (answer_again.py)."""
+    from app.services import answer_again
+
+    return answer_again.run_soon(container)
+
+
 def _online_plans(container: Any) -> Any:
     """Online orders of the shops' plans: the trial's day words, ends of plans, "80 % used", "it waits" (online_plans.py)."""
     from datetime import datetime, timezone
@@ -884,7 +891,7 @@ def default_jobs() -> List[Tuple[str, float, Callable[[Any], Any]]]:
             ("people_market", 3600.0, _people_market), ("print_purge", 600.0, _print_purge),
             ("ondc_tick", 60.0, _ondc_tick), ("staff_calls", 300.0, _staff_calls),
             ("flow_watch", 600.0, _flow_watch), ("online_plans", 60.0, _online_plans), ("notice_results", 600.0, _notice_results),
-            ("company_agents", 600.0, _company_agents), ("answer_checker", 600.0, _answer_checker), ("unfinished", 300.0, _unfinished),
+            ("company_agents", 600.0, _company_agents), ("answer_checker", 600.0, _answer_checker), ("answer_again", 3600.0, _answer_again), ("unfinished", 300.0, _unfinished),
             ("customer_links", 300.0, _customer_links)]
 
 

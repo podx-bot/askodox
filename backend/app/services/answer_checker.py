@@ -560,6 +560,8 @@ def counts(db: str, days: int = 7) -> Dict[str, int]:
 
 
 def latest(db: str) -> Dict[str, Any]:
+    from app.services import answer_again
+
     day = _now().astimezone(IST).date().isoformat()
 
     def shown(r: sqlite3.Row) -> Dict[str, Any]:
@@ -571,7 +573,7 @@ def latest(db: str) -> Dict[str, Any]:
         waiting, to_fix = some("wrong"), some("to_fix")
         spent = conn.execute("SELECT spent_paise FROM answer_check_money WHERE day = ?", (day,)).fetchone()
     return {"on": bool(platform_settings.get("checker.on")), "rupees_a_day": platform_settings.get("checker.rupees_a_day"),
-            "spent_paise": round(spent[0], 1) if spent else 0, "week": counts(db), "waiting": waiting, "to_fix": to_fix}
+            "spent_paise": round(spent[0], 1) if spent else 0, "week": counts(db), "waiting": waiting, "to_fix": to_fix, "again": answer_again.latest(db)}
 
 
 class CheckError(Exception):
@@ -583,6 +585,7 @@ class CheckError(Exception):
 def answer(container: Any, check_id: str, what: str, *, words: str = "", who: str = "") -> Dict[str, Any]:
     """yes = learned as it is written; change = his own words are the right answer; no = it was fine; fixed = the code was repaired."""
     from app.api.routes.platform import platform
+    from app.services import answer_again
     from app.services import answer_corrections as ac
 
     db = container.settings.database_path
@@ -610,6 +613,9 @@ def answer(container: Any, check_id: str, what: str, *, words: str = "", who: st
         ac.clear_cache()
         learned = True
         _forget(container, asked)
+        answer_again.keep(db, str(made["id"]), row=row, must=right, held=to == "to_fix")  # asked again until it stays right
+    elif what == "fixed":
+        answer_again.repaired(db, check_id)
     return {"state": to, "learned": learned}
 
 

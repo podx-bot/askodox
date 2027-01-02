@@ -16,6 +16,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from app.services.account_identity import link_customer
 from app.services.pos_store import PosError, _clean, tables_once
 
 SCHEMA = (
@@ -216,7 +217,7 @@ def peek(store: Any, conn: sqlite3.Connection, order: Dict[str, Any]) -> Dict[st
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     """The account is deleted: words, photos and the person go; the figure stays with the shop's bill."""
-    link = user.replace("app-phone-", "weblink-", 1)  # the same number on a shop's link page
+    link = link_customer(user)  # the same number on a shop's link page
     try:
         conn.execute("DELETE FROM pos_fair_photos WHERE fair_id IN (SELECT id FROM pos_fair WHERE customer_user IN (?, ?))", (user, link))
         conn.execute("UPDATE pos_fair SET customer_user = '', note = '', photo_te = '', photo_en = '', lat = NULL, lng = NULL"

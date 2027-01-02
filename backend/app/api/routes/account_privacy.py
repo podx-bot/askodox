@@ -236,6 +236,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.answer_checker import erase_in as erase_answer_checks
 
         erase_answer_checks(conn, user_id)  # a tester's chat turns kept to check the answers
+        from app.services.answer_again import erase_in as erase_asked_again
+
+        erase_asked_again(conn, user_id)  # the same turns, kept to ask a repaired mistake again
         from app.services.shopkeeper_talk import erase_in as erase_shopkeeper_talks
 
         erase_shopkeeper_talks(conn, user_id)  # demo shop talks of testers

@@ -1484,6 +1484,7 @@ SETTING_BOUNDS: Dict[str, Tuple[float, float, float]] = {
     # The agent that checks the chat's answers (owner 2026-12-29, answer_checker.py): staff and testers' chats only.
     "checker.on": (0, 1, 1),
     "checker.rupees_a_day": (0, 1000, 50),
+    "checker.again_rupees_a_day": (0, 500, 15),  # repaired mistakes are asked again (answer_again.py)
     # What reaches the seller's hand from an online sale (owner 2026-12-26; sell_price.py). Estimates: change them here.
     "price.gateway_percent": (0, 10, 2.25),  # payment company: 2 + 0.25 for splitting the money, 18% GST is added in code
     "price.food_gst_percent": (0, 18, 5),  # restaurant food sold through an app: the app pays it

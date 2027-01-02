@@ -1,11 +1,14 @@
 """A deleted account leaves no home behind on the orders it made (2026-12-27).
 
 The shop keeps the order and its bill; the address, the landmark and the point on the map go. An order still on its way
-keeps them until it is over (somebody is carrying it there), at most two days."""
+keeps them until it is over (somebody is carrying it there), at most two days. An order on a shop's page without the app
+is kept under "weblink-<number>": the same number's account takes it along (2027-01-02)."""
 from __future__ import annotations
 
 import sqlite3
 from typing import Any
+
+from app.services.account_identity import link_customer
 
 CLOSED = ("done", "rejected", "cancelled")
 STILL_COMING = "-2 days"
@@ -31,8 +34,9 @@ def _blank(conn: sqlite3.Connection, where: str, values: tuple) -> int:
 
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
+    link = link_customer(user)
     if _columns(conn, "pos_desk_orders"):
-        _blank(conn, f"customer_user = ? AND stage IN ({', '.join('?' * len(CLOSED))})", (user, *CLOSED))
+        _blank(conn, f"customer_user IN (?, ?) AND stage IN ({', '.join('?' * len(CLOSED))})", (user, link, *CLOSED))
 
 
 def purge(store: Any) -> int:
@@ -41,5 +45,6 @@ def purge(store: Any) -> int:
         if not _columns(conn, "pos_desk_orders") or not _columns(conn, "account_deletions"):
             return 0
         return _blank(conn, f"(stage IN ({', '.join('?' * len(CLOSED))}) OR datetime(placed_at) < datetime('now', ?))"
-                            " AND EXISTS (SELECT 1 FROM account_deletions d WHERE d.user_id = customer_user"
+                            " AND EXISTS (SELECT 1 FROM account_deletions d WHERE d.user_id IN (customer_user, replace(customer_user, 'weblink-', 'app-phone-'),"
+                            " replace(customer_user, 'weblink-', 'app-phone-91'))"
                             " AND datetime(placed_at) <= datetime(d.deleted_at, 'unixepoch'))", (*CLOSED, STILL_COMING))
