@@ -15,6 +15,7 @@ import hashlib
 import html
 import json
 import os
+import re
 from typing import Any, Dict, Optional
 
 VERSION = "6.23.1"
@@ -91,9 +92,13 @@ def box(data: Dict[str, Any], point: Dict[str, Any], *, url: str, home: str, sig
 # is not Google's, so the page finds the way and counts the minutes by itself.
 TOWN_DIR = os.path.join(FILES_DIR, "town")
 TOWN_FILES = ("map.js", "town.js", "tiles.js", "ways.js", "three-lib.js")
-TOWN_CSP = (f"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src {TILES}; img-src data: blob:; "
+TOWN_CSP = (f"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' {TILES}; img-src data: blob:; "
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 _TOWN: Dict[str, Any] = {}
+
+
+#: What the page may tell us (the deploy log): drawn after how many ms, pictures a second, or why not. Never a place.
+TOWN_SAYS = re.compile(r"(ready|speed|places|phone|far|way|net|later|slow)(-\d{1,6})?")
 
 
 def town_on() -> bool:

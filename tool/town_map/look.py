@@ -47,7 +47,7 @@ def until(page, asks, seconds=120):
 
 
 def shoot(browser, name, shop, home, real, *, big, width=390, height=780):
-    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=2 if real else 1)
+    page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)  # GitHub draws without a graphics card: a phone's sharpness would only be slow
     wrong = []
     page.on("pageerror", lambda e: wrong.append(str(e)[:400]))
     page.on("console", lambda m: wrong.append(m.text[:400]) if m.type == "error" else None)

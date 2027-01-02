@@ -247,6 +247,18 @@ def town_map():
                                                        "Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
 
 
+@router.get("/api/town-map/said/{what}", include_in_schema=False)
+def town_map_said(what: str, request: Request):
+    """Did it draw, how fast, or why not: one word and a number for our log, so that we know how it does on real phones."""
+    from fastapi.responses import Response
+    from app.services import live_map, rate_limit
+
+    rate_limit.check(request, "town-said", limit=120)
+    if live_map.TOWN_SAYS.fullmatch(what):
+        print(f"ASKODOX TOWN MAP: {what}", flush=True)
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/api/town-map/{version}/{name}", include_in_schema=False)
 def town_map_file(version: str, name: str, request: Request):
     from fastapi import HTTPException

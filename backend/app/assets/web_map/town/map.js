@@ -9,7 +9,8 @@ const LAYERS = ['transportation', 'building', 'water', 'waterway', 'landuse', 'l
 const MOST_TILES = 12, OFF_THE_WAY = 45, DOOR = 45; // squares of 2.3 km, metres, seconds at the door
 const memory = navigator.deviceMemory || 4, low = memory <= 3, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tell = (event, more = {}) => { const m = { event, ...more }; (window.townSaid ??= []).push(m); window.AskodoxTown?.postMessage(JSON.stringify(m)); };
-let over = false; const fail = why => { if (over) return; over = true; tell('failed', { why }); };
+const note = what => fetch('/api/town-map/said/' + what, { keepalive: true }).catch(() => {}), began = performance.now(); // for our log: never a place
+let over = false; const fail = why => { if (over) return; over = true; tell('failed', { why }); note(why); };
 
 let town = null, home0 = null, got = null, net = null, way = null, at = 0, goal = 0, speed = 0, lastPoint = 0, pointKey = '', stale = false, minutes = 0, resting = false, big = false, ready = false, ticket = 0;
 let yaw = null, turn = 0, tilt = 0, zoom = 1, eye = null, touched = true, dpr = Math.min(devicePixelRatio || 1, low ? 1.25 : 2);
@@ -80,11 +81,12 @@ function start() { if (running) return; running = true; last = performance.now()
 function loop(now) {
   if (over) return; requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000), real = (now - last) / 1000; last = now; if (resting || document.hidden || !way) return;
   if (at < goal) { at = calm ? goal : Math.min(goal, at + speed * dt); touched = true; } if (!touched) return;
-  touched = draw(dt); if (!ready && !town.left) { ready = true; document.body.classList.add('on'); tell('ready'); n = sum = 0; }
+  touched = draw(dt); if (!ready && !town.left) { ready = true; document.body.classList.add('on'); tell('ready'); note('ready-' + Math.round(now - began)); n = sum = 0; }
   if (!ready || town.left) return; n++; sum += real;
-  if (sum > 2) { const f = n / sum; window.townFps = Math.round(f); if (f < 22 && dpr > .8) { dpr = Math.max(.8, dpr * .8); size(); } else if (f < 16 && town.r.shadowMap.enabled) { town.r.shadowMap.enabled = false; town.sun.castShadow = false; town.s.traverse(m => m.material && (m.material.needsUpdate = true)); } slow = f < 5 ? slow + 1 : 0; if (slow > 3) fail('slow'); n = sum = 0; }
+  if (sum > 2) { const f = n / sum; if (window.townFps === undefined) note('speed-' + Math.round(f)); window.townFps = Math.round(f); if (f < 22 && dpr > 1) { dpr = Math.max(1, dpr * .8); size(); } else if (f < 16 && town.r.shadowMap.enabled) { town.r.shadowMap.enabled = false; town.sun.castShadow = false; town.s.traverse(m => m.material && (m.material.needsUpdate = true)); } slow = f < 5 ? slow + 1 : 0; if (slow > 3) fail('slow'); n = sum = 0; }
 }
 
+window.askodoxTownCloser = by => { zoom = Math.min(1.35, Math.max(.45, zoom * by)); touched = true; };
 const fingers = new Map(); let gap = 0; const map = $('map');
 map.addEventListener('pointerdown', e => { if (!big) return; map.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; });
 map.addEventListener('pointermove', e => { const o = fingers.get(e.pointerId); if (!o) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size === 1) { turn -= (e.clientX - o[0]) * .006; tilt = Math.min(.65, Math.max(-.42, tilt + (e.clientY - o[1]) * .004)); } else { const [a, b] = [...fingers.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) zoom = Math.min(1.35, Math.max(.45, zoom * gap / g)); gap = g; } touched = true; });
