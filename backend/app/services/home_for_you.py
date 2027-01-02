@@ -168,7 +168,8 @@ def letters_of(language: str, letters: str) -> str:
 
 
 def _content(text: str) -> set[str]:
-    return {w for w in auto_language.words_of(text) if len(w) >= 4}
+    """The beginnings of its longer words: "fridge" and "fridges" are one thing, in every script."""
+    return {w[:5] for w in auto_language.words_of(text.replace("\u200c", "")) if len(w) >= 4}
 
 
 def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dict[str, Any] | None:
