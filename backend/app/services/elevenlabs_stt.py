@@ -22,13 +22,30 @@ DEFAULT_MODEL = "scribe_v2"  # 2026-12-10: scribe_v1 is deprecated; every mic tu
 OLDER_MODELS = ("scribe_v1",)
 MAX_AUDIO_BYTES = 25 * 1024 * 1024
 
-# App locale -> ISO 639-1 hint. Scribe detects the language itself; the hint only helps short clips.
-_LANG = {"te", "hi", "en", "ta", "kn", "ml", "mr", "bn", "gu", "pa", "or", "ur", "as"}
+# The listener hears the language itself (owner 2027-01-01: whoever speaks any language, no setting). Before, the language of the SCREENS went
+# with every clip, so Telugu said to an app with English buttons was listened to as English. A language goes along only for a clip too short to
+# tell ("అవును"), and once more when the listener is not sure; English never does, it is what a phone says when nobody chose.
+_LANG = {"te": "tel", "hi": "hin", "ta": "tam", "kn": "kan", "ml": "mal", "mr": "mar", "bn": "ben", "gu": "guj", "pa": "pan", "or": "ori",
+         "ur": "urd", "as": "asm"}
+_KNOWN = {**{three: two for two, three in _LANG.items()}, "ory": "or", "eng": "en", "en": "en", **{two: two for two in _LANG}}
+SHORT_BYTES = 12_000  # about a second and a half of the app's recording
+SURE = 0.6
 
 
 def language_hint(locale: str) -> str:
     code = str(locale or "").strip().lower().replace("_", "-").split("-", 1)[0]
     return code if code in _LANG else ""
+
+
+def _unsure(body: Any, hint: str) -> bool:
+    """Heard as a language nobody here speaks, or not surely heard as another than theirs."""
+    body = body if isinstance(body, dict) else {}
+    heard = _KNOWN.get(str(body.get("language_code") or "").lower(), "")
+    try:
+        sure = float(body["language_probability"])
+    except (KeyError, TypeError, ValueError):
+        sure = 1.0
+    return bool(body.get("language_code")) and heard != hint and (not heard or sure < SURE)
 
 
 def sarvam_listening_allowed() -> bool:
@@ -63,7 +80,8 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
     hint = language_hint(locale)
     # Each try: (model, with the language hint?). A refused request (400 / 404 / 422) moves on to the next try;
     # auth / quota / server errors stop at once (another model would fail the same way).
-    tries = [(m, bool(hint)) for m in models] + ([(models[0], False)] if hint else [])
+    short = bool(hint) and len(audio_bytes) < SHORT_BYTES
+    tries = [(m, short) for m in models] + ([(models[0], False)] if short else [])
     http = client or _http()
     response = None
     model = models[0]
@@ -96,6 +114,14 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
         body = response.json()
     except Exception:
         return {"success": False, "status": "ELEVENLABS_STT_BAD_JSON"}
+    again = False
+    if hint and not short and _unsure(body, hint):
+        try:
+            second = ask({"model_id": model, "tag_audio_events": "false", "diarize": "false", "language_code": hint})
+            if second.status_code == 200 and str((second.json() or {}).get("text") or "").strip():
+                body, again = second.json(), True
+        except Exception:  # noqa: BLE001 - the first reading stays
+            pass
     text = str((body or {}).get("text") or "").strip()
     if not text:
         return {"success": False, "status": "ELEVENLABS_STT_EMPTY"}
@@ -104,6 +130,8 @@ def transcribe(audio_bytes: bytes, *, mime_type: str = "audio/mp4", locale: str 
         "status": "TRANSCRIBED_ELEVENLABS",
         "transcript": text,
         "language_code": str((body or {}).get("language_code") or ""),
+        "sure": (body or {}).get("language_probability", ""),
+        "asked_again": again,
         "provider": "elevenlabs",
         "transcription_path": f"elevenlabs_{model}",
         "model": model,

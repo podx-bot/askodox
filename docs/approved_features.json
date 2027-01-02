@@ -22264,6 +22264,51 @@
       }
     },
     {
+      "id": "chat_language_heard_by_the_ai",
+      "name": "Chat: the answer comes in the language the person speaks, no setting",
+      "purpose": "Owner 2027-01-01, on his phone: \"frize konali\" and \"dep frezee\" were answered in English. \"In Claude the language changes by itself; put it in that mode, then everybody can speak in the language they want.\"",
+      "expected_behavior": "One small AI call hears which language the words show (or none: a product name, a number, ok) and what is meant, before the answer is written; code decides alone only for an Indian script, a clear table hit or a whole English sentence, never by the language picked in the menu. Words that show none keep the language of this talk, else the person's usual one (codes of their last 12 turns, no words, deleted with the account), else the phone's. A wish said in words (always answer in Hindi) is kept until they say otherwise. The menu's language is for buttons and pages only. Labels, chips and the offer of the other letters follow the language that was heard. The mic listens without a fixed language; a very short clip or an unsure hearing uses the usual one.",
+      "roles": [
+        "customer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/assistant"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxMenuLanguageNote"
+        ],
+        "symbols": [
+          "askodoxObservedLanguageProvider"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_auto_language.py"
+        ],
+        "flutter": [
+          "test/features/home/domain/conversation_language_test.dart"
+        ]
+      },
+      "dependencies": [],
+      "status": "approved",
+      "history": [
+        {
+          "date": "2027-01-01",
+          "pr": null,
+          "change": "Replaces the language lock of 2026-10 (PR #166) and the word-table decision of 2026-11-24."
+        }
+      ]
+    },
+    {
       "id": "app_links_askodox_com",
       "name": "askodox.com video / shop / product links open the app",
       "purpose": "Owner 2026-11-27: a shared askodox.com/v|s|p/<id> link opens ASKODOX when installed (Android App Links), the web page shows otherwise.",

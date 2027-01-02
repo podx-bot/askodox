@@ -2,12 +2,10 @@
 /// headings, card actions, warnings) -- universal for every supported
 /// language, never a Telugu-only rule.
 ///
-/// * Preferred Language chosen in Settings -> always that language.
-/// * Automatic -> the language the customer is actually using, detected
-///   from the script of their messages, and kept (sticky) through results,
-///   follow-ups, role changes, navigation and restarts. Short Latin replies
-///   ("yes", "show me", "43 inch", brand names) never flip it to English;
-///   only a real English sentence or an explicit request does.
+/// Always automatic (owner 2027-01-01: "as in Claude, the language changes by itself"): the server's AI hears which language the person
+/// speaks (backend `auto_language.py`) and says it with every answer (`reply_language`); what is drawn with the answer follows that. What
+/// is here is only the first guess until the answer comes, and for a phone with no net. The language picked in the menu is the language of
+/// the SCREENS, never of the answers.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,17 +134,14 @@ String? askodoxShownLanguage(String message) =>
 
 /// The ONE language of an answer and everything drawn with it (card headings, buttons, notes): the language of the
 /// question it answers, so an earlier answer never changes when the person writes in another language later.
-/// [asked] = the person's messages up to that answer, oldest first. A chosen language ([locked]) always wins.
-String askodoxAnswerLanguage(Iterable<String> asked, {required String current, bool locked = false}) {
-  if (locked) return current;
+/// [asked] = the person's messages up to that answer, oldest first.
+String askodoxAnswerLanguage(Iterable<String> asked, {required String current}) {
   for (final message in asked.toList().reversed) {
     final shown = askodoxShownLanguage(message);
     if (shown != null) return shown;
   }
   return current;
 }
-
-final askodoxLanguageLockProvider = StateProvider<String?>((ref) => null);
 
 /// The language the customer has actually written / spoken in this session
 /// (script, romanized or a real English sentence). Null until one is seen.
@@ -159,47 +154,23 @@ class AskodoxConversationLanguage extends StateNotifier<String> {
 
   final Ref _ref;
   static const _key = 'askodox.conversation.language.v1';
-  static const _keyLock = 'askodox.conversation.language.lock.v1';
+
+  /// Older versions kept a language here that every answer had to follow. Nothing reads it any more.
+  static const _keyOldLock = 'askodox.conversation.language.lock.v1';
 
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_key);
-      final lock = prefs.getString(_keyLock);
+      if (prefs.containsKey(_keyOldLock)) await prefs.remove(_keyOldLock);
       if (!mounted) return;
       if (saved != null && saved.isNotEmpty) state = saved;
-      if (lock != null && lock.isNotEmpty) {
-        _ref.read(askodoxLanguageLockProvider.notifier).state = lock;
-        if (state != lock) state = lock;
-      }
     } catch (_) {}
   }
 
-  /// Observe the customer's message. Explicit language requests create a
-  /// persistent lock; Automatic releases it. Incidental STT text can never
-  /// override a lock.
+  /// The customer's message: the first guess of its language, until the answer says what it really is.
   Future<void> observe(String message) async {
     final prefs = await SharedPreferences.getInstance();
-    final explicit = askodoxExplicitLanguageSwitch(message);
-    if (explicit == 'auto') {
-      _ref.read(askodoxLanguageLockProvider.notifier).state = null;
-      await prefs.remove(_keyLock);
-      return;
-    }
-    if (explicit != null) {
-      _ref.read(askodoxLanguageLockProvider.notifier).state = explicit;
-      if (state != explicit) state = explicit;
-      await prefs.setString(_keyLock, explicit);
-      await prefs.setString(_key, explicit);
-      return;
-    }
-
-    final lock = _ref.read(askodoxLanguageLockProvider);
-    if (lock != null && lock.isNotEmpty) {
-      if (state != lock) state = lock;
-      return;
-    }
-
     final next = askodoxNextConversationLanguage(current: state, message: message);
     // A message that shows its own language (not "yes", a number or a brand)
     // decides the reply language over a UI preference (APK 1316: Telugu
@@ -213,38 +184,27 @@ class AskodoxConversationLanguage extends StateNotifier<String> {
     await prefs.setString(_key, next);
   }
 
-  /// An explicit choice outside the chat (the header language menu): the
-  /// same persistent lock as "reply in Telugu", so the header, the replies
-  /// and voice all follow ONE language. [code] 'auto' releases the lock.
-  Future<void> lockTo(String code) async {
-    if (code == 'auto') {
-      _ref.read(askodoxLanguageLockProvider.notifier).state = null;
-    } else {
-      _ref.read(askodoxLanguageLockProvider.notifier).state = code;
-      if (state != code) state = code;
-    }
+  /// What the server heard in this turn: everything drawn from now on follows it.
+  Future<void> heard(String code) async {
+    if (code.isEmpty) return;
+    _ref.read(askodoxObservedLanguageProvider.notifier).state = code;
+    if (state == code) return;
+    state = code;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      if (code == 'auto') {
-        await prefs.remove(_keyLock);
-      } else {
-        await prefs.setString(_keyLock, code);
-        await prefs.setString(_key, code);
-      }
+      await (await SharedPreferences.getInstance()).setString(_key, code);
     } catch (_) {}
   }
+
+  /// Another language was picked for the screens: until they speak again the chat's own words follow it too.
+  void screensChanged() => _ref.read(askodoxObservedLanguageProvider.notifier).state = null;
 }
 
 final askodoxConversationLanguageProvider =
     StateNotifierProvider<AskodoxConversationLanguage, String>((ref) => AskodoxConversationLanguage(ref));
 
-/// One source of truth for reply language: an explicit lock (header choice,
-/// "reply in Telugu") wins, then the language the customer actually uses in
-/// this session, then the Settings UI locale, then the sticky conversation
-/// language.
+/// One source of truth for the chat's language: what the customer speaks in this session, then the language of the screens, then what
+/// they spoke last time.
 final askodoxReplyLanguageProvider = Provider<String>((ref) {
-  final lock = ref.watch(askodoxLanguageLockProvider);
-  if (lock != null && lock.isNotEmpty) return lock;
   final observed = ref.watch(askodoxObservedLanguageProvider);
   if (observed != null && observed.isNotEmpty) return observed;
   final preferred = ref.watch(appSettingsProvider).locale?.languageCode;

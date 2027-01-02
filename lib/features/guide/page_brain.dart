@@ -82,7 +82,6 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
                 ask.shop.isNotEmpty || askodoxSellerMode ? 'seller_mode' : 'buyer_mode',
                 if (askodoxOneSetupOn) 'one_setup',
                 if (AskodoxLook.fresh && askodoxOneSetupOn) 'side_on_button',
-                if (askodoxLanguageLocked) 'lang_lock',
               ],
             });
         if (out case ApiSuccess<Map<String, Object?>>(:final data)) {
