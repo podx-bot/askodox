@@ -58,6 +58,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 16));
       expect(find.text('Language'), findsNothing, reason: 'frame $i showed the language step');
       expect(find.text('భాష'), findsNothing, reason: 'frame $i showed the language step');
+      expect(find.byKey(const Key('askodoxLanguageContinue')), findsNothing, reason: 'frame $i showed the language step');
+      expect(find.byKey(const Key('askodoxOpeningBegin')), findsNothing, reason: 'frame $i showed the first page');
       expect(find.byKey(const ValueKey('mobile-input')), findsNothing);
     }
     expect(find.text('HOME'), findsOneWidget);
@@ -85,7 +87,7 @@ void main() {
     await _pump(tester);
     await _frames(tester);
     // Owner 2026-12-04: a new user's first screen is the language boxes (then terms, number, code, name, side).
-    expect(find.byKey(const Key('askodoxLanguageContinue')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxOpeningBegin')), findsOneWidget, reason: 'a new phone opens on the first page');
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 

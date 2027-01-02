@@ -6,8 +6,11 @@ import '../../config/theme/askodox_look.dart';
 /// a soft pulsing saffron ring and a pointing hand, so the person sees WHERE to tap while the voice says WHAT to do.
 /// Never animates when [active] is false (tests and the eye-closed case stay still).
 class AskodoxShowMe extends StatefulWidget {
-  const AskodoxShowMe({super.key, required this.active, required this.child});
+  const AskodoxShowMe({super.key, required this.active, required this.child, this.radius = 18});
   final bool active;
+
+  /// The button's own round corners, so the light follows its edge.
+  final double radius;
   final Widget child;
 
   @override
@@ -50,7 +53,7 @@ class _AskodoxShowMeState extends State<AskodoxShowMe> with SingleTickerProvider
         return Stack(clipBehavior: Clip.none, children: [
           DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(widget.radius),
               boxShadow: [
                 BoxShadow(color: AskodoxLook.accent.withValues(alpha: 0.25 + 0.35 * t), blurRadius: 6 + 10 * t, spreadRadius: 1 + 3 * t),
               ],
