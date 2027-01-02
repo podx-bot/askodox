@@ -66,12 +66,16 @@ BROWNIE_STILLS = tuple(f"buddy-puppy-{pose}-v2.webp" for pose in BUDDY_POSES)
 # gets a NEW name (-v2).
 SAREE_FILES = ("saree-drape-v1.bin",) + tuple(f"saree-{name}{kind}-v1.webp" for name in ("wine", "blue") for kind in ("", "-front"))
 
+# The opening pages (owner 2027-01-02, docs/designs/opening-pages): the app's list is `askodoxOpeningPictures` (opening_look.dart). A
+# changed picture gets a NEW name (-v2).
+OPENING_FILES = tuple(f"opening-{name}-v1.webp" for name in ("welcome", "buy", "sell", "join", "code", "bag", "owner"))
+
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES + LOOK_FONT_FAMILIES for weight in ("Regular", "Bold")]
     + ["companion-engine.html", "OFL.txt"]
     + list(CAMERA_AI_MODELS) + ["camera-ai-models-NOTICE.txt"]
     + list(BUDDY_FILES) + list(BROWNIE_STILLS) + list(PET_VIDEO_FILES)
-    + list(BROWNIE_ACT_FILES) + list(SAREE_FILES)
+    + list(BROWNIE_ACT_FILES) + list(SAREE_FILES) + list(OPENING_FILES)
 )
 
 

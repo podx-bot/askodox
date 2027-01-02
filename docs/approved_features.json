@@ -16109,11 +16109,12 @@
         "buyer",
         "seller"
       ],
-      "expected_behavior": "From the first screen every place speaks: each sign-up step (language, terms, number, code, name, side) says ONE plain line by itself the first time it shows, in the chosen language (te / en written in the app, other languages translated once on the server), never reading what was typed; the step's main button pulses with a pointing hand for 12 s (SHOW where to tap); a refused step (wrong number / code, no network) is said aloud at once (CORRECT); a speaker button hears the line again; no line while the sign-in walkthrough talks; silent when the eye is closed. Home now gets the eye's first-visit line too (the bar stays hidden there). After sign-up, Home asks the server once whether this account's sign-up interview is done and opens it when not, so a returning number also gets the interview.",
+      "expected_behavior": "From the first screen every place speaks: each page (first page, language, the three pictures, terms, number, code, name, what for) says ONE plain line by itself the first time it shows, in the chosen language (te, en, hi, ta, kn, ml, mr written in the app, other languages translated once on the server), never reading what was typed; the step's main button pulses with a pointing hand for 12 s (SHOW where to tap); a refused step (wrong number / code, no network) is said aloud at once (CORRECT); a speaker button hears the line again; no line while the sign-in walkthrough talks; silent when the eye is closed. Home now gets the eye's first-visit line too (the bar stays hidden there). After sign-up, Home asks the server once whether this account's sign-up interview is done and opens it when not, so a returning number also gets the interview.",
       "flags": {},
       "history": [
         "2026-12-07 owner phone video of a fresh sign-up: no voice on any step and no interview for a returning number -- 'from step 1, from the app's entry, every place must speak'",
-        "2026-12-07 owner: 'people who cannot read too -- the app must say, show and correct, that easy'"
+        "2026-12-07 owner: 'people who cannot read too -- the app must say, show and correct, that easy'",
+        "2027-01-02 the first page and the three pictures speak too; five more languages are written in the app"
       ],
       "id": "signup_steps_speak",
       "name": "Sign-up steps speak + interview for every new sign-in",
@@ -21871,36 +21872,104 @@
     },
     {
       "id": "onboarding_pre_flow",
-      "name": "First-open journey: location, language boxes, helper intro, terms",
-      "purpose": "Owner 2026-11-26: first open takes the location, shows 23 languages as boxes, the helper's introduction, and terms that must be scrolled to the end before accepting; then the phone number step.",
+      "name": "First-open journey: first page, language, three picture pages, terms",
+      "purpose": "Owner 2027-01-02 (the opening pages must be more attractive, with our logo; before: 2026-11-26): a phone's first open shows a first page with the logo, 23 languages in their own letters, three picture pages (buy, sell, bring your shop) and the terms that must be read to the end before accepting; then the phone number.",
       "roles": [
         "buyer",
         "seller"
       ],
       "status": "approved",
       "tests": {
-        "backend": [],
+        "backend": [
+          "tests/test_app_files.py"
+        ],
         "flutter": [
-          "test/features/auth/onboarding_pre_flow_test.dart"
+          "test/features/auth/onboarding_pre_flow_test.dart",
+          "test/features/auth/opening_look_test.dart",
+          "test/features/auth/opening_words_test.dart",
+          "test/look/opening_shots_test.dart"
         ]
       },
       "ui": {
         "keys": [
-          "askodoxLanguageContinue"
+          "askodoxOpeningBegin",
+          "askodoxLanguageContinue",
+          "askodoxOpeningNext",
+          "askodoxOpeningSkip",
+          "askodoxTermsAccept"
         ],
         "symbols": [
-          "OnboardingScreen"
+          "OnboardingScreen",
+          "AskodoxOpeningWelcome",
+          "AskodoxOpeningSlides",
+          "AskodoxOpeningFrame",
+          "AskodoxAppPictures"
         ]
       },
       "domains": [
         "any"
       ],
-      "expected_behavior": "Owner 2026-12-04 (shorter sign-up, 6 steps): the first open starts at the 23 language boxes, then the terms (scroll to the end, tick, accept), then number, code, name, side; location is asked when needed (and once on the first Home open), the helper greets on Home. Fresh install walks location -> language -> intro -> terms (accept works only after scrolling to the end) -> mobile number. Sign-in only or a saved language skips the pre-stages.",
+      "expected_behavior": "First open: first page (one button) -> language (a tap on one goes on in it; the gold button = the phone's own language) -> three pictures (swipe, Next, Skip, hear it) -> terms (the tick opens only at the end of the text) -> number, code, name, what for. Back goes one page back. A phone with a language, or signing in again, starts at the number. The pictures come from /api/app-files and are kept on the phone; without net the teal page stands in their place and nothing waits. Every line stands in Telugu, English, Hindi, Tamil, Kannada, Malayalam, Marathi in the app itself. Location is asked when needed.",
       "history": [
         {
           "approved_by": "owner",
           "change": "new (2026-11-26); NOT PHONE VERIFIED",
           "date": "2026-11-26"
+        },
+        {
+          "approved_by": "owner",
+          "change": "new look of the opening pages and the sign-in (docs/designs/opening-pages); the location page and the helper's own page, dead since 2026-12-04, are out; NOT PHONE VERIFIED",
+          "date": "2027-01-02"
+        }
+      ]
+    },
+    {
+      "id": "signin_name_by_voice",
+      "name": "Sign-in: the name by voice, the code in six boxes",
+      "status": "approved",
+      "purpose": "Owner 2027-01-02: somebody who cannot type says their name; the code is seen digit by digit.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [],
+      "dependencies": [
+        "onboarding_pre_flow",
+        "sign_in_firebase_only_session_renew"
+      ],
+      "expected_behavior": "The name page has one big mic; what was heard (the name alone, 'my name is' taken away) stands in the box with yes / change / no, nothing goes on before the yes; typing stays. A browser has no such mic and opens the keyboard. The code page draws six boxes over the ONE real text field (otp-input): typing, pasting and the phone's own fill work as before, six digits check by themselves, no SMS consent prompt, no one-time-code autofill hint. What for: buying is always on, more can be picked.",
+      "flags": {},
+      "ui": {
+        "keys": [
+          "askodoxNameMic",
+          "askodoxNameYes",
+          "askodoxNameEdit",
+          "askodoxNameNo",
+          "askodoxNameNext",
+          "askodoxFinishSignUp"
+        ],
+        "symbols": [
+          "AskodoxCodeBoxes",
+          "AskodoxOpeningMic",
+          "askodoxNameFromSaid"
+        ]
+      },
+      "tests": {
+        "backend": [],
+        "flutter": [
+          "test/features/auth/opening_look_test.dart",
+          "test/features/auth/opening_words_test.dart",
+          "test/look/opening_shots_test.dart"
+        ]
+      },
+      "history": [
+        {
+          "approved_by": "owner",
+          "change": "new (docs/designs/opening-pages); NOT PHONE VERIFIED",
+          "date": "2027-01-02"
         }
       ]
     },

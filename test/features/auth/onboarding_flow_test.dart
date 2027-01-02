@@ -93,7 +93,7 @@ void main() {
     expect(find.byIcon(Icons.mic), findsNothing);
     await _sendCode(tester, '98765 43210');
     expect(api.to('POST', '/onboarding/otp/send').single.$3, {'mobile': '+919876543210'});
-    expect(find.text('Enter the code sent to +91 98765 43210'), findsOneWidget);
+    expect(find.text('Enter the code sent to +91\u00A098765\u00A043210'), findsOneWidget);
     expect(_resend(tester).onPressed, isNull, reason: 'resend waits for the cooldown');
     expect(find.text('Resend OTP in 0:45'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));

@@ -216,9 +216,11 @@ def peek(store: Any, conn: sqlite3.Connection, order: Dict[str, Any]) -> Dict[st
 
 def erase_in(conn: sqlite3.Connection, user: str) -> None:
     """The account is deleted: words, photos and the person go; the figure stays with the shop's bill."""
+    link = user.replace("app-phone-", "weblink-", 1)  # the same number on a shop's link page
     try:
-        conn.execute("DELETE FROM pos_fair_photos WHERE fair_id IN (SELECT id FROM pos_fair WHERE customer_user = ?)", (user,))
-        conn.execute("UPDATE pos_fair SET customer_user = '', note = '', photo_te = '', photo_en = '', lat = NULL, lng = NULL WHERE customer_user = ?", (user,))
+        conn.execute("DELETE FROM pos_fair_photos WHERE fair_id IN (SELECT id FROM pos_fair WHERE customer_user IN (?, ?))", (user, link))
+        conn.execute("UPDATE pos_fair SET customer_user = '', note = '', photo_te = '', photo_en = '', lat = NULL, lng = NULL"
+                     " WHERE customer_user IN (?, ?)", (user, link))
         conn.execute("UPDATE pos_fair SET rider_user = '' WHERE rider_user = ?", (user,))
         conn.execute("DELETE FROM pos_fair_clears WHERE user_id = ?", (user,))
     except sqlite3.OperationalError:

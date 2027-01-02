@@ -109,3 +109,20 @@ def test_the_new_look_letters_are_served():
         r = _client().get(f"/api/app-files/AnekTelugu-{weight}.ttf")
         assert r.status_code == 200 and r.content[:4] == b"\x00\x01\x00\x00"
         assert len(r.content) < 400_000
+
+
+def test_the_opening_pictures_are_served_and_small():
+    """Owner 2027-01-02: the first pages' pictures come from here (docs/designs/opening-pages), never inside the app."""
+    from app.api.routes.app_files import OPENING_FILES
+
+    c = _client()
+    assert len(OPENING_FILES) == 7
+    total = 0
+    for name in OPENING_FILES:
+        r = c.get(f"/api/app-files/{name}")
+        assert r.status_code == 200, name
+        assert r.headers["content-type"] == "image/webp"
+        assert r.content[:4] == b"RIFF" and r.content[8:12] == b"WEBP"
+        assert int.from_bytes(r.content[4:8], "little") + 8 <= len(r.content), name  # the app refuses half a file by this length
+        total += len(r.content)
+    assert total < 600_000  # a phone on a slow net brings them while the first page is read
