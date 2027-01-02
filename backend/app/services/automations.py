@@ -313,7 +313,14 @@ class Automations:
                                    "days": (today - last).days, "bills": int(bills)})
         with closing(self._connect()) as conn:
             put_away = self._dismissed(conn, user, "winback")
-        people = [p for p in people if p["ref"] not in put_away][:LIST_LIMIT]
+        people = [p for p in people if p["ref"] not in put_away]
+        if people:  # a month's supply at home is no reason to hear "you have not come" on day 15; nor is a "no messages" (runs_out.py)
+            from app.services.account_identity import indian_key
+            from app.services.runs_out import RunsOut
+
+            out = RunsOut(store).leave_out(business_id, [p["phone"] for p in people], today)
+            people = [p for p in people if indian_key(p["phone"]) not in out]
+        people = people[:LIST_LIMIT]
         return {"days": days, "people": people, "draft_only": True,
                 "draft": {"te": f"నమస్తే! {shop} నుంచి. చాలా రోజులైంది, మీరు రాలేదు. ఈ వారం వస్తే మీ కోసం ప్రత్యేక ఆఫర్ ఉంది.",
                           "en": f"Namaste from {shop}! We have not seen you for a while. Come this week, there is a "

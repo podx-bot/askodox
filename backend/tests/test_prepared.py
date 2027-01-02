@@ -141,6 +141,12 @@ def test_no_change_and_other_words(book):
     assert _turn(book, tamil["state"], "ஆம்", language="ta", own=lambda line: line)[0]["wrote"] == 1
 
 
+def test_a_shop_keepers_customer_is_not_his_own_reminder(book):
+    for side, told in ((True, 1), (False, 0)):
+        got, ask = _turn(book, {}, "lakshmi ki 2 nelala tablets icha, gurthu cheyyi", [use("leave")], shop_side=side)
+        assert got is None and str(ask.seen).count("the keeper of their shop now") == told
+
+
 def test_what_is_kept_is_known_and_never_mixed_with_what_is_paid(book):
     from app.services import to_pay_talk as tp
 
@@ -193,7 +199,7 @@ def test_it_is_made_ready_beside_the_answer():
     assert names == {"remind", "pay", "nothing"}
 
 
-def _chat(monkeypatch, tmp_path, decision, tools=(), plan="later"):
+def _chat(monkeypatch, tmp_path, decision, tools=(), plan="later", side="buyer_mode"):
     from fastapi.testclient import TestClient
 
     from app.api.app_factory import create_app
@@ -223,7 +229,7 @@ def _chat(monkeypatch, tmp_path, decision, tools=(), plan="later"):
 
     def say(words, signed=True):
         got = client.post("/api/in-app/assistant", json={"message": words, "locale": "te", "history": list(history),
-                                                         "capabilities": ["suggestions", "app_actions", "one_setup", "keep_on_phone", "home_list", "buyer_mode"]}, headers=head if signed else {})
+                                                         "capabilities": ["suggestions", "app_actions", "one_setup", "keep_on_phone", "home_list", side]}, headers=head if signed else {})
         assert got.status_code == 200, got.text
         history.extend([{"role": "user", "text": words}, {"role": "assistant", "text": got.json()["reply"]}])
         return got.json()
@@ -299,6 +305,27 @@ def test_asked_for_goes_straight_to_the_talk(monkeypatch, tmp_path):
     say, _, _, seen = _chat(monkeypatch, tmp_path, ANSWER, [[use("remind", what="నీళ్లు తాగాలి", times=["06:00"], every="day")], [use("leave")], [use("leave")]], plan="asked")
     assert say("రోజూ 6 కి నీళ్లు తాగమని గుర్తు చెయ్యి")["reply"].startswith("**నీళ్లు తాగాలి**: ప్రతి రోజూ, ఉదయం 6 గంటలకు.")
     assert say("గోల్డ్ ధర పెరిగితే చెప్పు")["reply"] == ANSWER["reply"] and seen[-1] == {"keep": False}, "not for this talk: the chat answers itself"
+
+
+def test_a_name_from_the_shops_list_is_heard_by_the_shop_first(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from app.api.routes import pos_frontdesk
+
+    shops = SimpleNamespace(products=lambda _b, _u: [{"name": "Rice", "name_te": "బియ్యం"}], my_businesses=lambda _u: [{"id": "b", "permissions": ["customers"]}], customers=lambda _b, _u: [{"name": "లక్ష్మి"}, {"name": "రాజు"}])
+    monkeypatch.setattr(pos_frontdesk, "_store", lambda _r: shops)
+    assert route._names_theirs(None, ME, "lakshmi ki 2 nelala tablets icha") and not route._names_theirs(None, ME, "రేపు బ్యాంక్‌కి వెళ్ళాలి")
+    assert route._names_theirs(None, ME, "biyyam ekkada pettam", items=True) and not route._names_theirs(None, ME, "biyyam ekkada pettam")
+    shops.my_businesses = lambda _u: [{"id": "b", "permissions": ["sell"]}]
+    assert not route._names_theirs(None, ME, "lakshmi ki 2 nelala tablets icha")
+    # In the chat: the shop answers; what it hands back goes on as their own reminder.
+    monkeypatch.setattr(route, "_chat_cards", lambda *_a: ("shop_talk",))
+    monkeypatch.setattr(route, "_names_theirs", lambda *_a: True)
+    for told, want in (("లక్ష్మి: 60 రోజులకి సరిపోతుంది", "60"), ("", "ఇలా ఉంచనా?")):
+        monkeypatch.setattr(route, "_shop_talk", lambda *_a, **k: None if k.get("started") or not told else route.AssistantDecision(
+            reply=told, domain="GENERAL", transactional=False, action="shop_talk", confidence=1.0, source="universal_ai"))
+        say, *_ = _chat(monkeypatch, tmp_path, ANSWER, [[use("remind", **TABLETS)]], plan="asked", side="seller_mode")
+        assert want in say("lakshmi ki tablets icha, gurthu cheyyi")["reply"]
 
 
 def test_the_planner_notices_it(monkeypatch):

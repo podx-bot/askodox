@@ -52,6 +52,9 @@ def test_no_and_change_and_other_words(book):
     first, _ = _turn(book, {}, WORDS, [use("keep", **KEEP)], language="te", before=HISTORY)
     assert first["reply"] == "₹51,610.80: కట్టాల్సిన రోజు సోమవారం, జనవరి 4. ఆదివారం, జనవరి 3, రాత్రి 9 గంటలకు గుర్తు చేస్తాను. ఇలా సేవ్ చేయనా?"
     assert _turn(book, first["state"], "కాదు", language="te")[0]["state"]["waiting"] == []
+    new, _ = _turn(book, first["state"], "15000 cheyi", [use("drop")], [use("keep", **{**KEEP, "rupees": 15000})], language="te")
+    assert new["reply"].startswith("₹15,000: ") and new["chips"]  # a number is a change, never a no
+    assert _turn(book, first["state"], "no, not on the 4th", [use("drop")], [use("drop")], language="en")[0]["state"]["waiting"] == []
     change, _ = _turn(book, first["state"], "సరిచెయ్యి", language="te")
     again, _ = _turn(book, change["state"], "రాత్రి 8 కి", [use("keep", **{**KEEP, "remind_at": "20:00"})], language="te")
     assert "రాత్రి 8 గంటలకు" in again["reply"] and book.mine(ME) == []
