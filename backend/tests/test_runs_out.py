@@ -156,6 +156,12 @@ def test_once_a_day_it_offers_and_the_yes_makes_the_messages(shop):
     assert "ఇదివరకే" in talk({}, "మెసేజ్‌లు పంపు", use("running_out"))["reply"]
 
 
+def test_asked_about_them_only_the_message_is_offered(shop):
+    monthly(shop)
+    out = ro.also(st.turn({}, "ఎవరికి అయిపోతున్నాయి?", shop.desk(), ask=Brain([say("రాజు దగ్గర ఈ రోజుకి అయిపోవచ్చు.")])), shop.desk(), "te")
+    assert out["reply"] == "రాజు దగ్గర ఈ రోజుకి అయిపోవచ్చు.\n\nమెసేజ్‌లు సిద్ధం చేశాను, చూపించనా?" and out["state"]["last"] == out["reply"]
+
+
 def test_a_no_is_a_quiet_week(shop):
     monthly(shop)
     first = ro.also(st.turn({}, "ఈ రోజు ఎంత?", shop.desk(), ask=Brain([say("ఏమీ లేదు.")])), shop.desk(), "te")

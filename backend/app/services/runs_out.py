@@ -417,7 +417,10 @@ def also(out: dict[str, Any], desk: Any, language: str) -> dict[str, Any]:
         if not rows:
             continue
         change = {"kind": OFFER, "business": shop["id"], "shop": shop["name"] if len(desk.shops) > 1 else "", "name": shop["name"], "who": rows[0]["name"], "people": [p["phone"] for p in rows]}
-        reply = out["reply"] + "\n\n" + ("ఇంకోటి: ", "एक और बात: ", "One more thing: ")[_at(language)] + question([change], language, today)
+        at = _at(language)
+        said = all(p["name"] in out["reply"] for p in rows)  # they asked about these very people: only the message is new
+        more = ASK[OFFER][at] if said else ("ఇంకోటి: ", "एक और बात: ", "One more thing: ")[at] + question([change], language, today)
+        reply = out["reply"] + "\n\n" + more
         talk = [*out["state"]["talk"][:-1], {"role": "assistant", "text": reply}]
         desk.out.asked(shop["id"], today)
         return {**out, "reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])),
