@@ -101,7 +101,7 @@ class AskodoxFloatingCompanionService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(applicationInfo.icon)
+            .setSmallIcon(R.drawable.ic_stat_askodox)
             .setContentTitle("ASKODOX bubble is on")
             .setContentText("Tap the bubble, say what to write. Turn it off here.")
             .setPriority(NotificationCompat.PRIORITY_MIN)

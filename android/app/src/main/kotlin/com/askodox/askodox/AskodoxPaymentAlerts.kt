@@ -3359,7 +3359,7 @@ private fun showPaymentNotification(context: Context, eventId: String, title: St
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
     }
     val notification = androidx.core.app.NotificationCompat.Builder(context, PAYMENT_CHANNEL)
-        .setSmallIcon(context.applicationInfo.icon)
+        .setSmallIcon(R.drawable.ic_stat_askodox)
         .setContentTitle(title)
         .setContentText(text)
         .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
@@ -3404,7 +3404,7 @@ private fun showAlarmNotification(context: Context, title: String, text: String,
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
     }
     val notification = androidx.core.app.NotificationCompat.Builder(context, ALARM_CHANNEL)
-        .setSmallIcon(context.applicationInfo.icon)
+        .setSmallIcon(R.drawable.ic_stat_askodox)
         .setContentTitle(title)
         .setContentText(text)
         .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'config/theme/askodox_look.dart';
 import 'config/brand/brand_config.dart';
 import 'config/router/app_router.dart';
 import 'core/api/api_client.dart';
@@ -191,9 +192,10 @@ class _StartupGateState extends ConsumerState<_StartupGate> {
         startup.phase == StartupPhase.restoringSession ||
         startup.phase == StartupPhase.loadingPreferences;
     if (waiting) {
-      return const ColoredBox(
-        color: AskodoxDesignTokens.ink,
-        child: Center(
+      // The new look opens in the splash's own teal, so nothing flashes between the two.
+      return ColoredBox(
+        color: AskodoxLook.fresh ? AskodoxLook.logoTile : AskodoxDesignTokens.ink,
+        child: const Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
