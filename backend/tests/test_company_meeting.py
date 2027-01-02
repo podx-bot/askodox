@@ -67,8 +67,10 @@ def box(monkeypatch, tmp_path):
     container.company_meeting_tts = elevenlabs_tts.ElevenLabsTTS(key="k", client=eleven, cache_dir=str(tmp_path / "tts"))
     client = TestClient(app)
     from app.api.routes.platform import platform
+    from app.services.shop_retention import ShopRetention
 
     platform(container)
+    container.shop_retention = ShopRetention(db, clock=lambda: MONDAY)  # the shops' weeks are counted from the same Monday, whatever the real day is
     shared().clear()
     yield SimpleNamespace(container=container, client=client, db=db, eleven=eleven)
     shared().clear()
