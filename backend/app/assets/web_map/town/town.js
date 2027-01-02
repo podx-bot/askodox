@@ -53,7 +53,7 @@ class Faces {
 /** All that the tiles hold, in metres round the shop, laid into squares. */
 export class Land {
   constructor() { this.squares = new Map(); this.roads = []; this.houses = 0; }
-  at(x, z) { const k = x + ',' + z; let s = this.squares.get(k); if (!s) this.squares.set(k, s = { houses: [], built: 0, roads: [], water: [], greens: [], rails: [] }); return s; }
+  at(x, z) { const k = x + ',' + z; let s = this.squares.get(k); if (!s) this.squares.set(k, s = { houses: [], plots: [], built: 0, roads: [], water: [], greens: [], rails: [] }); return s; }
   each(b, rim, f) { for (let x = Math.floor((b[0] - rim) / SQUARE); x <= (b[2] + rim) / SQUARE; x++) for (let z = Math.floor((b[1] - rim) / SQUARE); z <= (b[3] + rim) / SQUARE; z++) f(this.at(x, z)); }
   add(tile, place, own) { // place: 0..1 of the tile -> metres; own: is this point the tile's (the rim belongs to the neighbour)
     const line = p => p.map(q => place(q[0], q[1]));
@@ -70,7 +70,7 @@ export class Land {
       const raw = q.length > 1 && q[0][0] === q[q.length - 1][0] && q[0][1] === q[q.length - 1][1] ? q.slice(0, -1) : q; if (raw.length < 3) continue;
       const c = raw.reduce((a, b) => [a[0] + b[0] / raw.length, a[1] + b[1] / raw.length], [0, 0]); if (!own(c)) continue;
       const p = line(raw), a = area(p); if (a < 9) continue; // a hole in a house, or a hut
-      const [x, z] = place(...c), s = this.at(Math.floor(x / SQUARE), Math.floor(z / SQUARE)), high = +f.tags.render_height; s.houses.push({ p, a, high: high > 0 && high !== 5 ? high : 0 }); s.built += a; this.houses++;
+      const [x, z] = place(...c), s = this.at(Math.floor(x / SQUARE), Math.floor(z / SQUARE)), high = +f.tags.render_height; s.houses.push({ p, a, high: high > 0 && high !== 5 ? high : 0 }); s.built += a; this.houses++; this.each(box(p), 3, q => q.plots.push(p)); // a big one stands on its neighbours' ground too
     }
   }
   ground(f, line) { const kind = LAND_OF[f.tags.subclass] || LAND_OF[f.tags.class]; if (f.kind !== 3 || !kind) return; const rings = f.parts.map(line); let b = [1e9, 1e9, -1e9, -1e9]; for (const r of rings) { const q = box(r); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } const g = { kind, rings }; this.each(b, 1, s => s.greens.push(g)); }
@@ -148,7 +148,7 @@ export class Town {
   }
 
   square(i, j) {
-    const d = this.land.squares.get(i + ',' + j) || { houses: [], roads: [], water: [], greens: [], rails: [] }, x0 = i * SQUARE, z0 = j * SQUARE, R = dice(Math.abs(i * 7919 + j * 104729) % 2147483000 + 1), pick = a => a[Math.floor(R() * a.length)], out = new T.Group(), N = this.px;
+    const d = this.land.squares.get(i + ',' + j) || { houses: [], plots: [], roads: [], water: [], greens: [], rails: [] }, x0 = i * SQUARE, z0 = j * SQUARE, R = dice(Math.abs(i * 7919 + j * 104729) % 2147483000 + 1), pick = a => a[Math.floor(R() * a.length)], out = new T.Group(), N = this.px;
     const paper = (n, read) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', read ? { willReadFrequently: true } : undefined); g.setTransform(n / SQUARE, 0, 0, n / SQUARE, -x0 * n / SQUARE, -z0 * n / SQUARE); g.lineCap = g.lineJoin = 'round'; return [c, g]; };
     const rings = (g, list) => { g.beginPath(); for (const p of list) { p.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); } }, stroke = (g, p, w, c) => { g.beginPath(); p.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
     const wet = g => { for (const w of d.water) if (w.line) stroke(g, w.line, w.wide, '#000'); else { rings(g, w.rings.map(r => r.p)); g.fillStyle = '#000'; g.fill('evenodd'); } };
@@ -157,7 +157,7 @@ export class Town {
     const [c, g] = paper(N), rank = ['homes', 'works', 'farm', 'rock', 'sand', 'green', 'wood'], greens = [...d.greens].sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind)), roads = [...d.roads].sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
     g.fillStyle = LAND[''][0]; g.fillRect(x0, z0, SQUARE, SQUARE);
     for (const q of greens) { rings(g, q.rings); g.fillStyle = LAND[q.kind][0]; g.fill('evenodd'); }
-    for (const h of d.houses) { rings(g, [h.p]); g.strokeStyle = 'rgba(233,221,184,.55)'; g.lineWidth = 5; g.stroke(); } // swept ground round a house
+    for (const h of d.plots) { rings(g, [h]); g.strokeStyle = 'rgba(233,221,184,.55)'; g.lineWidth = 5; g.stroke(); } // swept ground round a house
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.scale(N / 256, N / 256); g.drawImage(this.grain, 0, 0); g.restore();
     if (d.water.length) { for (const w of d.water) if (!w.line) { rings(g, w.rings.map(r => r.p)); g.strokeStyle = w.sea ? '#EBD9AA' : '#D9CDA4'; g.lineWidth = w.sea ? 46 : 7; g.stroke(); } g.globalCompositeOperation = 'destination-out'; wet(g); g.globalCompositeOperation = 'source-over'; }
     for (const p of d.rails) { stroke(g, p, 4.5, '#B7AB90'); g.setLineDash([1, 1.4]); g.lineCap = 'butt'; stroke(g, p, 2.6, '#7C6A55'); g.setLineDash([]); g.lineCap = 'round'; stroke(g, p, 1.7, '#8D8674'); stroke(g, p, 1.2, '#B7AB90'); }
@@ -190,7 +190,7 @@ export class Town {
 
     // trees only where nothing stands
     const M = 80, [mc, m2] = paper(M, true), kinds = ['', ...rank], code = k => `rgb(${(kinds.indexOf(k) + 1) * 20},0,0)`; m2.fillStyle = code(''); m2.fillRect(x0, z0, SQUARE, SQUARE); for (const q of greens) { rings(m2, q.rings); m2.fillStyle = code(q.kind); m2.fill('evenodd'); }
-    for (const w of d.water) if (!w.line) { rings(m2, w.rings.map(r => r.p)); m2.strokeStyle = '#000'; m2.lineWidth = w.sea ? 14 : 3; m2.stroke(); } wet(m2); for (const r of roads) stroke(m2, r.p, WIDE[r.k] + 6, '#000'); for (const p of d.rails) stroke(m2, p, 8, '#000'); for (const h of d.houses) { rings(m2, [h.p]); m2.fillStyle = m2.strokeStyle = '#000'; m2.lineWidth = 3.4; m2.fill(); m2.stroke(); }
+    for (const w of d.water) if (!w.line) { rings(m2, w.rings.map(r => r.p)); m2.strokeStyle = '#000'; m2.lineWidth = w.sea ? 14 : 3; m2.stroke(); } wet(m2); for (const r of roads) stroke(m2, r.p, WIDE[r.k] + 6, '#000'); for (const p of d.rails) stroke(m2, p, 8, '#000'); for (const h of d.plots) { rings(m2, [h]); m2.fillStyle = m2.strokeStyle = '#000'; m2.lineWidth = 3.4; m2.fill(); m2.stroke(); }
     const look = m2.getImageData(0, 0, M, M).data, trees = [], gap = this.low ? 12.3 : 8; for (let a = 0; a < SQUARE / gap; a++) for (let b = 0; b < SQUARE / gap; b++) { const x = (a + R()) * gap, z = (b + R()) * gap, q = look[(Math.min(M - 1, Math.floor(z / 2)) * M + Math.min(M - 1, Math.floor(x / 2))) * 4], k = kinds[Math.round(q / 20) - 1], chance = R(), palm = R(); if (q > 10 && q % 20 === 0 && x < SQUARE && z < SQUARE && chance < (LAND[k]?.[1] || 0)) trees.push({ x: x0 + x, z: z0 + z, palm: palm < (k === 'sand' ? .9 : k === 'wood' ? .15 : .34), a: R() * 6.3, k: R() }); }
     const V = new T.Vector3(), Q = new T.Quaternion(), S = new T.Vector3(), M4 = new T.Matrix4(), col = new T.Color(), Y = new T.Vector3(0, 1, 0), put = (geo, cs, list, f, mat = this.plain) => { if (!list.length) return; const m = new T.InstancedMesh(geo, mat, list.length); list.forEach((t, n) => { f(t); m.setMatrixAt(n, M4.compose(V, Q, S)); m.setColorAt(n, col.set(cs[Math.floor(t.k * 97) % cs.length])); }); m.castShadow = true; m.receiveShadow = !this.low; out.add(m); };
     const round = trees.filter(t => !t.palm), palms = trees.filter(t => t.palm); round.forEach(t => (t.s = 1.5 + 1.5 * t.k)); palms.forEach(t => (t.s = .85 + .45 * t.k));

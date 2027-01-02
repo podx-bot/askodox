@@ -19,7 +19,6 @@ import '../../shared/widgets/askodox_app_bar.dart';
 import '../fast_bill/delivery_live.dart';
 import '../guide/eye_bar.dart' show AskodoxEyeBarAway;
 import '../pos/data/pos_repository.dart';
-import '../pos/presentation/pos_common.dart';
 
 /// The delivery on the REAL town, drawn like a toy (owner 2027-01-02, docs/designs/toy-town-map): real roads, water and houses;
 /// heights, colours and trees are ours. The page (`/api/town-map`) draws, finds the way and counts the minutes on the phone itself:
