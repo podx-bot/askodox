@@ -29,9 +29,35 @@ void main() {
     for (final name in names) {
       final word = name.replaceFirst('opening-', '').replaceFirst('-v1.webp', '');
       expect(served, contains('OPENING_FILES = tuple(f"opening-{name}-v1.webp"'));
-      expect(served.split('OPENING_FILES = ')[1].split('\n').first, contains('"$word"'), reason: name);
+      final list = served.split('OPENING_FILES = ')[1].split('\n\n').first;
+      // A first picture by its word, a changed one (-v2 and on) by its whole name.
+      expect(list, contains(name.endsWith('-v1.webp') ? '"$word"' : '"$name"'), reason: name);
       expect(File('backend/app/assets/app_files/$name').existsSync(), isTrue, reason: name);
     }
+  });
+
+  testWidgets('the name is bigger than the bag on the language page (owner 2027-01-02)', (tester) async {
+    final bytes = File('backend/app/assets/app_files/opening-bag-v2.webp').readAsBytesSync();
+    AskodoxAppPictures.instance.fetch = (_) async => bytes;
+    addTearDown(() => AskodoxAppPictures.instance.fetch = null);
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_page(Scaffold(body: AskodoxOpeningLanguages(
+      title: 'Which language?',
+      languages: const [('te', 'తెలుగు', 'Telugu'), ('en', 'English', 'English')],
+      chosen: 'te',
+      onPick: (_) {},
+      button: const SizedBox(height: 50),
+      corner: const SizedBox(width: 48, height: 48),
+    ))));
+    await tester.pump();
+    final name = tester.getSize(find.byType(AskodoxOpeningLogo).first);
+    final bag = tester.getSize(find.byType(AskodoxAppPicture).first);
+    expect(name.width, greaterThan(bag.width * 2));
+    expect(bag.width, lessThan(100));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('six boxes show the one field; typing, pasting and clearing go through it', (tester) async {
