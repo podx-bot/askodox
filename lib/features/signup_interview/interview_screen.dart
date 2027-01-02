@@ -226,7 +226,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
     final te = _te;
     final lastLine = _it.turns.where((t) => t.fromAskodox).lastOrNull;
     return Theme(
-      data: askodoxOpeningTheme(Theme.of(context)),
+      data: askodoxOpeningTheme(Theme.of(context)).copyWith(appBarTheme: Theme.of(context).appBarTheme.copyWith(backgroundColor: AskodoxLook.bgTop)),
       child: Scaffold(
         backgroundColor: AskodoxLook.bgTop,
         appBar: AskodoxAppBar(
@@ -258,6 +258,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
                           children: [
                             if (!_it.reviewing && !_it.done)
                               for (final t in _it.turns) _bubble(t),
+                            if (_it.talking) ..._ways(te),
                             if (_it.reviewing) ..._review(te, lastLine),
                             if (_it.done) ..._done(te),
                             if (_error != null)
@@ -293,7 +294,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               Container(
                 margin: const EdgeInsetsDirectional.only(start: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: AskodoxLook.saidTint, borderRadius: BorderRadius.circular(16)),
                 child: Text('✓ $i', style: askodoxOpeningText(AskodoxLook.text, 15).copyWith(fontWeight: FontWeight.w600)),
               ),
           ]),
@@ -322,7 +323,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
             margin: const EdgeInsets.symmetric(vertical: 6),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             decoration: BoxDecoration(
-              color: AskodoxLook.tealTint,
+              color: AskodoxLook.saidTint,
               borderRadius: const BorderRadiusDirectional.only(
                   topStart: Radius.circular(22), topEnd: Radius.circular(22), bottomStart: Radius.circular(22), bottomEnd: Radius.circular(6)),
             ),
@@ -330,72 +331,76 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
           ),
         );
 
-  Widget _composer(bool te) {
+  /// What can be tapped for the last question, right under it: a small phone has no room for it over the box.
+  List<Widget> _ways(bool te) {
     final chips = _it.chips;
-    // Somebody who types says the place in words: with the keyboard up a small phone has no room for the two buttons.
+    // Somebody who types says the place in words: with the keyboard up the two place buttons only stand in the way.
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (chips.isNotEmpty)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final (i, c) in chips.indexed)
-                ActionChip(
-                  key: Key('askodoxInterviewChip-$i'),
-                  label: Text(c),
-                  onPressed: _busy ? null : () => unawaited(_say(c)),
-                ),
-            ]),
-          ),
-        if (_it.wantsPin && !typing) ...[
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                key: const Key('askodoxInterviewPin'),
-                style: FilledButton.styleFrom(
-                    backgroundColor: AskodoxLook.accentText,
-                    foregroundColor: AskodoxLook.paperWhite,
-                    minimumSize: const Size.fromHeight(54),
-                    textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.25, fontWeight: FontWeight.w600)),
-                onPressed: _busy ? null : () => unawaited(_pin()),
-                icon: const Icon(Icons.place_rounded),
-                label: Text(askodoxWords(te, 'నేను ఇప్పుడు షాప్ దగ్గరే ఉన్నాను — ఈ లొకేషన్ తీసుకో', 'I am at the shop now — take this location')),
+    return [
+      if (chips.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 10),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final (i, c) in chips.indexed)
+              ActionChip(
+                key: Key('askodoxInterviewChip-$i'),
+                label: Text(c),
+                onPressed: _busy ? null : () => unawaited(_say(c)),
               ),
+          ]),
+        ),
+      if (_it.wantsPin && !typing) ...[
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: const Key('askodoxInterviewPin'),
+              style: FilledButton.styleFrom(
+                  backgroundColor: AskodoxLook.accentText,
+                  foregroundColor: AskodoxLook.paperWhite,
+                  minimumSize: const Size.fromHeight(54),
+                  textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.25, fontWeight: FontWeight.w600)),
+              onPressed: _busy ? null : () => unawaited(_pin()),
+              icon: const Icon(Icons.place_rounded),
+              label: Text(askodoxWords(te, 'నేను ఇప్పుడు షాప్ దగ్గరే ఉన్నాను — ఈ లొకేషన్ తీసుకో', 'I am at the shop now — take this location')),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: OutlinedButton.icon(
-              key: const Key('askodoxInterviewPinMap'),
-              style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  foregroundColor: AskodoxLook.text,
-                  backgroundColor: AskodoxLook.sheet,
-                  side: BorderSide(color: AskodoxLook.line, width: 1.5),
-                  shape: const StadiumBorder(),
-                  textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(fontWeight: FontWeight.w600)),
-              onPressed: _busy ? null : () => unawaited(_pinOnMap()),
-              icon: const Icon(Icons.map_outlined),
-              label: Text(askodoxWords(te, 'మ్యాప్‌లో చూపిస్తాను', 'I will show it on the map')),
-            ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: OutlinedButton.icon(
+            key: const Key('askodoxInterviewPinMap'),
+            style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
+                foregroundColor: AskodoxLook.text,
+                backgroundColor: AskodoxLook.sheet,
+                side: BorderSide(color: AskodoxLook.line, width: 1.5),
+                shape: const StadiumBorder(),
+                textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(fontWeight: FontWeight.w600)),
+            onPressed: _busy ? null : () => unawaited(_pinOnMap()),
+            icon: const Icon(Icons.map_outlined),
+            label: Text(askodoxWords(te, 'మ్యాప్‌లో చూపిస్తాను', 'I will show it on the map')),
           ),
-        ],
-        if (_it.talking && _it.turns.length > 3)
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              key: const Key('askodoxInterviewShow'),
-              onPressed: _busy ? null : () => unawaited(_run(_repo.interviewShow)),
-              child: Text(askodoxWords(te, 'చాలు, తయారైనది చూపించు', 'Enough, show what you built')),
-            ),
+        ),
+      ],
+      if (_it.talking && _it.turns.length > 3)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            key: const Key('askodoxInterviewShow'),
+            onPressed: _busy ? null : () => unawaited(_run(_repo.interviewShow)),
+            child: Text(askodoxWords(te, 'చాలు, తయారైనది చూపించు', 'Enough, show what you built')),
           ),
+        ),
+    ];
+  }
+
+  Widget _composer(bool te) => Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
         // Owner 2026-12-12: the same Claude-style bar as every chat box. This talk is the sign-up interview itself,
         // so the round button is always Send (no Talk that would leave the interview).
-        AskodoxPageChatBar(
+        child: AskodoxPageChatBar(
           keyPrefix: 'askodoxInterview',
           fieldKey: const Key('askodoxInterviewInput'),
           micKey: const Key('askodoxInterviewMic'),
@@ -412,9 +417,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
               : (askodoxWords(te, 'మాటతో లేదా టైప్ చేసి చెప్పండి…', 'Speak or type…')),
           onSend: (t) => unawaited(_say(t)),
         ),
-      ]),
-    );
-  }
+      );
 
   Widget _card(List<Widget> children) => Container(
         width: double.infinity,
@@ -556,7 +559,7 @@ class _InterviewState extends ConsumerState<AskodoxSignupInterviewScreen> {
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
       decoration: BoxDecoration(
-        color: f.said ? AskodoxLook.tealTint : AskodoxLook.sheet,
+        color: f.said ? AskodoxLook.saidTint : AskodoxLook.sheet,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AskodoxLook.line, width: 1.5),
       ),

@@ -40,7 +40,7 @@ class AskodoxPayVoiceTap extends StatelessWidget {
 /// What the phone's own page will look like: the line to touch is lit and a hand points at it, for everybody who does not read
 /// English. The words are the phone's own, so they stay in English. Null = this step opens no page of the phone.
 Widget? askodoxPayVoicePhonePicture(String step, {bool direct = false}) => switch (step) {
-      'access' => _PhonePicture(head: direct ? 'ASKODOX' : 'Notification access', line: direct ? 'Allow notification access' : 'ASKODOX'),
+      'access' => _PhonePicture(head: direct ? 'ASKODOX' : 'Notification access', line: direct ? 'Allow notification access' : 'ASKODOX', logo: !direct),
       'autostart' => const _PhonePicture(head: 'Autostart', line: 'ASKODOX'),
       'battery' => const _PhonePicture(head: 'Battery', line: 'ASKODOX', allow: true),
       'grey' => const _PhonePicture(head: 'App info', line: 'Allow restricted settings', menu: true),
@@ -48,9 +48,12 @@ Widget? askodoxPayVoicePhonePicture(String step, {bool direct = false}) => switc
     };
 
 class _PhonePicture extends StatelessWidget {
-  const _PhonePicture({required this.head, required this.line, this.allow = false, this.menu = false});
+  const _PhonePicture({required this.head, required this.line, this.allow = false, this.menu = false, this.logo = true});
   final String head;
   final String line;
+
+  /// ASKODOX's sign stands before its name in the phone's lists, not before the name of a switch.
+  final bool logo;
 
   /// A small box with "Allow" instead of a switch.
   final bool allow;
@@ -69,16 +72,16 @@ class _PhonePicture extends StatelessWidget {
         child: Container(width: 26, height: 26, decoration: const BoxDecoration(color: AskodoxLook.paperWhite, shape: BoxShape.circle)),
       );
 
-  Widget _word(String text, {bool strong = false, Color? color}) => Text(text,
-      maxLines: 1,
+  Widget _word(String text, {bool strong = false, Color? color, int lines = 1}) => Text(text,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
       style: askodoxOpeningText(color ?? AskodoxLook.text, strong ? 16 : 14).copyWith(fontWeight: strong ? FontWeight.w700 : FontWeight.w500));
 
   @override
   Widget build(BuildContext context) {
     final lit = BoxDecoration(
-        color: AskodoxLook.tealTint, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 2));
-    final logo = ClipRRect(borderRadius: BorderRadius.circular(10), child: const SizedBox(width: 38, height: 38, child: AskodoxLogo(size: 38)));
+        color: AskodoxLook.saidTint, borderRadius: BorderRadius.circular(16), border: Border.all(color: AskodoxLook.accentText, width: 2));
+    final sign = ClipRRect(borderRadius: BorderRadius.circular(10), child: const SizedBox(width: 38, height: 38, child: AskodoxLogo(size: 38)));
     return ExcludeSemantics(
       child: MediaQuery.withNoTextScaling(
         child: Container(
@@ -102,7 +105,7 @@ class _PhonePicture extends StatelessWidget {
               )
             else if (allow)
               Row(children: [
-                logo,
+                sign,
                 const SizedBox(width: 12),
                 Expanded(child: _word(line, strong: true)),
                 Container(
@@ -116,9 +119,9 @@ class _PhonePicture extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
                 decoration: lit,
                 child: Row(children: [
-                  logo,
-                  const SizedBox(width: 12),
-                  Expanded(child: _word(line, strong: true)),
+                  if (logo) ...[sign, const SizedBox(width: 12)] else const SizedBox(width: 4),
+                  Expanded(child: _word(line, strong: true, lines: 2)),
+                  const SizedBox(width: 8),
                   _switch(),
                   const SizedBox(width: 2),
                   _hand(),
@@ -224,8 +227,9 @@ class AskodoxQuietButton extends StatelessWidget {
           foregroundColor: onTeal ? AskodoxLook.dockInk : AskodoxLook.text,
           side: BorderSide(color: onTeal ? AskodoxLook.dockSoft.withValues(alpha: .4) : AskodoxLook.line, width: 1.5),
           shape: const StadiumBorder(),
-          textStyle: askodoxOpeningText(AskodoxLook.text).copyWith(fontWeight: FontWeight.w700),
+          textStyle: askodoxOpeningText(AskodoxLook.text, 16).copyWith(height: 1.25, fontWeight: FontWeight.w700),
         ),
-        child: AskodoxButtonWord(label),
+        // A long way of saying it takes two lines: shrunk to one it could not be read (Tamil, Malayalam).
+        child: Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis),
       );
 }
