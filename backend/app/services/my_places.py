@@ -2,8 +2,9 @@
 
 He chose Amaravathi Grand on the three lines and the app still said "Me": the shop was chosen in one place, the side in two others. Now there is ONE
 thing, a PLACE. And it moves by itself with whatever is said about a business, never with one sentence: the AI gets the person's own businesses as
-facts and says with every answer whose matter it is (``side`` me / shop / same / ask, ``shop`` = which one). When the same words fit a business and
-the home alike it asks ONCE, with the names. No word list decides anything here; code only keeps the asking short and the ids right.
+facts and says with every answer whose matter it is (``side``, ``shop``), who they said it is for (``said_for``) and whom such a thing serves (``fits``).
+No word list decides anything here. Code only draws the line: standing in a business, something that fits it and the home alike, nobody said for which =
+ONE question with the name (first real run: the AI itself asked it for a fridge and forgot it for a TV, an AC and a plumber).
 """
 from __future__ import annotations
 
@@ -18,27 +19,32 @@ MOST = 8
 
 # What "for me" is called on the chip, in the languages of the app.
 FOR_ME = {"te": "నా కోసం", "hi": "मेरे लिए", "en": "For me", "ta": "எனக்காக", "kn": "ನನಗಾಗಿ", "ml": "എനിക്കായി", "mr": "माझ्यासाठी", "bn": "আমার জন্য",
-          "gu": "મારા માટે", "pa": "ਮੇਰੇ ਲਈ", "or": "ମୋ ପାଇଁ"}
-_ASKED = {"te": "ఇది {names} కోసమా, మీ కోసమా?", "hi": "यह {names} के लिए है या आपके लिए?", "en": "Is this for {names}, or for you?"}
-_OR = {"te": " లేదా ", "hi": " या ", "en": " or "}
+          "gu": "મારા માટે", "pa": "ਮੇਰੇ ਲਈ", "or": "ମୋ ପାଇଁ", "ur": "میرے لیے"}
+_ASKED = {
+    "te": "ఇది {name} కోసమా, మీ కోసమా?", "hi": "यह {name} के लिए है या आपके लिए?", "en": "Is this for {name}, or for you?",
+    "ta": "இது {name} கடைக்கா, உங்களுக்கா?", "kn": "ಇದು {name} ಅಂಗಡಿಗಾ, ನಿಮಗಾ?", "ml": "ഇത് {name} കടയ്ക്കാണോ, നിങ്ങൾക്കാണോ?", "mr": "हे {name} साठी आहे की तुमच्यासाठी?",
+    "bn": "এটা {name} দোকানের জন্য, না আপনার জন্য?", "gu": "આ {name} માટે છે કે તમારા માટે?", "pa": "ਇਹ {name} ਲਈ ਹੈ ਜਾਂ ਤੁਹਾਡੇ ਲਈ?", "or": "ଏହା {name} ପାଇଁ ନା ଆପଣଙ୍କ ପାଇଁ?",
+    "ur": "یہ {name} کے لیے ہے یا آپ کے لیے؟",
+}
+_Q = ("?", "؟", "|")
 
 RULES = (
     "WHOSE MATTER IT IS: this person is one human with one app: their own life (\"Me\") and each of the businesses named under WHERE THEY STAND. The app stands in one of these places and goes by itself to "
     "the place their words belong to; nobody chooses it. This wins over every other line, above or below, about the sides and about what a bare item means: never write that something opens or is easier "
-    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return three more keys in the JSON: \"side\", \"shop\" and \"said_for\".\n"
+    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return four more keys in the JSON: \"side\", \"shop\", \"said_for\" and \"fits\".\n"
     "side = whose matter THIS message is, by meaning, in any language, letters or spelling:\n"
     "- \"shop\" = ANYTHING about one of their businesses, whatever it is: what was sold, a bill, dues, stock, rates, staff, orders, tables, bookings, machines, rent, licences, tax, its customers, competition, "
     "advertising, its plans, doubts and troubles (\"how do I get more customers\", \"should I raise the rate\", \"the cook has left\"); goods, a machine or workers wanted FOR it; offering their own skill or service to customers; "
     "putting a shop on ASKODOX.\n"
     "- \"me\" = their own life: home, family, food at home, health, study, travel, their own money and bills, a JOB for themselves, a helper or a repair person for the house, something to buy for themselves.\n"
     "- \"same\" = a greeting, a question about the world or the app, a short answer to your own question, words that go on with the matter of the talk.\n"
-    "- \"ask\" = they have a business, the words fit that business AND their home alike, and neither the words, nor the talk, nor the kind of business says which (standing IN a business: \"I want a fridge\", "
-    "\"a boy is needed for work\", \"25 kg rice\"). Then do nothing else: no search, no chat_card, action \"ask_side\", and the reply is ONE short question in their language with the business's own name: is this for that business or for "
-    "themselves? It is a question for real doubt only: what such a business never uses (a saree, school fees) is \"me\", what only such a business uses is \"shop\". NEVER \"ask\" when they stand in Me: wanting something there is for themselves "
-    "unless they say otherwise. Never ask it twice about one matter, never in the middle of a job, never about a question that is answered the same way for both.\n"
-    "shop = the NUMBER of the business the words are about: the one they name (also half a name, a nickname, its kind: \"hotel\", \"the chicken shop\"), or the only one whose kind of work it is (tables and rooms are not a "
-    "butcher's); else the one they stand in, or stood in last. 0 for \"me\" and \"same\". Say its name in the answer when they have more than one.\n"
-    "said_for = \"shop\" or \"home\" only when their own words in this talk SAY who the wanted thing or person is for; else \"\".\n"
+    "shop = the NUMBER of a business ONLY when the words point to it: its name (also half of it, misspelt, in other letters), its kind (\"hotel\", \"the chicken shop\", \"mutton shop\"), or work only that kind of business has "
+    "(tables, rooms, a cook, biryani = the eating place; live birds, skinless, cutting = the butcher). Nothing in the words points to one of them = 0: the app knows where they stand. Never guess a number. "
+    "When they have more than one, say its name in the answer.\n"
+    "said_for = who the wanted thing, person or service is for, ONLY when their own words in this talk SAY it: \"shop\" (for my hotel, for the shop) or \"home\" (for home, for me and my family, for my son, to eat ourselves); else \"\".\n"
+    "fits = only when they want to buy, find, order or hire something: \"both\" when a business of theirs could well use such a thing or person too (a fridge, an AC, a TV, a fan, rice, a plumber, a helper, a vehicle), \"home\" when only a person "
+    "or a family needs it (a saree, a bus ticket, school fees, a phone for themselves), \"shop\" when only such a business uses it (a commercial stove, 50 kg of birds); else \"\". Judge it honestly, also when side is \"me\": the app then "
+    "asks them once which of the two it is, so you never ask that yourself.\n"
     "Asking them one more thing (which size, which budget) changes nothing: the side is still what they want. "
     "Wanting, needing, looking for something = BUYING, whatever their own business sells (then no shop card); sold, make the bill, came to the shop, my rate = their business's own work. "
     "ONE item with a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a person who has a business that could sell it: never guess and never search; ask only \"to buy or to "
@@ -69,10 +75,10 @@ def _plain(text: Any) -> str:
 
 
 def asked_lately(places: Iterable[Mapping[str, Any]], history: Iterable[Mapping[str, Any]]) -> int:
-    """How many of ASKODOX's answers ago it asked "for X, or for you?" (1 = the last one); 0 = not among the last three."""
+    """How many of ASKODOX's answers ago it asked "for X, or for you?" (1 = the last one); 0 = not in the talk the app sends (about six answers)."""
     names = [n for p in places if (n := _plain(p["name"]))]
-    said = [str(t.get("text") or "") for t in history or [] if str(t.get("role") or "") == "assistant"][-3:]
-    return next((i for i, text in enumerate(reversed(said), 1) if "?" in text and len(text) <= 200 and any(n in _plain(text) for n in names)), 0)
+    said = [str(t.get("text") or "") for t in history or [] if str(t.get("role") or "") == "assistant"][-6:]
+    return next((i for i, text in enumerate(reversed(said), 1) if any(q in text for q in _Q) and len(text) <= 200 and any(n in _plain(text) for n in names)), 0)
 
 
 def told(words: str, places: list[dict[str, Any]], history: Iterable[Mapping[str, Any]]) -> tuple[str, str] | None:
@@ -85,10 +91,10 @@ def told(words: str, places: list[dict[str, Any]], history: Iterable[Mapping[str
     return next((("shop", p["id"]) for p in places if _plain(p["name"]) == said), None)
 
 
-def facts(places: list[dict[str, Any]], in_view: str, *, standing: bool, answered: tuple[str, str] | None = None, may_ask: bool = True) -> str:
+def facts(places: list[dict[str, Any]], in_view: str, *, standing: bool, answered: tuple[str, str] | None = None) -> str:
     """WHERE THEY STAND for this turn. ``standing`` = the app is in a business now (else on Me)."""
     if not places:
-        return "WHERE THEY STAND: in Me. They have no business on ASKODOX (then side \"shop\" only for starting or registering one or offering their own work; never \"ask\").\n"
+        return "WHERE THEY STAND: in Me. They have no business on ASKODOX (then side \"shop\" only for starting or registering one, or offering their own work).\n"
     number = next((i for i, p in enumerate(places, 1) if p["id"] == in_view), 0)
     lines = [f"{i} = {p['name']} [{', '.join(p['kinds']) or 'business'}]" + ("" if p["owner"] else ", they work there") for i, p in enumerate(places, 1)]
     now = f"in business {number or 1}" if standing else "in Me" + (f" (last business: {number})" if number else "")
@@ -96,7 +102,7 @@ def facts(places: list[dict[str, Any]], in_view: str, *, standing: bool, answere
     if answered:
         whose = "for THEMSELVES (side \"me\")" if answered[0] == "me" else f"for {next(p['name'] for p in places if p['id'] == answered[1])} (side \"shop\")"
         return out + f"THEY HAVE JUST ANSWERED YOUR QUESTION: what they wanted before it is {whose}. Go on with that matter now, never ask this again.\n"
-    return out if may_ask else out + "You have asked \"for which of them?\" a moment ago, or a job is going on: side \"ask\" is not allowed now.\n"
+    return out
 
 
 def of_answer(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str) -> str:
@@ -112,19 +118,35 @@ def of_answer(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: st
     return in_view if any(p["id"] == in_view for p in places) else places[0]["id"]
 
 
+def _word(data: Mapping[str, Any], key: str) -> str:
+    return str(data.get(key) or "").strip().lower()
+
+
+def wants(data: Mapping[str, Any]) -> bool:
+    """They want to buy, find or hire something, and no card of a business does it."""
+    action = _word(data, "action")
+    return not data.get("chat_card") and (action.startswith(("search_", "find_", "clarify", "order", "book", "hire", "buy", "ask_")) or bool(data.get("transactional")))
+
+
+def whose(data: Mapping[str, Any], *, standing: bool) -> str:
+    """me / shop / '' (stays), from what the AI heard. What they SAY it is for wins over what it took the matter for."""
+    side, said_for = _word(data, "side"), _word(data, "said_for")
+    if side in ("me", "shop") and wants(data) and said_for in ("shop", "home"):
+        return "shop" if said_for == "shop" else "me"
+    if side == "shop" and not standing and _word(data, "action").startswith("search_"):
+        return ""  # on Me and looking for something to buy, nobody said for the shop ("washing machine 7kg under 20000", "1 kg chicken kavali", real model)
+    if not side and wants(data) and _word(data, "action").startswith("search_"):
+        return "me"
+    return side if side in ("me", "shop") else ""
+
+
 def moves(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, *, standing: bool, answered: tuple[str, str] | None = None) -> tuple[str | None, str]:
     """(switch_mode, the business to stand in) with this answer; (None, '') = it stays."""
-    side, action = str(data.get("side") or "").strip().lower(), str(data.get("action") or "").strip().lower()
-    shop = of_answer(data, places, in_view)
+    shop, side = of_answer(data, places, in_view), whose(data, standing=standing)
     if answered:
         side, shop = answered[0], answered[1] or shop
-    elif action == ASK or side in ("same", "ask"):
+    elif _word(data, "action") == ASK:
         return None, ""
-    buys = action.startswith("search_") and not data.get("chat_card")
-    if not side:
-        side = "me" if buys else ""
-    if side == "shop" and buys and not standing and not answered and str(data.get("said_for") or "").strip().lower() != "shop":
-        return None, ""  # on Me and wanting to buy, nobody said for the shop ("washing machine 7kg under 20000", real model)
     if side == "me":
         return ("buyer", "") if standing else (None, "")
     if side != "shop":
@@ -132,19 +154,14 @@ def moves(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, *
     return (None if standing else "seller"), (shop if shop and (not standing or shop != in_view) else "")
 
 
-def question(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, language: str) -> tuple[str, list[str]] | None:
-    """The one question and its chips, when the AI is in real doubt (side "ask"); None = it did not ask that."""
-    if str(data.get("side") or "").strip().lower() != "ask" or not places:
-        return None
-    lang, mine = str(language or "")[:2].lower(), of_answer(data, places, in_view)
-    first = [p for p in places if p["id"] == mine]
-    # Another business of theirs the question itself names stands there too.
-    said = _plain(data.get("reply"))
-    named = first + [p for p in places if p["id"] != mine and _plain(p["name"]) and _plain(p["name"]) in said]
-    reply = " ".join(str(data.get("reply") or "").split())
-    if not reply.endswith("?") or len(reply) > 200 or not any(_plain(p["name"]) in said for p in named):
-        words = _ASKED.get(lang)
-        if not words:
-            return None if not reply.endswith("?") else (reply, [*[p["name"] for p in named], FOR_ME.get(lang, FOR_ME["en"])])
-        reply = words.format(names=_OR[lang].join(p["name"] for p in named))
-    return reply, [*[p["name"] for p in named][:3], FOR_ME.get(lang, FOR_ME["en"])]
+def in_doubt(data: Mapping[str, Any], places: list[dict[str, Any]], *, standing: bool) -> bool:
+    """Standing in a business they want something that fits it and their home alike, and nobody said for which."""
+    return bool(places) and standing and wants(data) and _word(data, "action") != ASK and _word(data, "fits") == "both" and not _word(data, "said_for") and _word(data, "side") in ("me", "shop", "ask")
+
+
+def question(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str, language: str) -> tuple[str, list[str]]:
+    """The one question and its chips: the business they stand in (or the one the words point to), and for me."""
+    lang = str(language or "")[:2].lower()
+    lang = lang if lang in _ASKED else "en"
+    name = next(p["name"] for p in places if p["id"] == of_answer(data, places, in_view))
+    return _ASKED[lang].format(name=name), [name, FOR_ME[lang]]

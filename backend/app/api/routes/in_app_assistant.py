@@ -53,6 +53,10 @@ class WorkNow(BaseModel):
     agent: str = Field(default="", max_length=30)
     shop: str = Field(default="", max_length=64)
     asked: str = Field(default="", max_length=40)
+    # A bill card, a yes / no or a sum is open on the screen: no question of another kind now.
+    open: bool = False
+    # "asked" = the last answer was the question "for which of them?" / "to buy or to sell?"; "held" = they went back by hand, this talk stays.
+    whose: str = Field(default="", max_length=10)
 
 
 class AssistantRequest(BaseModel):
@@ -482,7 +486,9 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                                      poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
-    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
+    # They went back to Me by hand: the shop talk that was going on does not pull them in again.
+    left = work is not None and work.whose == "held" and "buyer_mode" in capabilities
+    talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
@@ -558,7 +564,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         from app.services import my_places
 
         # Their own businesses by name (owner 2027-01-02): the app stands in Me or in one of them and goes along with the words.
-        places = _places(request, work.shop if work is not None else "", busy=bool(work is not None and work.asked)) \
+        places = _places(request, work.shop if work is not None else "", busy=bool(work is not None and (work.asked or work.open or work.whose))) \
             if page is None and my_places.CAPABILITY in capabilities and _accepts(service.decide, "places") else None
         if places is not None:
             extra["places"] = places
@@ -832,7 +838,7 @@ def _go_along(talked: AssistantDecision | None, decision: dict) -> AssistantDeci
     """Another talk answers in place of the brain: where the app goes is still what the brain heard."""
     if talked is not None:
         talked.switch_mode = decision.get("switch_mode") or talked.switch_mode
-        talked.switch_shop = str(decision.get("switch_shop") or "") or talked.switch_shop
+        talked.switch_shop = talked.switch_shop or str(decision.get("switch_shop") or "")
     return talked
 
 
@@ -999,7 +1005,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                started: bool = False, in_view: str = "", facts: str = "", capabilities: Any = ()) -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
     is going on and these words follow it."""
-    from app.services import chat_actions, shop_talk, shopkeeper_talk
+    from app.services import chat_actions, my_places, shop_talk, shopkeeper_talk
 
     user = _signed_user(request)
     if not user:
@@ -1051,6 +1057,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                                        **({"made_bills": done["bills"]} if done.get("bills") else {}),  # the app draws the paper
                                        **({"wrote": str(done["wrote"])} if done.get("wrote") else {}),
                                        **({"waits": "yes"} if done["state"].get("waiting") else {})},  # the page in front reads again
+                             switch_shop=done["business"] if done["business"] != in_view and my_places.CAPABILITY in (capabilities or ()) else "",
                              reply_language=str(locale or ""))
 
 
@@ -2132,7 +2139,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         # Shopping mode switch ON in the chat (owner 2026-11-19): every turn looks in ASKODOX-registered shops first;
         # nothing there -> the normal answer, clearly labelled as from outside ASKODOX.
         shopping = "shopping_mode" in (payload.capabilities or [])
-        if not shops and "seller_mode" in (payload.capabilities or []) and decision.get("switch_mode") != "buyer":
+        if not shops and "seller_mode" in (payload.capabilities or []) and decision.get("switch_mode") != "buyer" and not decision.get("buys_here"):
             # Seller side of the app (owner 2026-11-21): an item + quantity is the person's OWN shop work, so other
             # shops' menus are not offered unless a shop was named.
             return decision
@@ -2557,6 +2564,8 @@ class GuideAskIn(BaseModel):
     business_id: str = Field(default="", max_length=60)
     # The phone has the one-setup layout (owner 2026-12-22): directions follow it.
     one_setup: bool = False
+    # ... with one name on top (owner 2027-01-02).
+    place_on_top: bool = False
 
 
 def _guide_shop_items(request: Request, business_id: str) -> str:
@@ -2754,7 +2763,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         app_block += _guide_shop_items(request, payload.business_id)
         from app.services import one_setup
 
-        app_block += one_setup.prompt_block((one_setup.CAPABILITY,) if payload.one_setup else (), tell=False)
+        app_block += one_setup.prompt_block((one_setup.CAPABILITY, *([one_setup.PLACE_ON_TOP] if payload.place_on_top else [])) if payload.one_setup else (), tell=False)
         app_block += one_setup.page_list() if payload.one_setup else ""
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "

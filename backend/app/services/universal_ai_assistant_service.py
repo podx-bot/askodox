@@ -2506,7 +2506,7 @@ class UniversalAIAssistantService:
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)
             + str(work_now or "")
-            + (my_places.facts(places["rows"], places["in_view"], standing=standing, answered=place_told, may_ask=may_ask) if places is not None else "")
+            + (my_places.facts(places["rows"], places["in_view"], standing=standing, answered=place_told) if places is not None else "")
             + (f"Already searched for (the options now on screen): "
                f"{json.dumps(searched_for, ensure_ascii=False)[:1500]}\n" if searched_for else "")
             + (
@@ -2625,9 +2625,8 @@ class UniversalAIAssistantService:
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
                                                      "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
-                                                     "side", "shop", "said_for", "switch_mode") if key in fields}}
-            if str(data.get("side") or "").strip().lower() == "ask":
-                data["side"] = "same"  # the steps are written: nothing is asked any more
+                                                     "side", "shop", "said_for", "fits", "switch_mode") if key in fields}}
+
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2676,11 +2675,22 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
-            whose = my_places.question(data, places["rows"], places["in_view"], locale) if places is not None and may_ask and not place_told else None
-            if whose:  # fits the business and the home alike: asked once, nothing else is done before the answer
-                print(f"ASKODOX PLACE: asked businesses={len(places['rows'])} chips={len(whose[1])}", flush=True)
-                return {"reply": whose[0], "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
-                        "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": whose[1]}
+            if places is not None:
+                if place_told and action == ai_choice.ASK_SIDE:
+                    action = "ask_details"  # it was answered: this is another question
+                    data = {**data, "action": action}
+                if not standing and action.startswith("search_") and my_places.whose(data, standing=False) != "shop" and data.get("chat_card") in ("shop_talk", "skill"):
+                    data = {**data, "chat_card": "", "skill": ""}  # on Me and looking for something to buy: no card of their own shop ("1 kg chicken kavali", real model)
+                    entities.pop("skill", None)
+                if may_ask and not prepared_guide and my_places.in_doubt(data, places["rows"], standing=standing):
+                    # It fits the business and the home alike: asked once, nothing else is done before the answer.
+                    asks, chips = my_places.question(data, places["rows"], places["in_view"], locale)
+                    print(f"ASKODOX PLACE: asked businesses={len(places['rows'])}", flush=True)
+                    if on_text is not None:  # words of the other answer already shown are taken back
+                        on_text(None)
+                        on_text(asks)
+                    return {"reply": asks, "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
+                            "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": chips}
             data = one_setup.filled(data, capabilities)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
@@ -3047,6 +3057,8 @@ class UniversalAIAssistantService:
                 "advice_ledger": advice_ledger,
                 **({"app_action": app_action} if app_action else {}),
                 **moved(data),
+                # Something for the business they stand in: shops on ASKODOX that sell it are shown there too.
+                **({"buys_here": True} if places is not None and standing and my_places.wants(data) and action.startswith("search_") else {}),
                 **({"grounding": grounding} if grounding is not None else {}),
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),
