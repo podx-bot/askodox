@@ -1,0 +1,3 @@
+// The parts of three.js (MIT) that the toy town uses. Made into backend/app/assets/web_map/town/three-lib.js by tool/town_map/README.md.
+export { WebGLRenderer, Scene, Color, Fog, Vector3, Vector2, Matrix4, Quaternion, PerspectiveCamera, HemisphereLight, DirectionalLight, MeshLambertMaterial, MeshBasicMaterial, Mesh, InstancedMesh, Group, BufferGeometry, BufferAttribute, Float32BufferAttribute, PlaneGeometry, BoxGeometry, CylinderGeometry, CapsuleGeometry, SphereGeometry, IcosahedronGeometry, RingGeometry, TubeGeometry, CatmullRomCurve3, CanvasTexture, ShapeUtils, SRGBColorSpace, ACESFilmicToneMapping, PCFShadowMap, DoubleSide } from 'three';
+export { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

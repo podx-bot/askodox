@@ -461,8 +461,11 @@ LatLng? askodoxLatLngOf(Object? p) => p is Map ? askodoxPinOf(p['lat'], p['lng']
 
 /// Shop, the customer's place and the delivery person moving between them (their own phone's point, only on this trip).
 class AskodoxDeliveryMap extends StatelessWidget {
-  const AskodoxDeliveryMap({super.key, required this.row});
+  const AskodoxDeliveryMap({super.key, required this.row, this.height = 112});
   final AskodoxJson row;
+
+  /// null = as high as the place it is given.
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -470,9 +473,9 @@ class AskodoxDeliveryMap extends StatelessWidget {
     final points = [if (shop != null) shop, if (drop != null) drop, if (rider != null) rider];
     if (points.isEmpty) return const SizedBox.shrink();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(height == null ? 0 : 14),
       child: SizedBox(
-        height: 112,
+        height: height,
         child: AskodoxMap(
           key: ValueKey('askodoxDeliveryMap-${row['order_id']}-${shop != null}-$drop-${rider != null}'),
           moves: true,

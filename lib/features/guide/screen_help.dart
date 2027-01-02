@@ -1756,10 +1756,12 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
   ]),
   '/order-desk/track/:oid': _H('My order', 'నా ఆర్డర్', [
     'On top: where your order is now. Below: each step with its time, then your items and the bill.',
+    'While somebody brings it, a map shows where they are and about how many minutes are left. Tap it to see it big.',
     'The big button: how you will pay (cash, or the shop\'s UPI once billed) — or Rate it when it is done.',
     'Cancel (only before the shop accepts), Call the shop and the shop page are in ⋮. Eating here? "Need something?" is under the bill.',
   ], [
     'పైన: మీ ఆర్డర్ ఇప్పుడు ఎక్కడుందో. కింద: ప్రతి దశ సమయంతో, తర్వాత మీ ఐటమ్స్, బిల్లు.',
+    'తెస్తున్నప్పుడు మ్యాప్‌లో వాళ్ళు ఎక్కడ ఉన్నారో, సుమారు ఎన్ని నిమిషాలు పడుతుందో కనిపిస్తుంది. నొక్కితే పెద్దగా వస్తుంది.',
     'పెద్ద బటన్: ఎలా కడతారు (క్యాష్, లేదా బిల్లు రాగానే షాప్ UPI) — అయిపోయాక రేటింగ్.',
     'రద్దు (షాప్ ఒప్పుకోకముందే), షాప్‌కి కాల్, షాప్ పేజీ ⋮ లో. ఇక్కడ తింటుంటే "ఏమైనా కావాలా?" బిల్లు కింద ఉంది.',
   ]),
