@@ -42,7 +42,7 @@ The answers never depend on it: whoever wants English buttons and Telugu answers
 
 ## Not in it
 - Somebody who is not signed in is never asked (nothing is kept about them); saying it works for them too.
-- The voice of payment messages has its own language setting.
+- ~~The voice of payment messages has its own language setting.~~ Said in the chat too since the evening of 2027-01-02, see the end.
 
 ## After one fresh review (2027-01-02), built in
 - "Put it back in English" was followed by "in Telugu too?" under the next answer: their own changes are noticed now.
@@ -51,3 +51,13 @@ The answers never depend on it: whoever wants English buttons and Telugu answers
 - The rest of a message stays ("in Telugu, and show me fridges"); the language the buttons are in already changes nothing.
 - The shop's helper does not take the turn from it; the checker of testers' answers knows the question is no mistake.
 - The look on every turn uses the thread's own connection and no write lock.
+
+## After the owner's phone (2027-01-02, 22:12): said in the chat, it changed both ways. Three things in his pictures, and one we had found
+- The open chips at the side lay over the last line of the answer. Let go within the last 60 px of the talk, they stood there while the room under it
+  was not yet in sight: the talk now goes the rest of the way by itself; chips opened by hand close when the talk goes on.
+- English buttons, but the chat's own box stayed in Telugu ("చెప్పండి, నేను చేస్తాను", "ఆటో", the line under it): it followed the language spoken. Once the
+  buttons' language was ASKED for (said or picked in the menu, `AppSettings.said`), the box follows the buttons; else the language spoken, as before.
+- "యాప్ పూర్తయింది" (the app is finished): our English word "done" put into Telugu word for word.
+- "Say the payments in Hindi" was sometimes answered with "I am changing it" and nothing changed. The same small AI hears it (`pays`), the app changes the
+  phone's own payment voice (`askodoxSayPaymentsIn`), the server the shop's: the shop they stand in, or the only one they own, and only its owner. With
+  several shops, or as staff, the answer says that the shop's voice stays. Older apps: as before.

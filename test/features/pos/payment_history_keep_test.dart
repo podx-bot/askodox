@@ -117,6 +117,26 @@ void main() {
     expect(await shown(), isEmpty);
   });
 
+  // Owner 2027-01-02: said in the chat = changed, also where the page of it was never opened.
+  test('"say the payments in Hindi": this phone speaks it, and the shop it listens for', () async {
+    await bridge.configure({'enabled': true, 'business_id': 'shop1', 'language': 'te', 'token': 'old'});
+    final changes = askodoxPaymentVoiceSaid.value;
+    await askodoxSayPaymentsIn('hi', bridge, shop: 'shop2', token: 't');
+    expect((personal['language'], shop['language']), ('hi', 'te'), reason: 'another shop was changed, not the one this phone listens for');
+    await askodoxSayPaymentsIn('kn', bridge, shop: 'shop1', token: 't');
+    expect((personal['language'], shop['language'], shop['token'], shop['enabled']), ('kn', 'kn', 't', true));
+    await askodoxSayPaymentsIn('as', bridge, shop: 'shop1');
+    expect(shop['language'], 'kn', reason: 'no voice speaks it');
+    expect(askodoxPaymentVoiceSaid.value, changes + 2);
+    final mine = await AskodoxMyPhoneAlerts.load();
+    expect((mine.language, mine.languageSaid, mine.apps), ('kn', true, {'com.phonepe.app': 'PhonePe'}));
+    // Said before the voice was ever set up: the first setup keeps it.
+    SharedPreferences.setMockInitialValues({});
+    await askodoxSayPaymentsIn('ta', bridge);
+    await askodoxSwitchOnMyPhoneVoice(bridge, language: 'te');
+    expect(personal['language'], 'ta');
+  });
+
   test('account deleted: everything goes', () async {
     final p = await SharedPreferences.getInstance();
     await askodoxPayAlertsForget(p);

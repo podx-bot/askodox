@@ -245,6 +245,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (_primary) _bridge.onEvent((_) => _refresh());
+    askodoxPaymentVoiceSaid.addListener(_refresh);
     _start();
   }
 
@@ -258,6 +259,7 @@ class _AskodoxPosPaymentAlertsScreenState extends ConsumerState<AskodoxPosPaymen
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.stop();
+    askodoxPaymentVoiceSaid.removeListener(_refresh);
     if (_primary) _bridge.onEvent(null);
     _search.dispose();
     super.dispose();

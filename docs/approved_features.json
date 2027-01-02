@@ -18069,7 +18069,7 @@
         "any"
       ],
       "flags": {},
-      "expected_behavior": "Saying it in the chat or on a page's bar, in any words and any language, changes the language of the app's own buttons and pages at once; one line says so, no page opens. Somebody signed in who keeps talking in another language than the buttons (three times in a row, in letters they read) is asked once under an ordinary answer, in their language, with yes / change / no; nothing changes before the yes; after a question 21 days quiet, then 90, then never again. The answers keep following what the person speaks.",
+      "expected_behavior": "Saying it in the chat or on a page's bar, in any words and any language, changes the language of the app's own buttons and pages at once; one line says so, no page opens. Somebody signed in who keeps talking in another language than the buttons (three times in a row, in letters they read) is asked once under an ordinary answer, in their language, with yes / change / no; nothing changes before the yes; after a question 21 days quiet, then 90, then never again. The answers keep following what the person speaks. The voice that says payments the same way (answer payment_voice, for apps that send capability payment_voice): this phone's own voice, and the shop's setting when its owner says it in the shop or owns one shop only.",
       "history": [
         {
           "approved_by": "owner",
@@ -18089,13 +18089,15 @@
           "tests/test_screen_language.py"
         ],
         "flutter": [
-          "test/look/app_language_test.dart"
+          "test/look/app_language_test.dart",
+          "test/features/pos/payment_history_keep_test.dart"
         ]
       },
       "ui": {
         "keys": [],
         "symbols": [
-          "askodoxSetScreensLanguage"
+          "askodoxSetScreensLanguage",
+          "askodoxSayPaymentsIn"
         ]
       }
     },

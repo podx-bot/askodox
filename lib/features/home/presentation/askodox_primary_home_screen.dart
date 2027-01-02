@@ -63,7 +63,7 @@ import '../../phone_os/phone_os.dart'
         askodoxStripWakeWords;
 import '../../phone_os/hey_asko_ear.dart';
 import '../../../core/ui/ui_switches.dart' show askodoxCompanionInChatOn, askodoxEyeShown, askodoxHeyAskoInChat, askodoxHomeTilesOn, askodoxOneSetupOn, askodoxSkillCardsOn;
-import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
+import '../../pos/data/pos_payment_alerts.dart' show askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider, askodoxSayPaymentsIn;
 import '../../pos/data/payment_shapes_sync.dart' show askodoxSyncPaymentShapes;
 import '../../try_on/try_on_kind.dart';
 import '../../vault/vault_logic.dart' show askodoxVaultOfChat;
@@ -576,6 +576,15 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   bool get _te => _lang == 'te';
+
+  /// The chat's own buttons (the box, Auto, "All"): the language asked for the buttons, else the one the person speaks.
+  String get _frame {
+    final screens = ref.read(appSettingsProvider);
+    return screens.said && screens.locale != null ? screens.locale!.languageCode : _lang;
+  }
+
+  String _frameWord(String te, String en) =>
+      _frame == 'te' ? te : ref.read(appSettingsProvider).said ? askodoxWordsFor(en) : askodoxSaid(en);
 
   static const _device = MethodChannel('com.askodox.app/device');
   static const _voiceSampleInterval = Duration(milliseconds: 200);
@@ -1884,8 +1893,11 @@ class _AskodoxPrimaryHomeScreenState
     if (!_active || _cardTopTurn != null || !_scrollController.hasClients) return;
     final position = _scrollController.position;
     // On its way to the end already: the end is lower now.
-    if (position.hasContentDimensions && (_autoScrolls > 0 || position.extentAfter < 40)) _scrollBottom();
+    if (position.hasContentDimensions && (_autoScrolls > 0 || position.extentAfter <= _sideNear)) _scrollBottom();
   }
+
+  /// So near to the end, the chips stand there.
+  static const double _sideNear = 60;
 
   /// The app itself is moving the talk to its end: the chips wait for where it stops.
   int _autoScrolls = 0;
@@ -1893,7 +1905,7 @@ class _AskodoxPrimaryHomeScreenState
   void _autoScrollDone() {
     _autoScrolls--;
     if (mounted && _autoScrolls == 0 && AskodoxLook.fresh && _scrollController.hasClients && _scrollController.position.hasContentDimensions) {
-      _sideAway.value = _scrollController.position.extentAfter > 60;
+      _sideAway.value = _scrollController.position.extentAfter > _sideNear;
     }
   }
 
@@ -1901,7 +1913,12 @@ class _AskodoxPrimaryHomeScreenState
     if (n.metrics.axis != Axis.vertical || n.depth != 0 || _autoScrolls > 0) return false;
     // Not at the end of the talk (older words, or cards still to be read): the chips step aside.
     if (n is ScrollUpdateNotification || (n is UserScrollNotification && n.direction != ScrollDirection.idle)) {
-      _sideAway.value = n.metrics.extentAfter > 60;
+      _sideAway.value = n.metrics.extentAfter > _sideNear;
+    }
+    // Let go just before the end, with the chips open: the last line would stand half under them. The rest of the way by itself.
+    if (n is ScrollEndNotification && _cardTopTurn == null && _sideFoot.value > AskodoxSideChips.tabHeight * 1.5 && n.metrics.extentAfter > 1 &&
+        n.metrics.extentAfter <= _sideNear && _resultsByTurn[_turns.length - 1] == null) {
+      _scrollBottom();
     }
     return false;
   }
@@ -1913,10 +1930,12 @@ class _AskodoxPrimaryHomeScreenState
     final agent = ref.watch(askodoxAgentProvider);
     final seller = ref.watch(askodoxSellerModeProvider);
     final asksYes = mine.isNotEmpty && _confirmByTurn[last] != null; // a yes / no stands alone
+    final frameTe = _frame == 'te';
     final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
     return AskodoxSideChips(
       key: const Key('askodoxSide'),
-      token: mine.isEmpty ? 'ask-$_active-$seller-$agent-${ref.watch(askodoxMoneyShopProvider) ?? ''}' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
+      // Opened by hand, they close when the talk goes on: an answer is never read through them (owner's phone 2027-01-02).
+      token: mine.isEmpty ? 'ask-$_active-$seller-$agent-${ref.watch(askodoxMoneyShopProvider) ?? ''}-${_turns.length}' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
       te: te,
       opens: mine.isNotEmpty,
       away: _sideAway,
@@ -1925,15 +1944,15 @@ class _AskodoxPrimaryHomeScreenState
       chips: [
         ...mine,
         if (!asksYes) for (final o in live)
-          AskodoxSideChip(askodoxLiveOrderWords(o, te), () => unawaited(askodoxOpenLiveOrder(context, ref, o, te)),
+          AskodoxSideChip(askodoxLiveOrderWords(o, frameTe), () => unawaited(askodoxOpenLiveOrder(context, ref, o, frameTe)),
               key: ValueKey('askodoxLiveOrder-${o['id']}')),
         if (mine.isEmpty) ..._standingChips(te, seller: seller, agent: agent),
         // Every page of this person, by kind of work.
         if (mine.isEmpty && askodoxOneSetupOn)
-          AskodoxSideChip(askodoxWords(te, 'అన్నీ', 'All'), () => unawaited(askodoxShowAgents(context, te: te)),
+          AskodoxSideChip(askodoxWords(frameTe, 'అన్నీ', 'All'), () => unawaited(askodoxShowAgents(context, te: frameTe)),
               key: const Key('askodoxSideAll')),
         if (!_active && ref.watch(askodoxIsStaffProvider).valueOrNull == true)
-          AskodoxSideChip(te ? 'స్టాఫ్ వర్క్‌స్పేస్' : askodoxSaid('Staff Workspace'), () => unawaited(_openStaffWork(te)),
+          AskodoxSideChip(_frameWord('స్టాఫ్ వర్క్‌స్పేస్', 'Staff Workspace'), () => unawaited(_openStaffWork(te)),
               key: const ValueKey('askodoxHomeStaffShortcut')),
       ],
       more: mine.isNotEmpty || _active ? const [] : askodoxWaitingPills,
@@ -3533,6 +3552,11 @@ class _AskodoxPrimaryHomeScreenState
     }
     // "Put the whole app in Telugu", or their yes to it: the buttons and pages change now, no page is opened for it.
     if (decision != null) askodoxSetScreensLanguage(ref.read(appSettingsProvider.notifier), decision.appLanguage);
+    // "Say the payments in Hindi": the voice itself changes, now.
+    if (decision != null && decision.paymentVoice.isNotEmpty) {
+      unawaited(askodoxSayPaymentsIn(decision.paymentVoice, ref.read(askodoxPaymentAlertsBridgeProvider), shop: decision.paymentVoiceShop,
+          baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: ref.read(authSessionProvider).tokenPlaceholder ?? ''));
+    }
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;
@@ -6652,12 +6676,13 @@ class _AskodoxPrimaryHomeScreenState
   @override
   Widget build(BuildContext context) {
     askodoxChatWordsIn(ref.watch(askodoxReplyLanguageProvider));
+    ref.watch(appSettingsProvider.select((s) => (s.locale, s.said)));
     // An old link to a page grid came while a chat is open: show that agent's pages over the chat.
     if (askodoxOneSetupOn) {
       ref.listen<int>(askodoxAgentAskProvider, (previous, next) {
         if (!_active && !AskodoxLook.fresh) return; // the old Home shows the pages itself
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) unawaited(askodoxShowAgents(context, te: _lang == 'te', open: ref.read(askodoxAgentProvider)));
+          if (mounted) unawaited(askodoxShowAgents(context, te: _frame == 'te', open: ref.read(askodoxAgentProvider)));
         });
       });
     }
@@ -6745,7 +6770,7 @@ class _AskodoxPrimaryHomeScreenState
               _shoppingModeBanner(te),
               // Owner 2026-11-23 (Lite step 3): no net -> the questions the phone answers by itself, one tap away.
               AskodoxOfflineAskStrip(lang: _lang, onAsk: (q) => unawaited(_send(q))),
-              _composer(te)
+              _composer(_frame == 'te')
             ]);
           }),
         ])));
@@ -8751,8 +8776,8 @@ class _AskodoxPrimaryHomeScreenState
           multiline: true,
           maxLines: AskodoxLook.fresh ? _boxLines() : 5,
           hint: AskodoxLook.fresh
-              ? (te ? 'చెప్పండి, నేను చేస్తాను' : askodoxSaid('Tell me, I will do it'))
-              : te ? 'మీకు ఏమి కావాలో చెప్పండి…' : askodoxSaid('Tell me what you need…'),
+              ? _frameWord('చెప్పండి, నేను చేస్తాను', 'Tell me, I will do it')
+              : _frameWord('మీకు ఏమి కావాలో చెప్పండి…', 'Tell me what you need…'),
           keyPrefix: 'askodoxComposer',
           fieldKey: const Key('askodoxComposerField'),
           micKey: const Key('askodoxComposerMic'),
@@ -8766,7 +8791,7 @@ class _AskodoxPrimaryHomeScreenState
           enabled: !_sending,
           // The ONE attachment control: Camera / Photos / Videos / Files.
           leading: AskodoxAttachButton(
-            lang: _lang,
+            lang: _frame,
             enabled: !_sending,
             onPick: (choice) => choice == 'picture' ? _makePicture() : unawaited(_pickAttachment(choice)),
           ),
@@ -8797,11 +8822,9 @@ class _AskodoxPrimaryHomeScreenState
             key: const Key('askodoxAccuracyNote'),
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              switch (_lang) {
-                'te' => 'ASKODOX తప్పులు చేయవచ్చు. ముఖ్యమైన వివరాలు ఒకసారి సరిచూసుకోండి.',
-                'hi' => 'ASKODOX से गलती हो सकती है। ज़रूरी जानकारी एक बार जाँच लें।',
-                _ => askodoxSaid('ASKODOX can make mistakes. Check important details.'),
-              },
+              _frame == 'hi'
+                  ? 'ASKODOX से गलती हो सकती है। ज़रूरी जानकारी एक बार जाँच लें।'
+                  : _frameWord('ASKODOX తప్పులు చేయవచ్చు. ముఖ్యమైన వివరాలు ఒకసారి సరిచూసుకోండి.', 'ASKODOX can make mistakes. Check important details.'),
               textAlign: TextAlign.center,
               style: TextStyle(
                   color: AskodoxLook.fresh ? AskodoxLook.dockSoft : AskodoxLook.adapt(const Color(0xFF795D41)),

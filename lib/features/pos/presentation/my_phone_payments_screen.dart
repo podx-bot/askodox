@@ -77,12 +77,20 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _bridge.onEvent((_) => unawaited(_reload()));
+    askodoxPaymentVoiceSaid.addListener(_languageSaid);
     unawaited(_start());
+  }
+
+  /// Changed by talking while this page is open: what it holds is old, and its next save would bring the old language back.
+  Future<void> _languageSaid() async {
+    final now = await AskodoxMyPhoneAlerts.load();
+    if (mounted && _mine != null) setState(() => _mine!.language = now.language);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    askodoxPaymentVoiceSaid.removeListener(_languageSaid);
     _bridge.onEvent(null);
     super.dispose();
   }
@@ -125,7 +133,7 @@ class _AskodoxMyPhonePaymentsScreenState extends ConsumerState<AskodoxMyPhonePay
         };
         if (mine.apps.isEmpty) mine.apps = AskodoxMyPhoneAlerts.defaultApps();
       }
-      mine.language = suggested;
+      if (!mine.languageSaid) mine.language = suggested;
       mine.setupDone = true;
       await mine.save();
     }
