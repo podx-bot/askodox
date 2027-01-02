@@ -178,7 +178,7 @@ void main() {
     await _tap(tester, 'askodoxPlace-h1');
     await _frames(tester);
     expect(_top(tester), 'అమరావతి గ్రాండ్');
-    expect(app.box.read(askodoxPlaceProvider), const AskodoxPlace.business('h1', name: 'అమరావతి గ్రాండ్'));
+    expect(app.box.read(askodoxPlaceProvider), const AskodoxMyPlace.business('h1', name: 'అమరావతి గ్రాండ్'));
     expect(find.text('ఎంతలో కావాలి?'), findsNothing, reason: 'another place, its own Home; the old talk is in the history');
     await _save(tester, 'top-3-hotel');
 
@@ -246,7 +246,7 @@ void main() {
     await _tap(tester, 'askodoxPlace-new');
     await _frames(tester);
     expect(_top(tester), 'నా బిజినెస్');
-    expect(app.box.read(askodoxPlaceProvider), const AskodoxPlace.business(''));
+    expect(app.box.read(askodoxPlaceProvider), const AskodoxMyPlace.business(''));
     expect(tester.takeException(), isNull);
   });
 

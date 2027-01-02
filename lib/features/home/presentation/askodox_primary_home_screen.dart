@@ -1739,11 +1739,11 @@ class _AskodoxPrimaryHomeScreenState
   /// to open, keyed by the USER turn; a button under the next assistant turn.
   final Map<int, AskodoxAppAction> _appActionByTurn = {};
   // A place an answer belongs to, offered as one chip (the person keeps another one by hand); by the user turn it answers.
-  final Map<int, AskodoxPlace> _placeOfferByTurn = {};
+  final Map<int, AskodoxMyPlace> _placeOfferByTurn = {};
 
   // ONE NAME ON TOP (owner 2027-01-02, docs/designs/one-name-on-top/; new look only): before that USER turn the talk moved by
   // itself from one place to another. The chips at the side of the chat: owner 2026-12-30, docs/designs/side-chips/.
-  final Map<int, ({AskodoxPlace from, AskodoxPlace to})> _movedByTurn = {};
+  final Map<int, ({AskodoxMyPlace from, AskodoxMyPlace to})> _movedByTurn = {};
   final _sideAway = ValueNotifier<bool>(false);
   late final _sideFoot = ValueNotifier<double>(AskodoxSideChips.tabHeight)..addListener(_sideFootChanged);
 
@@ -1760,11 +1760,11 @@ class _AskodoxPrimaryHomeScreenState
   /// The last answer asked whose matter it is ("for Amaravathi Grand, or for you?", "to buy or to sell?").
   bool _whoseAsked = false;
 
-  AskodoxPlace get _placeNow => askodoxPlaceOnTop
+  AskodoxMyPlace get _placeNow => askodoxPlaceOnTop
       ? ref.read(askodoxPlaceProvider)
-      : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+      : ref.read(askodoxSellerModeProvider) ? const AskodoxMyPlace.business('') : const AskodoxMyPlace.me();
 
-  void _talkIsIn(AskodoxPlace place) {
+  void _talkIsIn(AskodoxMyPlace place) {
     _talkSide = place.seller ? 'seller' : 'buyer';
     _talkShop = place.shop;
   }
@@ -1786,11 +1786,11 @@ class _AskodoxPrimaryHomeScreenState
     final from = _placeNow;
     final shops = ref.read(askodoxMyShopsProvider).valueOrNull ?? const <AskodoxJson>[];
     final to = !(seller ?? from.seller)
-        ? const AskodoxPlace.me()
+        ? const AskodoxMyPlace.me()
         : !askodoxPlaceOnTop
-            ? const AskodoxPlace.business('')
+            ? const AskodoxMyPlace.business('')
             : shop.isNotEmpty && !shops.any((s) => '${s['id']}' == shop)
-                ? AskodoxPlace.business(shop) // the list is not here yet: its name comes with it
+                ? AskodoxMyPlace.business(shop) // the list is not here yet: its name comes with it
                 : askodoxPlaceOfShop(shops, shop.isNotEmpty ? shop : ref.read(askodoxMoneyShopProvider));
     if (to.isAt(from) || (from.seller && to.seller && to.shop.isEmpty)) return;
     if (!_autoPlace) {
@@ -1815,7 +1815,7 @@ class _AskodoxPrimaryHomeScreenState
     unawaited(_saveSnapshot());
   }
 
-  void _takeOffer(int userTurn, AskodoxPlace place) {
+  void _takeOffer(int userTurn, AskodoxMyPlace place) {
     setState(() {
       _placeOfferByTurn.remove(userTurn);
       _talkHeld = false;
@@ -1824,15 +1824,15 @@ class _AskodoxPrimaryHomeScreenState
     askodoxSetPlace(ref, place);
   }
 
-  String _offerLabel(AskodoxPlace place, bool te) => place.name.isEmpty
+  String _offerLabel(AskodoxMyPlace place, bool te) => place.name.isEmpty
       ? askodoxSwitchToLabel(seller: place.seller, te: te)
       : te ? '${place.name} కి మారండి' : askodoxFill('Switch to {0}', [place.name]);
 
-  AskodoxPlace? _wantedPlace;
+  AskodoxMyPlace? _wantedPlace;
 
   /// Chosen by hand on top or on the three lines: that place's own Home. The answer on its way comes first (it was asked where
   /// they stood), the talk goes to the history; only a yes that waits keeps its talk on the screen.
-  Future<void> _goToPlace(AskodoxPlace place) async {
+  Future<void> _goToPlace(AskodoxMyPlace place) async {
     _wantedPlace = place;
     if (_sending) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
@@ -1858,9 +1858,9 @@ class _AskodoxPrimaryHomeScreenState
   /// An old talk opens in its own place. A business that is closed, or where they work no more, is nowhere to go: they stay.
   Future<void> _goWhereItWas(AskodoxConversationSnapshot talk) async {
     if (!askodoxPlaceOnTop || talk.seller == null) return;
-    var to = const AskodoxPlace.me();
+    var to = const AskodoxMyPlace.me();
     if (talk.seller!) {
-      to = AskodoxPlace.business(talk.shop);
+      to = AskodoxMyPlace.business(talk.shop);
       if (talk.shop.isNotEmpty) {
         try {
           final shops = askodoxLivingShops(await ref.read(askodoxMyShopsProvider.future).timeout(const Duration(seconds: 4)));

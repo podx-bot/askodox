@@ -30566,7 +30566,7 @@
           "askodoxHeaderSideSwitch"
         ],
         "symbols": [
-          "AskodoxPlace",
+          "AskodoxMyPlace",
           "AskodoxPlaceList",
           "askodoxPlaceProvider",
           "AskodoxMovedLine"
@@ -30575,7 +30575,7 @@
       "flags": {},
       "dependencies": [
         "side_chips_auto_side",
-        "home_for_you"
+        "home_follows_the_person"
       ],
       "tests": {
         "backend": [

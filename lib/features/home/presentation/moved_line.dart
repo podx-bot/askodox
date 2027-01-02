@@ -11,14 +11,14 @@ import '../application/my_place.dart';
 /// the app went along. The way back stands there as long as the person is where the line says.
 class AskodoxMovedLine extends ConsumerWidget {
   const AskodoxMovedLine({super.key, required this.from, required this.to, required this.te, required this.onBack});
-  final AskodoxPlace from, to;
+  final AskodoxMyPlace from, to;
   final bool te;
   final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // A name that was not on the phone yet when the talk moved comes with the list.
-    String name(AskodoxPlace place) {
+    String name(AskodoxMyPlace place) {
       if (place.name.isNotEmpty || place.shop.isEmpty) return place.label(te);
       for (final s in ref.watch(askodoxMyShopsProvider).valueOrNull ?? const <AskodoxJson>[]) {
         if ('${s['id']}' == place.shop) return '${s['name'] ?? ''}';

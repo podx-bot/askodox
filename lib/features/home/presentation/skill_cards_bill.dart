@@ -249,7 +249,7 @@ class _BillCardState extends ConsumerState<AskodoxBillSkillCard> with AutomaticK
       _stage = _Stage.loading;
     });
     // Chosen here = chosen: the name on top says the same shop (owner 2027-01-02).
-    if (askodoxPlaceOnTop && ref.read(askodoxSellerModeProvider)) askodoxSetPlace(ref, AskodoxPlace.business(id));
+    if (askodoxPlaceOnTop && ref.read(askodoxSellerModeProvider)) askodoxSetPlace(ref, AskodoxMyPlace.business(id));
     unawaited(_load());
   }
 

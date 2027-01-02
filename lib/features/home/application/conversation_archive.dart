@@ -554,8 +554,8 @@ class AskodoxChatRequest {
         edit = false,
         place = null;
 
-  /// Another place was chosen by hand ([AskodoxPlace]): its own Home comes.
-  AskodoxChatRequest.goTo(AskodoxPlace this.place)
+  /// Another place was chosen by hand ([AskodoxMyPlace]): its own Home comes.
+  AskodoxChatRequest.goTo(AskodoxMyPlace this.place)
       : conversationId = null,
         prompt = null,
         newConversation = false,
@@ -622,7 +622,7 @@ class AskodoxChatRequest {
         place = null;
 
   final String? videoRef;
-  final AskodoxPlace? place;
+  final AskodoxMyPlace? place;
 
   final AskodoxHubAction? hubAction;
   final String? conversationId;

@@ -50,7 +50,7 @@ class AskodoxPlaceList extends ConsumerWidget {
       ].join(' · ');
     }
 
-    void go(AskodoxPlace place) {
+    void go(AskodoxMyPlace place) {
       final here = place.isAt(now);
       onDone();
       if (here) return;
@@ -109,10 +109,10 @@ class AskodoxPlaceList extends ConsumerWidget {
       row(
           key: const ValueKey('askodoxPlace-me'),
           icon: Icons.person_rounded,
-          name: const AskodoxPlace.me().label(te),
+          name: const AskodoxMyPlace.me().label(te),
           line: askodoxWords(te, 'కొనేవి, ఇంటి పనులు', 'Buying, home things'),
           on: !now.seller,
-          onTap: () => go(const AskodoxPlace.me())),
+          onTap: () => go(const AskodoxMyPlace.me())),
       for (final s in shops)
         row(
             key: ValueKey('askodoxPlace-${s['id']}'),
@@ -121,7 +121,7 @@ class AskodoxPlaceList extends ConsumerWidget {
             line: _kind(s),
             more: now.seller && now.shop == '${s['id']}' ? waits() : '',
             on: now.seller && now.shop == '${s['id']}',
-            onTap: () => go(AskodoxPlace.business('${s['id']}', name: '${s['name'] ?? ''}'.trim()))),
+            onTap: () => go(AskodoxMyPlace.business('${s['id']}', name: '${s['name'] ?? ''}'.trim()))),
       if (all.hasError && !all.hasValue)
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
@@ -144,7 +144,7 @@ class AskodoxPlaceList extends ConsumerWidget {
             on: now.seller && shops.isEmpty,
             onTap: () {
               // The first one: "what do you do?" stands on that side's Home. Another shop: its own form.
-              if (shops.isEmpty) return go(const AskodoxPlace.business(''));
+              if (shops.isEmpty) return go(const AskodoxMyPlace.business(''));
               final router = GoRouter.of(context);
               onDone();
               unawaited(router.push('/me/auto-setup'));
