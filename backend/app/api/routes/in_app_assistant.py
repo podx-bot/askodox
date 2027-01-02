@@ -436,7 +436,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=about_them)
     sure = auto_language.settled(user_words, keep if theirs else "")
-    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "")
+    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "", phone=payload.locale)
     from app.services import romanized_reading
     # Owner 2026-11-29 ("kotta" read as Kottayam): an Indian language in English letters goes to the brain in its own script too, so it
     # reads the MEANING (one Sarvam transliteration call, no word lists); asked beside the hearing.
@@ -613,6 +613,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 return talked
             keeps = False
             extra.pop("keep", None)
+            preparer.start()  # no wish of theirs after all, but a fact that may be worth keeping
             decision = think()
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
@@ -1310,8 +1311,11 @@ def _keep(request: Request, service: Any, words: str, locale: str | None, histor
         from app.services.universal_ai_assistant_service import _LANGUAGE_NAMES
 
         def own(line: str) -> str:
-            return str(service.write_text("Say this to a person in " + (_LANGUAGE_NAMES.get(language) or language) + ", simple and spoken, in that language's own letters. Keep every number, "
+            told = str(service.write_text("Say this to a person in " + (_LANGUAGE_NAMES.get(language) or language) + ", simple and spoken, in that language's own letters. Keep every number, "
                                           "date, name and ** mark. Only the sentence itself:\n" + line, max_tokens=500) or "").strip()
+            # It explained itself, or lost a number: the plain line stays.
+            same = sorted(re.findall(r"\d+", told)) == sorted(re.findall(r"\d+", line)) and told.count("**") == line.count("**")
+            return told if same and len(told) <= 2.5 * len(line) + 40 and told.startswith("**") == line.startswith("**") else ""
 
         try:
             done = keep_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), family_lists._lists(request), user,

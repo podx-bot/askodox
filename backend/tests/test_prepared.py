@@ -180,6 +180,8 @@ def test_it_is_made_ready_beside_the_answer():
     assert "KEPT: rent" in ask.seen[0][0] and "OFFERED: fridge" in ask.seen[0][0] and "ఉదయం 8" in json.dumps(ask.seen[0][1], ensure_ascii=False)
     assert made([use("nothing")])[0] is None and made([use("remind", **TABLETS, line="")])[0] is None
     assert made([use("remind", what="మాత్రలు", times=[], every="day", line=LINE)], [use("nothing")])[0] is None, "no time told: nothing is offered"
+    said, _ = made([use("remind", **TABLETS, line="I have saved a reminder for the tablets, please look at it once.")])
+    assert said["line"] == "మీ కోసం ఇది రాసి సిద్ధం చేశాను, ఒకసారి చూస్తారా?", "nothing is kept before the yes, and nothing says so"
     pay, _ = made([use("pay", what="బైక్ EMI", rupees=3200, pay_on="2027-01-05", every="month", line=LINE)])
     assert pay["kind"] == "to_pay" and pay["waiting"][0]["amount_paise"] == 320000
     assert made([use("list", about="బిర్యానీ సరుకులు", line=LINE)])[0]["waiting"] == [] and made([use("warranty", item="TV", line=LINE)])[0] is None

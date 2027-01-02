@@ -18,7 +18,7 @@ os.environ.setdefault("SESSION_TOKEN_SECRET", "prepared-check-not-a-real-secret-
 
 CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "buyer_mode", "auto_open", "answer_card", "chat_cards", "one_setup", "auto_side", "side_on_button",
         "place_on_top", "keep_on_phone", "home_list"]
-SHOW = {"te": "చూపించు", "hi": "दिखाओ"}
+SHOW = {"te": "చూపించు", "hi": "दिखाओ", "ta": "எனக்குக் காட்டு"}
 YES = {"te": "అవును", "hi": "हाँ", "ta": "ஆம்"}
 
 

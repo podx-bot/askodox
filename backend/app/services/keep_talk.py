@@ -194,8 +194,10 @@ tell a fact in this talk that matters to them again later, so that ASKODOX shoul
 - `pay`: MONEY that they themselves must pay on a day they told (EMI, rent, fee). Never for anything else.
 - `list`: the best answer to them is a list of things to buy for cooking or for the home.
 - `nothing`: none of these, it is in KEPT or OFFERED, they only ask in general, it is their shop's or office's work, or there is a death, an illness that is worrying now, pain, anger or danger.
-- `line`: ONE short sentence to them in %(language)s, in the letters THEY write in: you have it ready for them (say what, with the times or the day), and will they look at it once. Warm, plain, never an
-  advert, never that it is saved or set.
+- `line`: ONE short sentence to them in %(language)s, in the letters THEY write in: it is READY for them (say what, with the times or the day), and will they look at it once. Nothing is kept yet: never
+  "saved", "kept", "set", "I will remind you". Warm, plain, never an advert. Like these, in their language: "నాన్నగారి మాత్రలకి ఉదయం 8, రాత్రి 8 గుర్తు సిద్ధం చేశాను, ఒకసారి చూస్తారా?" / "nanna tablets ki udayam 8,
+  ratri 8 gurthu siddham chesanu, okasari chustara?" / "ఫ్రిజ్ వారంటీ మీ కోసం రాసి సిద్ధంగా ఉంచాను, ఒకసారి చూస్తారా?" / "माँ की गोली के लिए सुबह 7, रात 9 का रिमाइंडर तैयार है, एक बार देखेंगे?" / "I have a reminder ready for
+  the interview on the 11th, will you look at it once?"
 - Days: a weekday they said goes as that word ("monday"), also "today" / "tomorrow"; any other day as YYYY-MM-DD, worked out from NOW.
 NOW: %(now)s
 KEPT: %(kept)s
@@ -220,6 +222,16 @@ def _offer_tools(may: Callable[[str], bool]) -> list[dict[str, Any]]:
     return [*out, {"name": "nothing", "description": "Nothing to keep.", "input_schema": {"type": "object", "properties": {}}}]
 
 
+_DONE = re.compile(r"\b(?:saved|stored|have (?:kept|set)|i(?:'ll| will) remind)\b|సేవ్ చేశా|దాచాను|సెట్ చేశా|గుర్తు చేస్తా|सहेज (?:लिया|दिया)|सेव कर|याद दिला(?:ऊँ|ऊं|उं)", re.IGNORECASE)
+
+
+def _honest(line: str, language: str) -> str:
+    """Nothing is kept when it is offered: a line that says so is said again without it."""
+    if not _DONE.search(line):
+        return line
+    return ("మీ కోసం ఇది రాసి సిద్ధం చేశాను, ఒకసారి చూస్తారా?", "यह आपके लिए तैयार है, एक बार देखेंगे?", "I have this ready for you, will you look at it once?")[_at(language)]
+
+
 def prepare(words: str, before: list[dict[str, Any]], *, ask: Callable[..., dict[str, Any]], language: str, now: datetime, may: Callable[[str], bool], kept: str = "", offered: str = "",
             facts: str = "") -> Optional[dict[str, Any]]:
     """Beside the answer: what should be kept for them, made ready -> {"kind", "about", "line", "waiting"}, or None. Nothing is kept here."""
@@ -233,7 +245,7 @@ def prepare(words: str, before: list[dict[str, Any]], *, ask: Callable[..., dict
         blocks = [b for b in (ask(system=system, tools=_offer_tools(may), messages=messages, force="any", keep=False).get("content") or []) if isinstance(b, dict)]
         use = next((b for b in blocks if b.get("type") == "tool_use"), None)
         given = use.get("input") if use and isinstance(use.get("input"), dict) else {}
-        name, line = (use or {}).get("name"), re.sub(r"[*_#`]+", "", _said(given.get("line"), 300)).strip()
+        name, line = (use or {}).get("name"), _honest(re.sub(r"[*_#`]+", "", _said(given.get("line"), 300)).strip(), language)
         if name not in ("remind", "warranty", "pay", "list") or len(line) < 12 or "http" in line:
             return None
         try:

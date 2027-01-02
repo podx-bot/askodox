@@ -104,6 +104,24 @@ def test_who_listens_and_what_comes_of_it():
     assert al.listener(_Service('{"shows": "te", "wish": "auto"}'), "nenu matlade language lo cheppu, telugu", [], wished="hi").language() == "te"
 
 
+def test_another_language_than_theirs_is_weighed_against_theirs():
+    """"ratri 9 ki marchu" from somebody who speaks Telugu came back in Tamil letters (real model 2027-01-02)."""
+    asked = []
+
+    def service(which):
+        def ask(prompt, **_k):
+            asked.append(prompt)
+            return which if "Is it" in prompt else '{"shows": "ta", "before": "te", "means": "change it to 9 at night"}'
+
+        return type("S", (), {"anthropic_api_key": "x", "_call_claude": staticmethod(ask)})()
+
+    assert al.listener(service("Telugu"), "ratri 9 ki marchu", [], known="te").language() == "te" and "Telugu or Tamil" in asked[-1]
+    assert al.listener(service("Tamil"), "iravu 9 ku maathu", [], known="te").language() == "ta", "they really changed over"
+    assert al.listener(service("Telugu"), "ratri 9 ki marchu", [], phone="te-IN").language(known=False) == "te", "somebody new: the language of their phone is weighed"
+    before = len(asked)
+    assert al.listener(service("Telugu"), "ratri 9 ki marchu", [], phone="en").language(known=False) == "ta" and len(asked) == before + 1, "an English phone says nothing"
+
+
 def test_letters_stay_when_a_name_is_typed_in_a_talk_in_telugu_letters():
     rule = svc._reply_language_rule("te", "dep frezee", [al.KEEP_LETTERS])
     assert "own native script, as they wrote before" in rule
