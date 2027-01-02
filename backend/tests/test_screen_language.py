@@ -49,6 +49,8 @@ def test_the_small_ai_hears_it_also_right_after_our_question():
     ai = Hears({"app": "te"})
     assert al.listener(ai, "హా పెట్టేయ్ అలాగే", [], known="te") is None, "settled, and about no language"
     assert al.listener(ai, "హా పెట్టేయ్ అలాగే", [], known="te", asked=ASK).result()["app"] == "te" and "HAS JUST ASKED THEM" in ai.asked[-1]
+    al.listener(ai, "naaku fridge kavali", []).result()
+    assert "app = ONLY" not in ai.asked[-1] and "{app}" not in ai.asked[-1], "an ordinary turn has the short prompt"
     assert al.listener(ai, "yes", [], asked="Shall I put the app in Telugu?").result()["app"] == "te" and al.listener(ai, "yes", []) is None
     assert "app" not in al.listener(Hears({}), "హిందీలో చెప్పు", []).result()
 
@@ -116,7 +118,7 @@ class Writer:
         self.said, self.asked = said, []
 
     def write_text(self, prompt, max_tokens=0):
-        if "buttons and pages" not in prompt:
+        if "app's buttons and pages" not in prompt:
             return ""  # what the chat learns about them on the side
         self.asked.append(prompt)
         return self.said if isinstance(self.said, str) else "Here: " + json.dumps(self.said, ensure_ascii=False)
@@ -206,16 +208,27 @@ def test_no_and_change(monkeypatch, tmp_path):
 
 
 def test_said_in_their_own_words(monkeypatch, tmp_path):
-    say, seen, writer, db, who = _chat(monkeypatch, tmp_path, hears={"app": "hi", "wish": "hi"})
+    say, seen, writer, db, who = _chat(monkeypatch, tmp_path, said="సరే, బటన్లు, పేజీలు ఇప్పుడు హిందీలో ఉన్నాయి.", hears={"app": "hi", "wish": "hi"})
     got = say("బటన్లు అన్నీ హిందీలో పెట్టు")
-    assert got["app_language"] == "hi" and seen[0]["to"] == "hi" and "in Hindi" in seen[0]["line"] and seen[0]["locale"] == "te"
-    assert al.remembered(db, who)[0] == "", "the answers never follow the buttons" and writer.asked == []
-    assert say("హిందీ")["reply_language"] == "te", "only the name of a language: the talk goes on in theirs"
-    assert say("ఆ భాష వద్దు, ఇంగ్లీష్", screens="hi")["app_language"] == "", "it is in that one already"
-    assert say("యాప్ భాష హిందీ", screens="")["app_language"] == "", "an older app is not told"
-    say, seen, *_ = _chat(monkeypatch, tmp_path / "b", {**ANSWER, "reply": "ఏ భాషలో కావాలి?"}, hears={"app": "ask"})
+    assert (got["app_language"], got["reply"], seen) == ("hi", writer.said, []) and "in Telugu letters" in writer.asked[0], "one small sentence, no big call"
+    assert al.remembered(db, who)[0] == "", "the answers never follow the buttons"
+    assert say("हिन्दी")["reply_language"] == "te", "only the name of a language: the talk goes on in theirs"
+    assert say("ఆ భాష వద్దు, ఇంగ్లీష్", screens="hi")["app_language"] == "" and "already" in writer.asked[-1]
+    assert say("యాప్ భాష హిందీ", screens="")["app_language"] == "" and len(seen) == 1, "an older app is answered as before"
+    say, seen, *_ = _chat(monkeypatch, tmp_path / "b", hears={"app": "hi", "more": True})
+    got = say("హిందీలో పెట్టు, ఫ్రిజ్ కూడా చూపించు")
+    assert got["app_language"] == "hi" and got["reply"] == ANSWER["reply"] and seen[0]["to"] == "hi" and "in Hindi" in seen[0]["line"] and seen[0]["locale"] == "te"
+    say, seen, writer, *_ = _chat(monkeypatch, tmp_path / "c", said="ఏ భాషలో కావాలి?", hears={"app": "ask"})
     got = say("యాప్ భాష మార్చాలి")
-    assert got["app_language"] == "" and got["suggestions"] == ["తెలుగు", "हिन्दी"] and "asks which language" in seen[0]["line"]
+    assert got["app_language"] == "" and got["reply"] == "ఏ భాషలో కావాలి?" and got["suggestions"] == ["తెలుగు", "हिन्दी"] and seen == []
+
+
+def test_the_one_sentence():
+    assert sl.say(Writer("బటన్లు, buttons and pages..."), "hi", "en", "te", True).startswith("బటన్లు")
+    for bad in ("☰ నొక్కండి.", "Done.", "", "ఏదో ఒకటి" * 60):
+        assert sl.say(Writer(bad), "hi", "en", "te", True) == "సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు हिन्दी భాషలో ఉన్నాయి.", "a plain line when the AI gives none"
+    assert sl.say(Writer("Sare, app ippudu Hindi lo undi."), "hi", "en", "te", False) == "Sare, app ippudu Hindi lo undi."
+    assert sl.say(Writer("సరే."), "ask", "en", "te", True) == "యాప్ బటన్లు, పేజీలు ఏ భాషలో కావాలి?"
 
 
 @pytest.mark.parametrize("change", [{"reply": "ఎంత మంది ఉన్నారు?"}, {"search_ready": True}, {"chat_card": "skill"}, {"transactional": True}, {"action": "clarify_need"}, {"next_question": "ఎంత?"}, {"action": "to_pay"}, {"action": "act_on_option"},

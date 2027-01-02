@@ -32,8 +32,33 @@ def of(value: Any) -> str:
     return AUTO if text == AUTO else short if short in NAMES else next((code for code, name in NAMES.items() if name.lower() == text), "")
 
 
+_SAY = """Say this to somebody in India, in {spoken}, {letters}: {what}
+One short, simple, friendly spoken sentence. No name, no number, no mark, nothing about menus or taps. Your whole reply is that sentence."""
+_PLAIN = {"te": ("సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు {0} భాషలో ఉన్నాయి.", "యాప్ బటన్లు, పేజీలు ఏ భాషలో కావాలి?"), "hi": ("ठीक है, ऐप के बटन और पेज अब {0} में हैं।", "ऐप के बटन और पेज किस भाषा में चाहिए?"),
+          "en": ("Done, the app's buttons and pages are in {0} now.", "Which language would you like the app's buttons and pages in?")}
+
+
+def say(service: Any, to: str, screens: str, spoken: str, native: bool) -> str:
+    """The whole answer when they asked for nothing else: one sentence of the small AI. The big call kept explaining where to tap (real model 2027-01-02)."""
+    name = "the language of their phone" if to == AUTO else NAMES.get(to, "")
+    what = "ask them in which language they want the app's buttons and pages." if to == ASK else (
+        f"the app's buttons and pages are in {name} already." if to == screens else f"done, the app's buttons and pages are in {name} now." + (
+            "" if to in (AUTO, *READY) else " The words will change little by little."))
+    spoken = spoken if spoken in NAMES else "en"
+    letters = f"in {NAMES[spoken]} letters" if native and spoken != "en" else "in English letters, the way people type it on a phone" if spoken != "en" else "in English letters"
+    try:
+        told = " ".join(str(service.write_text(_SAY.format(spoken=NAMES[spoken], letters=letters, what=what), max_tokens=200) or "").split()).strip('"“”')
+        script = romanized_language.script_language(told)
+        if 0 < len(told) <= 220 and "☰" not in told and (script is not None) == (native and spoken != "en") and (to != ASK or asks(told)):
+            return told
+    except Exception:  # noqa: BLE001
+        pass
+    done, which = _PLAIN.get(spoken if native else "en", _PLAIN["en"])
+    return which if to == ASK else done.format(OWN.get(to) or NAMES.get(to) or "the phone's language")
+
+
 def line(to: str, screens: str) -> str:
-    """What the brain is told when they spoke of the app's own language. ``to`` = a language, AUTO or ASK."""
+    """What the brain is told when they asked for something else too. ``to`` = a language, AUTO or ASK."""
     if to == ASK:
         return ("THE APP'S OWN LANGUAGE: they want to change the language of the app's buttons and pages and have not said to which one. `reply` is ONE short line that asks which language, in "
                 "the language they speak; never where to tap, no where, no app_action, no steps, no suggestions of your own.\n")

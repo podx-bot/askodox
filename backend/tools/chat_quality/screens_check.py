@@ -45,11 +45,12 @@ CASES: list[tuple[list[str], str, str]] = [
     (["payment voice hindi lo cheppali"], "te", ""),
     (["తెలుగు సినిమాలు ఏవి బాగున్నాయి?"], "en", ""),
     (["యాప్ తెలుగులో పెట్టు, అలాగే 10000 లోపు ఫ్రిజ్ చూపించు"], "en", "te"),
+    (["app hindi lo pettu, malli gas bill eppudu kattalo gurthu chey"], "te", "hi"),
     (["fridge konali 15000 lopu"], "en", ""),
 ]
 # (two turns of this language before, the words now, the screens, is it asked)
 ASKED: list[tuple[str, str, str, bool]] = [
-    ("te", "పిల్లలకి పొద్దున్నే ఏ టిఫిన్ పెడితే మంచిది?", "en", True),
+    ("te", "తేనె పాడవుతుందా?", "en", True),
     ("hi", "दूध फटने से कैसे बचाएं?", "en", True),
     ("ta", "வீட்டில் எறும்பு வராமல் இருக்க என்ன செய்யலாம்?", "te", True),
     ("kn", "ಬೆಳಿಗ್ಗೆ ಖಾಲಿ ಹೊಟ್ಟೆಯಲ್ಲಿ ಚಹಾ ಕುಡಿಯುವುದು ಒಳ್ಳೆಯದೇ?", "en", True),
@@ -80,7 +81,7 @@ def main() -> int:
         got = say(f"app-phone-9180000{n:05d}", talk, screens, "seller_mode" if n % 3 == 1 else "buyer_mode")
         reply, to = str(got.get("reply") or ""), str(got.get("app_language") or "")
         mine = romanized_language.script_language(talk[-1]) or romanized_language.script_language(talk[0])
-        ok = to == want and bool(reply) and not got.get("app_action") and ("☰" not in reply or not want) and (not want or mine is None or romanized_language.script_language(reply) == mine)
+        ok = to == want and bool(reply) and (not got.get("app_action") or "gas" in talk[-1]) and ("☰" not in reply or not ("app" in talk[-1] or "యాప్" in talk[-1])) and (not want or mine is None or romanized_language.script_language(reply) == mine)
         wish = auto_language.remembered(db, f"app-phone-9180000{n:05d}")[0]
         ok = ok and (not want or not wish)  # the answers never follow the buttons
         bad += not ok

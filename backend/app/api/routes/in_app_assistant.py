@@ -550,8 +550,8 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
         print(f"ASKODOX HEARD: shows={spoke.get('shows') or '-'} before={spoke.get('before') or '-'} wish={spoke.get('wish') or '-'} keep={keep or '-'} "
               f"known={int(theirs)} meant={int(bool(spoke.get('means')))} ms={int((time.monotonic() - listening) * 1000)}", flush=True)
     locale = (hearing.language(known=theirs) if hearing is not None else "") or wish or sure or typed_script or keep
-    if app_language and len(auto_language.words_of(user_words)) < 2:
-        locale = keep or locale  # only the name of a language: the talk goes on in theirs
+    if app_language:  # "no, in Hindi" is said in Telugu; only the name of a language: the talk goes on in theirs
+        locale = (keep if len(auto_language.words_of(user_words)) < 2 else sure or typed_script) or locale
     app_language = app_language if screens else ""
     if app_language and screens_to is not None:
         screens_to.append(app_language)
@@ -569,6 +569,11 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
     if (letters != read_script.NATIVE and sure and not typed_script and not romanized_language.names_a_language(user_words)
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
+    if app_language and not spoke.get("more"):  # nothing else was asked: no big call, no page
+        line = screen_language.say(service, app_language, screens, str(locale or "")[:2].lower(), letters == read_script.NATIVE or (letters != read_script.LATIN and bool(typed_script)))
+        if on_text is not None:
+            on_text(line)
+        return AssistantDecision(reply=line, domain="GENERAL", transactional=False, action="app_language", confidence=1.0, source="universal_ai", search_ready=False, reply_language=str(locale or ""))
     work = payload.work
     shop_here = page.business_id if page is not None else work.shop if work is not None else ""
     from app.services import poster_shop, work_now

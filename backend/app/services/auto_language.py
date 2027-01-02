@@ -158,10 +158,7 @@ before = the language of what they wrote before, "" when there is nothing.
 means = what they want, in plain English, at most 12 words, spelling put right. Only the thing THEY named; a bare name stays a bare name.
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "". Asking for
 one text, one translation or one answer in a language is no wish.
-app = ONLY when it is about the language of the app ITSELF, its buttons, menu, pages, screens, or the whole app: the code of the language they want it in (every language counts,
-also Nepali ne, Konkani kok, Maithili mai), "auto" = the same as their phone, "ask" = they want to change the app's language and name none (never guess the one they speak). Else leave
-it out: how ASKODOX should talk, tell, write or answer, and the voice that says payments, are never about the app itself.
-
+{app}
 "kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
 "maa intiki gate" -> {{"shows": "te", "before": "", "means": "a gate for their house", "wish": ""}}
 "ninna enni ammamu" -> {{"shows": "te", "before": "", "means": "how many they sold yesterday", "wish": ""}}
@@ -172,15 +169,23 @@ it out: how ASKODOX should talk, tell, write or answer, and the voice that says 
 "oru veedu venam" -> {{"shows": "ml", "before": "", "means": "wants a house", "wish": ""}}
 "ekta bari bhara nebo" -> {{"shows": "bn", "before": "", "means": "wants to rent a house", "wish": ""}}
 "mala ghar pahije" -> {{"shows": "mr", "before": "", "means": "wants a house", "wish": ""}}
-"app motham english lo pettu" -> {{"shows": "te", "before": "", "means": "wants the whole app in English", "wish": "", "app": "en"}}
-"app bhasha marchali" -> {{"shows": "te", "before": "", "means": "wants to change the app's language", "wish": "", "app": "ask"}}
-"ippati nundi hindi lo matladu" -> {{"shows": "te", "before": "", "means": "wants to be spoken to in Hindi from now on", "wish": "hi"}}
-"hindi lo cheppu" -> {{"shows": "te", "before": "", "means": "wants this told in Hindi", "wish": ""}}
 "how much petrol for 50 km" -> {{"shows": "en", "before": "", "means": "how much petrol 50 km needs", "wish": ""}}
 
 {before}THE MESSAGE: {words}
 
 Your whole reply is that one JSON for THE MESSAGE, no other word before or after it."""
+# Only for words about a language, or right after we asked about one: an ordinary turn has the short prompt alone.
+_APP = """app = ONLY when it is about the language of the app ITSELF, its buttons, menu, pages, screens, or the whole app: the code of the language they want it in (every language counts,
+also Nepali ne, Konkani kok, Maithili mai), "auto" = the same as their phone, "ask" = they want to change the app's language and name none (never guess the one they speak). Else leave
+it out: how ASKODOX should talk, tell, write or answer, and the voice that says payments, are never about the app itself. The language of the app is no wish.
+more = true only beside app, when the same message ALSO asks for something else (show a fridge, how much is due).
+
+"app motham english lo pettu" -> {"shows": "te", "before": "", "means": "wants the whole app in English", "wish": "", "app": "en"}
+"app hindi lo pettu, malli naaku fridge chupinchu" -> {"shows": "te", "before": "", "means": "wants the app in Hindi, and to see fridges", "wish": "", "app": "hi", "more": true}
+"app bhasha marchali" -> {"shows": "te", "before": "", "means": "wants to change the app's language", "wish": "", "app": "ask"}
+"ippati nundi hindi lo matladu" -> {"shows": "te", "before": "", "means": "wants to be spoken to in Hindi from now on", "wish": "hi"}
+"hindi lo cheppu" -> {"shows": "te", "before": "", "means": "wants this told in Hindi", "wish": ""}
+"""
 # "ratri 9 ki marchu" from somebody who speaks Telugu was heard as Tamil, and the answer came in Tamil letters (real model 2027-01-02).
 _WHICH = """A message typed in English letters in India: {words}
 Is it {a} or {b}? Say each small word and ending to yourself in both languages ("ki", "ni", "lo", "chey", "marchu" are Telugu; "ku", "la", "venum", "pannu" are Tamil; "ge",
@@ -193,7 +198,7 @@ def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "", a
     before += "THEY WROTE BEFORE:\n" + "\n".join(f"- {t}" for t in said if t) + "\n" if any(said) else ""
     if asked:
         before += f"ASKODOX HAS JUST ASKED THEM: {json.dumps(asked, ensure_ascii=False)}\nWhen that is about the app's own language, their yes or the language they name now is app.\n"
-    return _LISTEN.format(before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
+    return _LISTEN.format(app=_APP if asked or about_language(words) else "", before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
 
 
 def _told(raw: Any) -> dict[str, str]:
@@ -208,7 +213,7 @@ def _told(raw: Any) -> dict[str, str]:
         data = {"shows": min(at, key=at.get)} if at else {}  # type: ignore[arg-type]
     wish = str(data.get("wish") or "").strip().lower()
     return {"shows": code(data.get("shows")), "before": code(data.get("before")), "means": " ".join(str(data.get("means") or "").split())[:200],
-            "wish": AUTO if wish == AUTO else code(wish), **({"app": app} if (app := str(data.get("app") or "").strip().lower()) else {})}
+            "wish": AUTO if wish == AUTO else code(wish), **({"app": app, "more": "yes" if data.get("more") is True else ""} if (app := str(data.get("app") or "").strip().lower()) else {})}
 
 
 class Hearing:
