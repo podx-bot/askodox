@@ -1,101 +1,89 @@
 00:00 +0: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
-00:00 +0: (setUpAll)
-00:00 +0: new-phone
-STAGE new-phone signed in
-STAGE new-phone home
-SHOT new-phone-1-home
-SHOT new-phone-2-menu
-SHOT new-phone-3-chat
-SHOT new-phone-4-settings
-SHOT new-phone-8-history
-SHOT new-phone-5-bills
-SHOT new-phone-6-dues
-SHOT new-phone-7-theme
-SHOT new-phone-9-ready
-SHOT new-phone-a-enter
-SHOT new-phone-b2-item
-SHOT new-phone-b3-item-choices
-SHOT new-phone-b-menu
-SHOT new-phone-c-how
-SHOT new-phone-d-send
-SHOT new-phone-e-cart
-SHOT new-phone-f-track
-SHOT new-phone-g-shop
-SHOT new-phone-h-talk
-SHOT new-phone-9-modes
-00:27 +1: new-small
-STAGE new-small signed in
-STAGE new-small home
-SHOT new-small-1-home
-SHOT new-small-2-menu
-SHOT new-small-3-chat
-SHOT new-small-a-enter
-SHOT new-small-b2-item
-SHOT new-small-b3-item-choices
-SHOT new-small-b-menu
-SHOT new-small-c-how
-SHOT new-small-d-send
-SHOT new-small-e-cart
-SHOT new-small-f-track
-SHOT new-small-g-shop
-SHOT new-small-h-talk
-SHOT new-small-9-modes
-00:50 +2: new-tablet
-STAGE new-tablet signed in
-STAGE new-tablet home
-SHOT new-tablet-1-home
-SHOT new-tablet-3-chat
-SHOT new-tablet-9-modes
-01:12 +3: new-phone-dark
-STAGE new-phone-dark signed in
-STAGE new-phone-dark home
-SHOT new-phone-dark-1-home
-SHOT new-phone-dark-2-menu
-SHOT new-phone-dark-3-chat
-SHOT new-phone-dark-4-settings
-SHOT new-phone-dark-8-history
-SHOT new-phone-dark-5-bills
-SHOT new-phone-dark-6-dues
-SHOT new-phone-dark-7-theme
-SHOT new-phone-dark-9-ready
-SHOT new-phone-dark-a-enter
-SHOT new-phone-dark-b2-item
-SHOT new-phone-dark-b3-item-choices
-SHOT new-phone-dark-b-menu
-SHOT new-phone-dark-c-how
-SHOT new-phone-dark-d-send
-SHOT new-phone-dark-e-cart
-SHOT new-phone-dark-f-track
-SHOT new-phone-dark-g-shop
-SHOT new-phone-dark-h-talk
-SHOT new-phone-dark-9-modes
-01:36 +4: new-tablet-dark
-STAGE new-tablet-dark signed in
-STAGE new-tablet-dark home
-SHOT new-tablet-dark-1-home
-SHOT new-tablet-dark-3-chat
-SHOT new-tablet-dark-9-modes
-01:58 +5: old-phone
-STAGE old-phone signed in
-STAGE old-phone home
-SHOT old-phone-1-home
-SHOT old-phone-2-menu
-SHOT old-phone-3-chat
-SHOT old-phone-4-settings
-SHOT old-phone-8-history
-SHOT old-phone-5-bills
-SHOT old-phone-6-dues
-SHOT old-phone-7-theme
-SHOT old-phone-9-ready
-SHOT old-phone-a-enter
-SHOT old-phone-b-menu
-SHOT old-phone-c-how
-SHOT old-phone-d-send
-SHOT old-phone-e-cart
-SHOT old-phone-f-track
-SHOT old-phone-g-shop
-SHOT old-phone-h-talk
-SHOT old-phone-9-modes
-02:22 +6: (tearDownAll)
-02:22 +6: All tests passed!
-exit=0
+lib/features/home/presentation/askodox_primary_home_screen.dart:112:1: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+import '../../growth/data/growth_repository.dart';
+^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1742:52: Error: A value of type 'Map<dynamic, dynamic>' can't be assigned to a variable of type 'Map<int, invalid-type>'.
+ - 'Map' is from 'dart:core'.
+  final Map<int, AskodoxPlace> _placeOfferByTurn = {};
+                                                   ^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1765:53: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+      : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+                                                    ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1765:87: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+      : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+                                                                                      ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1789:17: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        ? const AskodoxPlace.me()
+                ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1791:21: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+            ? const AskodoxPlace.business('')
+                    ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1793:19: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+                ? AskodoxPlace.business(shop) // the list is not here yet: its name comes with it
+                  ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1861:20: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+    var to = const AskodoxPlace.me();
+                   ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:1863:12: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+      to = AskodoxPlace.business(talk.shop);
+           ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:5719:13: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+            AskodoxPlace(latitude: (fields['from_lat'] as num).toDouble(),
+            ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:5721:13: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+            AskodoxPlace(latitude: (fields['to_lat'] as num).toDouble(),
+            ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:5770:14: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+      return AskodoxPlace(
+             ^^^^^^^^^^^^
+lib/features/home/presentation/askodox_primary_home_screen.dart:6774:34: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : askodoxSaid('Where you are now')));
+                                 ^^^^^^^^^^^^
+00:00 +0 -1: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart [E]
+  Failed to load "/home/runner/work/askodox/askodox/test/look/look_shots_test.dart":
+  Compilation failed for testPath=/home/runner/work/askodox/askodox/test/look/look_shots_test.dart: lib/features/home/presentation/askodox_primary_home_screen.dart:112:1: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+  import '../../growth/data/growth_repository.dart';
+  ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1742:52: Error: A value of type 'Map<dynamic, dynamic>' can't be assigned to a variable of type 'Map<int, invalid-type>'.
+   - 'Map' is from 'dart:core'.
+    final Map<int, AskodoxPlace> _placeOfferByTurn = {};
+                                                     ^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1765:53: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+                                                      ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1765:87: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+                                                                                        ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1789:17: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+          ? const AskodoxPlace.me()
+                  ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1791:21: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+              ? const AskodoxPlace.business('')
+                      ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1793:19: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+                  ? AskodoxPlace.business(shop) // the list is not here yet: its name comes with it
+                    ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1861:20: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+      var to = const AskodoxPlace.me();
+                     ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:1863:12: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        to = AskodoxPlace.business(talk.shop);
+             ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:5719:13: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+              AskodoxPlace(latitude: (fields['from_lat'] as num).toDouble(),
+              ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:5721:13: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+              AskodoxPlace(latitude: (fields['to_lat'] as num).toDouble(),
+              ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:5770:14: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+        return AskodoxPlace(
+               ^^^^^^^^^^^^
+  lib/features/home/presentation/askodox_primary_home_screen.dart:6774:34: Error: 'AskodoxPlace' is imported from both 'package:podx/features/growth/data/growth_repository.dart' and 'package:podx/features/home/domain/place.dart'.
+          : (near == null ? null : AskodoxPlace(latitude: near.$1, longitude: near.$2, label: te ? 'మీరు ఇప్పుడు ఉన్న చోటు' : askodoxSaid('Where you are now')));
+                                   ^^^^^^^^^^^^
+  .
+00:00 +0 -1: Some tests failed.
+
+Failing tests:
+  /home/runner/work/askodox/askodox/test/look/look_shots_test.dart: loading /home/runner/work/askodox/askodox/test/look/look_shots_test.dart
+exit=1
