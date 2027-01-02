@@ -24,7 +24,33 @@ def spoke(db, *codes):
 
 def test_only_languages_the_app_has():
     assert [sl.of(v) for v in ("te", "Telugu", "hi-IN", "AUTO", "Konkani", "klingon", None)] == ["te", "te", "hi", "auto", "kok", "", ""]
-    assert "app_language" in sl.RULES and sl.line("te") == "The app's buttons and pages are in Telugu now.\n" and sl.line("auto") == ""
+    assert "in Telugu" in sl.line("te", "en") and "already" in sl.line("te", "te") and "asks which language" in sl.line("ask", "en") and "of their phone" in sl.line("auto", "en") and sl.line("", "en") == ""
+    assert "little by little" in sl.line("bn", "en") and "little by little" not in sl.line("hi", "en")
+
+
+def test_when_somebody_has_to_listen():
+    yes = ("యాప్ భాష మార్చాలి", "బటన్లు అన్నీ హిందీలో కావాలి", "app bhasha marchali", "ऐप की भाषा बदलनी है", "செயலியின் மொழி", "menu kannada dalli beku", "change the language", "basha marchu", "phone lo unna bhashe pettu")
+    no = ("నాకు మంచి ఫ్రిజ్ చెప్పు", "బాకీ ఎంత ఉంది?", "బాషా గారికి ఫోన్ చెయ్యి", "500 rupees", "basmati rice kavali", "slang")
+    assert [w for w in yes if not al.about_language(w)] == [] and [w for w in no if al.about_language(w)] == []
+
+
+class Hears:
+    anthropic_api_key = "k"
+
+    def __init__(self, said):
+        self.said, self.asked = said, []
+
+    def _call_claude(self, prompt, max_tokens=0, timeout=0):
+        self.asked.append(prompt)
+        return json.dumps({"shows": "te", "before": "", "means": "", "wish": "", **self.said})
+
+
+def test_the_small_ai_hears_it_also_right_after_our_question():
+    ai = Hears({"app": "te"})
+    assert al.listener(ai, "హా పెట్టేయ్ అలాగే", [], known="te") is None, "settled, and about no language"
+    assert al.listener(ai, "హా పెట్టేయ్ అలాగే", [], known="te", asked=ASK).result()["app"] == "te" and "HAS JUST ASKED THEM" in ai.asked[-1]
+    assert al.listener(ai, "yes", [], asked="Shall I put the app in Telugu?").result()["app"] == "te" and al.listener(ai, "yes", []) is None
+    assert "app" not in al.listener(Hears({}), "హిందీలో చెప్పు", []).result()
 
 
 def seen(db, screens="en", days=5):
@@ -121,7 +147,7 @@ def test_their_answer_is_heard_only_right_after_the_question():
 ANSWER = {"reply": "నలుగురికి 250 లీటర్ల ఫ్రిజ్ సరిపోతుంది.", "domain": "GENERAL", "transactional": False, "action": "answer", "confidence": 0.9, "entities": {}, "suggestions": ["ఇంకా చెప్పు"]}
 
 
-def _chat(monkeypatch, tmp_path, decision=ANSWER, said=SAID):
+def _chat(monkeypatch, tmp_path, decision=ANSWER, said=SAID, hears=None):
     from fastapi.testclient import TestClient
 
     from app.api.app_factory import create_app
@@ -131,13 +157,16 @@ def _chat(monkeypatch, tmp_path, decision=ANSWER, said=SAID):
     service, db = app.state.container.universal_ai_assistant_service, str(app.state.container.settings.database_path)
     writer = Writer(said)
 
-    def decide(message, history=None, locale="te", location="", capabilities=(), work_now="", screens="", searched_for=None, **_more):
-        seen.append({"screens": screens, "line": work_now, "locale": locale})
+    def decide(message, history=None, locale="te", location="", capabilities=(), work_now="", app_language="", searched_for=None, **_more):
+        seen.append({"to": app_language, "line": work_now, "locale": locale})
         return json.loads(json.dumps(decision))
 
     monkeypatch.setattr(service, "decide", decide)
     monkeypatch.setattr(type(service), "any_model", property(lambda _s: True))
     monkeypatch.setattr(service, "write_text", writer.write_text)
+    ai = Hears(hears or {})
+    monkeypatch.setattr(service, "anthropic_api_key", "k")
+    monkeypatch.setattr(service, "_call_claude", ai._call_claude)
     who = f"app-phone-93{abs(hash(str(tmp_path))) % 10**8:08d}"
     for _ in range(2):
         al.learn(db, who, "te", "two words")
@@ -159,7 +188,7 @@ def test_asked_under_an_ordinary_answer_then_yes(monkeypatch, tmp_path):
     say, seen, writer, *_ = _chat(monkeypatch, tmp_path)
     first = say(TALK)
     assert first["reply"] == ANSWER["reply"] + "\n\n" + ASK and first["suggestions"] == ["అవును", "సరిచెయ్యి", "కాదు"] and first["app_language"] == ""
-    assert seen[0]["screens"] == "en" and "are in English now" in seen[0]["line"]
+    assert seen[0] == {"to": "", "line": "", "locale": "te"}, "an ordinary turn costs nothing more"
     done = say("అవును")
     assert (done["app_language"], done["reply"], len(seen)) == ("te", SAID["yes"], 1), "changed at once, no AI"
     assert ASK not in say(TALK)["reply"] and len(writer.asked) == 1, "asked once"
@@ -174,13 +203,19 @@ def test_no_and_change(monkeypatch, tmp_path):
     say(TALK)
     which = say("సరిచెయ్యి")
     assert which["reply"] == SAID["which"] and which["suggestions"] == ["తెలుగు", "हिन्दी"] and which["app_language"] == "" and len(seen) == 1
-    say("हिन्दी")
-    assert len(seen) == 2 and "in which language" in seen[1]["line"] and seen[1]["locale"] == "te", "the AI hears which one, and goes on in their language"
-    say, seen, *_ = _chat(monkeypatch, tmp_path / "c")
-    say(TALK), say("హా పెట్టేయ్ అలాగే")
-    assert "return app_language = te" in seen[1]["line"] and "just asked" not in seen[0]["line"], "a yes in other words: the AI hears it, told what was asked"
-    say("ఇంకో ప్రశ్న అడుగుతాను")
-    assert "just asked" not in seen[2]["line"]
+
+
+def test_said_in_their_own_words(monkeypatch, tmp_path):
+    say, seen, writer, db, who = _chat(monkeypatch, tmp_path, hears={"app": "hi", "wish": "hi"})
+    got = say("బటన్లు అన్నీ హిందీలో పెట్టు")
+    assert got["app_language"] == "hi" and seen[0]["to"] == "hi" and "in Hindi" in seen[0]["line"] and seen[0]["locale"] == "te"
+    assert al.remembered(db, who)[0] == "", "the answers never follow the buttons" and writer.asked == []
+    assert say("హిందీ")["reply_language"] == "te", "only the name of a language: the talk goes on in theirs"
+    assert say("ఆ భాష వద్దు, ఇంగ్లీష్", screens="hi")["app_language"] == "", "it is in that one already"
+    assert say("యాప్ భాష హిందీ", screens="")["app_language"] == "", "an older app is not told"
+    say, seen, *_ = _chat(monkeypatch, tmp_path / "b", {**ANSWER, "reply": "ఏ భాషలో కావాలి?"}, hears={"app": "ask"})
+    got = say("యాప్ భాష మార్చాలి")
+    assert got["app_language"] == "" and got["suggestions"] == ["తెలుగు", "हिन्दी"] and "asks which language" in seen[0]["line"]
 
 
 @pytest.mark.parametrize("change", [{"reply": "ఎంత మంది ఉన్నారు?"}, {"search_ready": True}, {"chat_card": "skill"}, {"transactional": True}, {"action": "clarify_need"}, {"next_question": "ఎంత?"}, {"action": "to_pay"}, {"action": "act_on_option"},
@@ -204,14 +239,14 @@ def test_never_in_a_bad_moment_on_a_bar_or_for_an_older_app(monkeypatch, tmp_pat
     assert say(TALK)["reply"] == ANSWER["reply"], "the finished answer waits for nobody"
 
 
-def test_the_brain_changes_it_and_nothing_else_opens():
+def test_nothing_else_opens_for_it():
     from app.services import answer_library
     from app.services.universal_ai_assistant_service import UniversalAIAssistantService
 
     import inspect
 
     source = inspect.getsource(UniversalAIAssistantService.decide)
-    assert 'data = {**data, "where": "", "go_page": "", "app_action": None}' in source and 'language not in ("", screens)' in source and "screen_language.RULES if screens" in source
+    assert 'data = {**data, "where": "", "go_page": "", "app_action": None}' in source and "not app_language and not self.split" in source
     assert not answer_library.keepable({"reply": "x", "app_language": "te"}), "one person's wish is nobody else's answer"
 
 

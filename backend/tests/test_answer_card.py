@@ -205,6 +205,7 @@ def test_the_ais_own_bookkeeping_is_never_shown():
     from app.services.answer_card import tidy_layout
 
     assert tidy_layout("సిమ్ బ్లాక్ చేయించండి.\n\n[[advice: null]]") == "సిమ్ బ్లాక్ చేయించండి."
+    assert tidy_layout('1930 కి కాల్ చేయండి.\n\n<!-- ADVICE_META: {"key": "lost_phone", "summary": "x"} -->') == "1930 కి కాల్ చేయండి."
     assert "[[more]]" in tidy_layout("Short.\n[[more]]\nLong.") and tidy_layout("Advice: eat well.") == "Advice: eat well."
 
 

@@ -548,8 +548,8 @@ def plain_formulas(text: str) -> str:
     return re.sub(r"\\[,;:! ]", " ", out)
 
 
-# A line of the AI's own bookkeeping that it wrote into the answer ("[[advice: null]]", real model 2027-01-02).
-_INNER = re.compile(r"(?im)^[ \t]*\[\[\s*(?:advice|advice_meta|suggestions|app_language)\s*:[^\n]*\]\][ \t]*\n?")
+# A line of the AI's own bookkeeping that it wrote into the answer ("[[advice: null]]", "<!-- ADVICE_META: {...} -->", real model 2027-01-02).
+_INNER = re.compile(r"(?im)^[ \t]*(?:\[\[\s*(?:advice|suggestions|next_question)\s*:[^\n]*\]\]|(?:<!--\s*)?(?-i:ADVICE_META)\s*:[^\n]*)[ \t]*\n?")
 
 
 def tidy_layout(text: str) -> str:

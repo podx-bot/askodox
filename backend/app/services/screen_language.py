@@ -1,7 +1,7 @@
 """The language of the app's own buttons and pages, changed by talking (docs/designs/app-language-by-chat/).
 
-The answers follow the language a person speaks (auto_language.py); the buttons did not. Now: said = changed at once (the AI's own field
-``app_language``), and somebody who keeps talking in another language than the buttons is asked ONCE, by an ordinary line under an answer.
+The answers follow the language a person speaks (auto_language.py); the buttons did not. Now: said = changed at once (the small AI that hears the
+language of every turn hears this too: its field ``app``), and somebody who keeps talking in another language than the buttons is asked ONCE, by an ordinary line under an answer.
 Code only chooses the moment to ask; the words are the AI's, and nothing changes without their yes."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from typing import Any, Mapping, Optional
 from app.database.reader import read_conn
 from app.services import app_words, auto_language, read_script, romanized_language
 
-WHICH = "which"  # the open question is "in which language?"
+ASK = "ask"  # they want another one and did not say which
 AUTO = auto_language.AUTO  # like the phone
 NAMES = {"en": "English", "te": "Telugu", **{code: name.split(" (")[0] for code, name in app_words.LANGUAGES.items()}}  # what the app can show its buttons and pages in
 READY = ("en", "te", *(code for code in app_words.LANGUAGES if app_words.checked(code)))  # every word is there; the others are still being written
@@ -25,19 +25,6 @@ QUIET_DAYS = (0, 21, 90)  # before the first, the second and the third time; aft
 WAIT = 3.0  # seconds the answer may wait for the question
 TALKED = 3  # so many times in a row in another language than the buttons
 
-RULES = (
-    "THE APP'S OWN LANGUAGE: the app changes the language of its buttons, menus and pages by itself when you return one more key, app_language = one of these codes: "
-    + ", ".join(f"{code} {name}" for code, name in NAMES.items()) + "; or auto when they want it the same as their phone. Return it when they want the APP, its buttons, menu, screens, pages or 'everything' in a "
-    "language, in any words or spelling, also when they ask how or where to change the app's language and name one, or say yes to your own question about it. "
-    "The reply is then ONE short line that the buttons and pages are now in that language, said in the language THEY speak: never where to tap, no where, no app_action, no steps. "
-    "Every word is ready in " + ", ".join(NAMES[code] for code in READY) + "; for any other language add that the words will change little by little. "
-    "When they ask for something else in the same message, do that too, as always. Never return it for the language the buttons are in already. "
-    "They want to change it and NAME no language ('change the app language'): leave the key out and ask in one line which language they want; never take the one they speak "
-    "or the one it is in now. It is ONLY about the app itself: an answer, a text or a translation in a language ('tell me in Hindi', 'write this in English') is never app_language, and "
-    "the payment voice has its own page, as always. "
-)
-
-
 def of(value: Any) -> str:
     """A language the app has, or 'auto'; '' for anything else."""
     text = str(value or "").strip().lower()
@@ -45,16 +32,18 @@ def of(value: Any) -> str:
     return AUTO if text == AUTO else short if short in NAMES else next((code for code, name in NAMES.items() if name.lower() == text), "")
 
 
-def line(screens: str, asked: str = "") -> str:
-    """For this turn: what they are in now, and our own open question about it (``asked`` = a language, or WHICH)."""
-    if screens not in NAMES:
+def line(to: str, screens: str) -> str:
+    """What the brain is told when they spoke of the app's own language. ``to`` = a language, AUTO or ASK."""
+    if to == ASK:
+        return ("THE APP'S OWN LANGUAGE: they want to change the language of the app's buttons and pages and have not said to which one. `reply` is ONE short line that asks which language, in "
+                "the language they speak; never where to tap, no where, no app_action, no steps, no suggestions of your own.\n")
+    if to not in NAMES and to != AUTO:
         return ""
-    if asked == WHICH:
-        return (f"The app's buttons and pages are in {NAMES[screens]} now. You have just asked them in which language these should be: the language they name now is app_language, and "
-                "not the language of your answers.\n")
-    return f"The app's buttons and pages are in {NAMES[screens]} now.\n" + (
-        f"You have just asked them whether the app's buttons and pages should be in {NAMES[asked]} too. When these words agree, in any way, return app_language = {asked} and say it is done; "
-        "when they name another language, that one; when they refuse or speak of something else, leave it out and answer them.\n" if asked in NAMES else "")
+    name = "the language of their phone" if to == AUTO else NAMES[to]
+    done = f"They are in {name} already: say so." if to == screens else f"The app puts them in {name} this very moment: say that it is done." + (
+        "" if to in (AUTO, *READY) else " The words will change little by little: say that too.")
+    return (f"THE APP'S OWN LANGUAGE: they want the app's buttons and pages in {name}. {done} That is ONE short line of `reply`, in the language THEY speak, not in {name} unless they speak it; "
+            "never where to tap, no where, no app_action, no steps, and do not speak of the language of your answers. What else they asked for in the same message you do as always.\n")
 
 
 # ------------------------------------------------------------------------------------------------------------------ the moment
@@ -186,17 +175,11 @@ def ordinary(out: Any) -> bool:
 
 
 # ------------------------------------------------------------------------------------------------------------------ their answer
-def just_asked(state: Mapping[str, Any], last: str) -> bool:
-    from app.services import shop_talk
-
-    return bool(state.get("ask")) and shop_talk._bare(state["ask"]) in shop_talk._bare(last)
-
-
 def heard(state: Mapping[str, Any], words: str, last: str) -> str:
     """'yes' / 'change' / 'no' to the question, when it is the last thing they read; '' = something else (the AI hears it)."""
     from app.services import shop_talk
 
-    if not just_asked(state, last) or state.get("to") == WHICH:
+    if not state.get("ask") or shop_talk._bare(state["ask"]) not in shop_talk._bare(last):
         return ""
     said = re.sub(r"[.!,।\s]+", " ", str(words or "")).strip().casefold()
     yes, change, no = (str(c).casefold() for c in (*(state.get("chips") or ()), "", "", "")[:3])
@@ -205,7 +188,7 @@ def heard(state: Mapping[str, Any], words: str, last: str) -> str:
 
 def choices(spoken: str, screens: str) -> list[str]:
     """After "change": a few languages by their own names; any other is said."""
-    return [OWN[code] for code in dict.fromkeys((spoken, "hi", "en", "te")) if code != screens][:3]
+    return [OWN[code] for code in dict.fromkeys((spoken, "hi", "en", "te")) if code != screens and code in OWN][:3]
 
 
 def today() -> datetime:

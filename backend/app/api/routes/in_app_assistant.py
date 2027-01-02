@@ -400,46 +400,50 @@ def _for_the_chat_room(decision: dict, user_words: str) -> bool:
 
 
 def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any = None) -> AssistantDecision:
-    """The chat's answer; around it the one question about the language of the app's own buttons (screen_language.py): their yes / change / no to
-    it is heard first, and when it is due it stands under an ordinary answer."""
+    """The chat's answer; around it the language of the app's own buttons (screen_language.py): a plain yes / change / no to our one question about
+    it is heard first, what they said about it goes to the app with the answer, and when the question is due it stands under an ordinary answer."""
     from app.services import screen_language
 
     screens = screen_language.of(payload.screens)
     user = _signed_user(request) if screens and payload.page is None else ""
     words = _user_words(request.app.state.container.universal_ai_assistant_service, payload.message) if user else ""
-    told, asked = _screens_answer(request, user, words, payload, screens) if user else (None, "")
+    told = _screens_answer(request, user, words, payload, screens) if user else None
     if told is not None:
         if on_text is not None:
             on_text(told.reply)
         return told
     spoken = _screens_due(request, user, words, payload, screens) if user else ""
-    spoken = "" if asked else spoken
-    out = _chat_answer(payload, request, on_text, screens_asked=asked)
+    heard: list[str] = []
+    out = _chat_answer(payload, request, on_text, screens_to=heard)
+    if heard:
+        print(f"ASKODOX SCREENS: to={heard[0]} on={screens}", flush=True)
+        if heard[0] == screen_language.ASK:
+            return out.model_copy(update={"suggestions": screen_language.choices(str(out.reply_language or "")[:2], screens)}) if out.suggestions or screen_language.asks(out.reply) else out
+        return out.model_copy(update={"app_language": heard[0]}) if heard[0] != screens else out
     return _screens_ask(request, user, words, out, spoken, screens) if spoken else out
 
 
-def _screens_answer(request: Request, user: str, words: str, payload: AssistantRequest, screens: str) -> tuple[AssistantDecision | None, str]:
-    """(the answer to a plain yes / change / no, the language that was asked about when they said it in other words: the AI hears those)."""
+def _screens_answer(request: Request, user: str, words: str, payload: AssistantRequest, screens: str) -> AssistantDecision | None:
+    """The answer to a plain yes / change / no; said in other words, the small AI that hears the language hears it (``asked``)."""
     from app.services import screen_language, shop_talk
 
     try:
         last = payload.history[-1] if payload.history else None
         if last is None or last.role != "assistant" or not screen_language.asks(last.text):
-            return None, ""
+            return None
         kept, key = shop_talk_store(request), user + shop_talk.SCREENS
         state = kept.peek(key)
         said = screen_language.heard(state, words, last.text) if state else ""
         if not said:
-            return None, state["to"] if state and screen_language.just_asked(state, last.text) else ""
-        kept.save(key, {"ask": state["which"], "to": screen_language.WHICH} if said == "change" else None)
+            return None
+        kept.save(key, None)
         print(f"ASKODOX SCREENS: asked={state['to']} said={said}", flush=True)
-        out = AssistantDecision(reply=state[{"yes": "yes", "no": "no", "change": "which"}[said]], domain="GENERAL", transactional=False, action="app_language", confidence=1.0,
-                                source="universal_ai", search_ready=False, app_language=state["to"] if said == "yes" else "", reply_language=state["to"],
-                                suggestions=screen_language.choices(state["to"], screens) if said == "change" else [])
-        return out, ""
+        return AssistantDecision(reply=state[{"yes": "yes", "no": "no", "change": "which"}[said]], domain="GENERAL", transactional=False, action="app_language", confidence=1.0,
+                                 source="universal_ai", search_ready=False, app_language=state["to"] if said == "yes" else "", reply_language=state["to"],
+                                 suggestions=screen_language.choices(state["to"], screens) if said == "change" else [])
     except Exception:
         logger.exception("screens: answer failed")
-        return None, ""
+        return None
 
 
 def _screens_due(request: Request, user: str, words: str, payload: AssistantRequest, screens: str) -> str:
@@ -483,7 +487,7 @@ def _screens_ask(request: Request, user: str, words: str, out: AssistantDecision
         return out
 
 
-def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = None, screens_asked: str = "") -> AssistantDecision:
+def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = None, screens_to: list[str] | None = None) -> AssistantDecision:
     from app.services import deep_think, paid_guard
 
     # The talk so far comes from the phone: only its last part, each turn no longer than a message may be. Cut, never
@@ -524,23 +528,33 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
 
     wish, keep, theirs = auto_language.keep(db_path, reader, history, payload.locale, earlier=about_them)
     sure = auto_language.settled(user_words, keep if theirs else "")
-    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "", phone=payload.locale)
+    from app.services import screen_language
+
+    # Their words about the language of the app's own buttons, also right after we asked about it: the same small call hears those.
+    screens = screen_language.of(payload.screens)
+    last = str(history[-1]["text"]).rstrip().rsplit("\n", 1)[-1][-300:] if screens and history and history[-1]["role"] == "assistant" else ""
+    asked = last if screen_language.asks(last) and auto_language.about_language(last) else ""
+    hearing = None if read_script.tapped(user_words) else auto_language.listener(service, user_words, history, wished=wish, known=keep if theirs else "", phone=payload.locale, asked=asked)
     from app.services import romanized_reading
     # Owner 2026-11-29 ("kotta" read as Kottayam): an Indian language in English letters goes to the brain in its own script too, so it
     # reads the MEANING (one Sarvam transliteration call, no word lists); asked beside the hearing.
     own_script = romanized_reading.Reading(str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or ""), user_words,
                                            keep) if _accepts(service.decide, "reading") else None
     # Heard first (about half a second), then everything below is in their language.
-    listening = time.monotonic()
+    app_language, listening = "", time.monotonic()
     spoke = hearing.result() if hearing is not None else {}
     if hearing is not None:
-        if screens_asked and spoke.get("wish"):  # "Hindi" answers OUR question about the buttons: no wish for the answers
+        app_language = screen_language.ASK if spoke.get("app") == screen_language.ASK else screen_language.of(spoke.get("app"))
+        if app_language:  # about the buttons: no wish for the answers
             hearing.heard = spoke = {**spoke, "wish": ""}
         print(f"ASKODOX HEARD: shows={spoke.get('shows') or '-'} before={spoke.get('before') or '-'} wish={spoke.get('wish') or '-'} keep={keep or '-'} "
               f"known={int(theirs)} meant={int(bool(spoke.get('means')))} ms={int((time.monotonic() - listening) * 1000)}", flush=True)
     locale = (hearing.language(known=theirs) if hearing is not None else "") or wish or sure or typed_script or keep
-    if screens_asked and len(auto_language.words_of(user_words)) < 2:
+    if app_language and len(auto_language.words_of(user_words)) < 2:
         locale = keep or locale  # only the name of a language: the talk goes on in theirs
+    app_language = app_language if screens else ""
+    if app_language and screens_to is not None:
+        screens_to.append(app_language)
     auto_language.learn(db_path, reader, sure or spoke.get("shows", ""), user_words, spoke.get("wish"))
     letters = read_script.choice(db_path, reader, user_words, history)
     if read_script.tapped(user_words):
@@ -579,17 +593,16 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
                                      suggestions=told["suggestions"], card=card, reply_language=str(locale or ""))
     standing = work_now.prompt_block(work.agent, seller="seller_mode" in capabilities, asked=work.asked,
                                      poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
-    from app.services import screen_language
-
-    screens = screen_language.of(payload.screens)
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
     # They went back to Me by hand: the shop talk that was going on does not pull them in again.
     left = work is not None and work.whose == "held" and "buyer_mode" in capabilities
-    talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
-    talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
-    talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
-    talked = talked or _keep(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
+    talked = None
+    if not app_language:  # the app's own language is no matter of any of them
+        talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
+        talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
+        talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
+        talked = talked or _keep(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
         return talked
     from app.services import exact_sums, prepared, to_pay_talk
@@ -617,7 +630,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
         # on the screen are not in the key (full audit 2026-12-28).
         alone = " ".join(payload.message.split()) == " ".join(str(user_words).split()) and not payload.searched_for \
             and not payload.location.strip()
-        if page is None and not standing and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        if page is None and not standing and not app_language and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             # What ASKODOX remembers about this person goes to the model with the words: such an answer is theirs alone.
             # It is never kept for the next person, and they never get an answer made for somebody else.
@@ -660,10 +673,10 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
             reading = romanized_reading.both(own_script.result(str(locale or "").lower().split("-")[0]), spoke.get("means") or "")
             if reading:
                 extra["reading"] = reading
-        if (standing or screens) and _accepts(service.decide, "work_now"):
-            extra["work_now"] = (standing or "") + screen_language.line(screens, screens_asked)
-        if screens and _accepts(service.decide, "screens"):
-            extra["screens"] = screens
+        if (standing or app_language) and _accepts(service.decide, "work_now"):
+            extra["work_now"] = (standing or "") + screen_language.line(app_language, screens)
+        if app_language and _accepts(service.decide, "app_language"):
+            extra["app_language"] = app_language
         from app.services import my_places
 
         # Their own businesses by name (owner 2027-01-02): the app stands in Me or in one of them and goes along with the words.
@@ -771,7 +784,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
             if talked:
                 _release_credits(request, metered) if metered else None
                 return _go_along(talked, decision)
-        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and not decision.get("app_language") and (
+        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and not app_language and (
                 ai_choice.unsure_of_shop(decision)
                 or (decision.get("action") == "answer_app_question" and decision.get("switch_mode") != "buyer" and _names_theirs(request, _signed_user(request), user_words, items=True))
                 or (_REMINDER_ACTION.search(str(decision.get("action") or "").lower()) and _names_theirs(request, _signed_user(request), user_words))):
@@ -1001,7 +1014,6 @@ def _go_along(talked: AssistantDecision | None, decision: dict) -> AssistantDeci
     if talked is not None:
         talked.switch_mode = decision.get("switch_mode") or talked.switch_mode
         talked.switch_shop = talked.switch_shop or str(decision.get("switch_shop") or "")
-        talked.app_language = str(decision.get("app_language") or "")
     return talked
 
 
