@@ -354,3 +354,20 @@ def test_a_live_search_says_one_hold_line_first(monkeypatch):
     monkeypatch.setattr(svc, "_needs_lookup", lambda *a, **k: False)
     assert not [o for o in run({"search": False, "query": "", "level": "hard"}, "should I do SIP or FD", "en")
                 if isinstance(o, tuple)]
+
+
+def test_a_thought_through_answer_with_money_is_not_held_back():
+    from app.services import answer_checker, voice_tags
+
+    out = []
+    held = answer_checker.Held(lambda kind, value=None: out.append((kind, value)))
+
+    def on_text(piece):
+        held("delta", piece)
+
+    on_text.thought = held.thought
+    wrapped = voice_tags.wrap_on_text(on_text)
+    wrapped.thought()
+    wrapped("EMI ₹16,607 అవుతుంది. ")
+    assert "16,607" in "".join(str(v) for k, v in out if k == "delta")
+    assert answer_checker.put_right(None, None, {"reply": "x"}, held) == {"reply": "x"}

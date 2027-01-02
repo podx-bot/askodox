@@ -983,6 +983,13 @@ class _EarlyRoute:
         return self.result
 
 
+def _thought() -> None:
+    """Tells the stream that these words were thought through first: nothing holds them back (answer_checker.Held)."""
+    say = getattr(_REQUEST, "thought", None)
+    if callable(say):
+        say()
+
+
 class _EarlyWriter:
     """The thought-through answer, begun the moment the planner calls the turn a real question, beside the routing call
     (owner 2027-01-02: right AND quick). Its words are held until the routing says it is only words; else dropped."""
@@ -994,7 +1001,8 @@ class _EarlyWriter:
         state = {key: getattr(_REQUEST, key, None) for key in ("level", "deep")}
 
         def work() -> None:
-            _REQUEST.level, _REQUEST.deep, _REQUEST.stage = state["level"] or "", bool(state["deep"]), None
+            _REQUEST.level, _REQUEST.deep = state["level"] or "", bool(state["deep"])
+            _REQUEST.stage = _REQUEST.thought = None
             try:
                 self.result = write(self.held)
             except Exception:
@@ -1012,6 +1020,7 @@ class _EarlyWriter:
 
     def take(self, out: Any) -> tuple[str, Any]:
         chat_stages.send(getattr(_REQUEST, "stage", None), "think")
+        _thought()
         if self.held is not None and out is not None:
             self.held.release(out)
         self.finished.wait(160.0)
@@ -1191,7 +1200,7 @@ class UniversalAIAssistantService:
         # advice / step-by-step guide answers. Gemini, then OpenAI, fall back.
         self.anthropic_api_key = str(anthropic_api_key or "").strip()
         self.anthropic_model = str(anthropic_model or "claude-haiku-5-5").strip()
-        self.anthropic_reasoning_model = str(anthropic_reasoning_model or "claude-sonnet-5-5").strip()
+        self.anthropic_reasoning_model = str(anthropic_reasoning_model or "claude-sonnet-5-6").strip()
         # Live evidence for time-sensitive facts (OASATLiveResearchService) and
         # the runtime clock used for "today / this year / now" grounding.
         self.research_service = research_service
@@ -1901,6 +1910,8 @@ class UniversalAIAssistantService:
         deep = bool(getattr(_REQUEST, "deep", False))
         think = deep or self.auto_strong()
         _REQUEST.think = think
+        if think:
+            _thought()
         try:
             text = self._call_claude(prompt, model=self._model_for(getattr(_REQUEST, "level", ""), answer=True),
                                      max_tokens=12000 if think else 3072, temperature=0.3,
@@ -2447,6 +2458,7 @@ class UniversalAIAssistantService:
         clean = askodox_self.fix_spoken_name(str(message or "").strip())
         # Status line (owner 2026-12-10): read the stage callback ONCE here -- on_text is wrapped again below.
         _REQUEST.stage = getattr(on_text, "stage", None) if on_text is not None else None
+        _REQUEST.thought = getattr(on_text, "thought", None) if on_text is not None else None
         if not clean or not self.any_model:
             return None
         # Think deeper (owner 2026-11-29): the offered chip (its exact text) or a bare yes right after the offer line
@@ -2680,7 +2692,8 @@ class UniversalAIAssistantService:
             grounding, grounding_block = None, ""
         else:
             hold = getattr(on_text, "hold", None)
-            if hold is not None and not held and not guide_early and (plan.get("search") or self._needs_lookup(clean)):
+            if hold is not None and not held and not guide_early and (
+                    plan.get("search") or self._needs_lookup(clean) or (careful and "talk_brief" in (capabilities or ()))):
                 # Speed (owner 2026-11-26): a live search takes 1.5-3 s before the first word; the app says one short
                 # "let me check" line at once (never part of the answer, never kept in the chat).
                 hold(hold_line(locale))

@@ -298,6 +298,7 @@ async def assistant_decision_stream(payload: AssistantRequest, request: Request)
     on_text.text_done = lambda: say("text_done")  # type: ignore[attr-defined]
     # A live search is starting: one short "let me check" line the app may say at once ({"type":"hold","text":...}).
     on_text.hold = lambda text: tell("hold", text)  # type: ignore[attr-defined]
+    on_text.thought = held.thought if held else None  # type: ignore[attr-defined]
     # A real long step starts now (web search, pictures, a file ...): {"type":"stage","stage":name} for the app's status
     # line (owner 2026-12-10). Older apps ignore it.
     on_text.stage = lambda name: tell("stage", name) if name in chat_stages.STAGES else None  # type: ignore[attr-defined]

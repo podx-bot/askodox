@@ -177,7 +177,7 @@ def keep(db: str, user: str, *, asked: str, history: List[Dict[str, str]], decis
 # ------------------------------------------------------------------------------------------------------ the AI's look --
 def judge(container: Any) -> Tuple[Optional[Writer], str]:
     ai = getattr(container, "universal_ai_assistant_service", None)
-    model = str(getattr(ai, "anthropic_hard_model", "") or "claude-sonnet-5-5")
+    model = str(getattr(ai, "anthropic_hard_model", "") or "claude-sonnet-5-6")
     call = getattr(ai, "_call_claude", None)
     if call is None or not getattr(ai, "anthropic_api_key", ""):
         return None, model
@@ -318,6 +318,11 @@ class Held:
 
     def __init__(self, tell: Callable[..., None]) -> None:
         self.tell, self.text, self.sent, self.on, self.done = tell, "", 0, False, False
+        self.free = False
+
+    def thought(self) -> None:
+        """This answer is thought through before it is written (owner 2027-01-02): it goes out as it comes, the second look only follows."""
+        self.free = True
 
     def _upto(self, end: int) -> None:
         if end > self.sent:
@@ -332,8 +337,8 @@ class Held:
             self.text += str(value or "")
             if self.on:
                 return
-            money = MONEY.search(self.text)
-            last = [m.start() for m in _DIGITS.finditer(self.text) if len(self.text) - m.end() < NEAR]
+            money = None if self.free else MONEY.search(self.text)
+            last = [] if self.free else [m.start() for m in _DIGITS.finditer(self.text) if len(self.text) - m.end() < NEAR]
             if money:
                 self.on = True
                 figures = [m.start() for m in _DIGITS.finditer(self.text) if m.end() <= money.start() + 1 and money.start() - m.end() < NEAR]
@@ -502,7 +507,7 @@ def put_right(container: Any, now: Optional[Now], decision: Dict[str, Any], held
             held.let_go()
         return decision
     changeable = not _made(decision)
-    over = now.wait(HOLD_SECONDS) if about_money(decision) and changeable and _may_tell(decision) else False
+    over = now.wait(HOLD_SECONDS) if not (held and held.free) and about_money(decision) and changeable and _may_tell(decision) else False
     if over and now.fix and changeable:
         told(container.settings.database_path, now.row, "before")
         if held:

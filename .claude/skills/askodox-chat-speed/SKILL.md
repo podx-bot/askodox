@@ -23,6 +23,7 @@ Filter the deploy log for the last test window:
 Add them up for one question: transcribe + first_ms + first VOICE SPEAK ms = what the owner waits.
 
 ## 2. Rules that must stay (each one was a measured slowdown)
+0. Since 2027-01-02 real questions (planner medium / hard) are written by `claude-sonnet-5-6` WITH thinking at low effort (`_advise`); first words 4-7 s is expected there. Rule 1 is for every other call.
 1. Chat calls send `thinking` off: Haiku `{"type": "disabled"}`, Sonnet `{"type": "between_tools"}`
    (`UniversalAIAssistantService._quick_thinking`). Without it the 5.5 models think first: Haiku first word 5-7 s.
 2. Fixed instructions are cached for 1 hour (`_content`, `"ttl": "1h"`); the 5-minute default made every first

@@ -49,8 +49,8 @@ ASKED = [
     ("హాయ్", [], "A short greeting."),
     ("1 కేజీ చికెన్ కావాలి", [], "Treated as wanting to BUY chicken (finding a shop / asking one detail), no lecture."),
 ]
-# way -> (the switch, the writer's model, its effort). "until now" is left out of later runs: 7 right, 12 thin, 3 wrong of 22 (2027-01-02).
-WAYS = {"5.5 low": ("yes", "claude-sonnet-5-5", "low"), "5.6 low": ("yes", "claude-sonnet-5-6", "low"), "5.6 medium": ("yes", "claude-sonnet-5-6", "medium")}
+# way -> (the switch, the writer's model, its effort). "until now" is left out: 7 right, 12 thin, 3 wrong of 22 (2027-01-02).
+WAYS = {"now": ("yes", "claude-sonnet-5-6", "low")}
 GST = {"sources": [{"title": "GST exemption on individual life and health insurance from 22 September 2025 - PIB", "url": "https://pib.gov.in/",
                     "snippet": "The GST Council's 56th meeting exempted all individual life insurance and individual health insurance policies from GST with effect from 22 September 2025; earlier 18%. Group policies are not covered."}]}
 _JUDGE = """You check answers of an Indian assistant app. QUESTION: {q}
