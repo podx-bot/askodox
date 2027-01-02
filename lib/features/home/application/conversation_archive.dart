@@ -10,6 +10,7 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_models.dart';
 import '../../../core/providers/backend_providers.dart';
 import '../../companion/companion_hub.dart';
+import '../domain/place.dart';
 import 'history_files.dart';
 
 /// History status filters.
@@ -26,6 +27,7 @@ class AskodoxConversationSnapshot {
     required this.status,
     required this.data,
     this.side = '',
+    this.shop = '',
   });
 
   final String id;
@@ -40,12 +42,20 @@ class AskodoxConversationSnapshot {
   final String side;
   bool? get seller => switch (side) { 'seller' => true, 'buyer' => false, _ => null };
 
+  /// The business it was last in (owner 2027-01-02); '' = not known, or the person's own side.
+  final String shop;
+
+  /// Whether this talk belongs to the place in view; an old one that does not say stands everywhere it may belong to.
+  bool isOf({required bool seller, String shop = ''}) =>
+      this.seller == null || (this.seller == seller && (!seller || this.shop.isEmpty || this.shop == shop));
+
   Map<String, Object?> toJson() => {
         'id': id,
         'title': title,
         'updatedAt': updatedAt.toIso8601String(),
         'status': status.name,
         if (side.isNotEmpty) 'side': side,
+        if (shop.isNotEmpty) 'shop': shop,
         'data': data,
       };
 
@@ -64,6 +74,7 @@ class AskodoxConversationSnapshot {
       updatedAt: DateTime.tryParse(json['updatedAt']?.toString() ?? '') ?? DateTime.now(),
       status: status,
       side: json['side']?.toString() ?? '',
+      shop: json['shop']?.toString() ?? '',
       data: json['data'] is Map ? (json['data'] as Map).cast<String, Object?>() : const {},
     );
   }
@@ -248,7 +259,7 @@ class AskodoxConversationArchive extends StateNotifier<List<AskodoxConversationS
   }
 
   static AskodoxConversationSnapshot _line(AskodoxConversationSnapshot chat) => AskodoxConversationSnapshot(
-      id: chat.id, title: chat.title, updatedAt: chat.updatedAt, status: chat.status, side: chat.side, data: const {});
+      id: chat.id, title: chat.title, updatedAt: chat.updatedAt, status: chat.status, side: chat.side, shop: chat.shop, data: const {});
 
   Future<void> save(AskodoxConversationSnapshot snapshot) async {
     await ready();
@@ -530,11 +541,24 @@ class AskodoxChatRequest {
         hubAction = null,
         search = false,
         videoRef = null,
-        edit = false;
+        edit = false,
+        place = null;
   AskodoxChatRequest.newConversation()
       : conversationId = null,
         prompt = null,
         newConversation = true,
+        voice = false,
+        hubAction = null,
+        search = false,
+        videoRef = null,
+        edit = false,
+        place = null;
+
+  /// Another place was chosen by hand ([AskodoxMyPlace]): its own Home comes.
+  AskodoxChatRequest.goTo(AskodoxMyPlace this.place)
+      : conversationId = null,
+        prompt = null,
+        newConversation = false,
         voice = false,
         hubAction = null,
         search = false,
@@ -546,7 +570,8 @@ class AskodoxChatRequest {
         voice = false,
         hubAction = null,
         videoRef = null,
-        edit = false;
+        edit = false,
+        place = null;
 
   /// [prompt] waits in the Home chat's box to be changed by the person; it is never sent by itself.
   AskodoxChatRequest.edit(this.prompt)
@@ -556,7 +581,8 @@ class AskodoxChatRequest {
         hubAction = null,
         search = false,
         videoRef = null,
-        edit = true;
+        edit = true,
+        place = null;
 
   /// The centre ASKODOX button: open Main Chat and start listening at once.
   AskodoxChatRequest.voice()
@@ -567,7 +593,8 @@ class AskodoxChatRequest {
         hubAction = null,
         search = false,
         videoRef = null,
-        edit = false;
+        edit = false,
+        place = null;
 
   /// A companion action (Voice, Chat, Camera, Photos, Video, Files,
   /// Location) chosen outside Main Chat -- nav avatar or floating companion
@@ -579,7 +606,8 @@ class AskodoxChatRequest {
         voice = false,
         search = false,
         videoRef = null,
-        edit = false;
+        edit = false,
+        place = null;
 
   /// "Ask about this video": Main Chat continues with THIS video as the
   /// context ([videoRef] `nv_<id>`, [prompt] = its title).
@@ -590,9 +618,11 @@ class AskodoxChatRequest {
         voice = false,
         hubAction = null,
         search = false,
-        edit = false;
+        edit = false,
+        place = null;
 
   final String? videoRef;
+  final AskodoxMyPlace? place;
 
   final AskodoxHubAction? hubAction;
   final String? conversationId;

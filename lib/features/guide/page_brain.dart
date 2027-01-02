@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../config/theme/askodox_look.dart';
 import '../../core/api/api_client.dart' show ApiRequestOptions;
 import '../../core/api/api_models.dart' show ApiSuccess;
 import '../../core/flags/askodox_release_phase.dart' show askodoxPhase2;
@@ -81,7 +80,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
                 if (!askodoxPhase2) 'phase1_only',
                 ask.shop.isNotEmpty || askodoxSellerMode ? 'seller_mode' : 'buyer_mode',
                 if (askodoxOneSetupOn) 'one_setup',
-                if (AskodoxLook.fresh && askodoxOneSetupOn) 'side_on_button',
+                if (askodoxPlaceOnTop) ...['side_on_button', 'place_on_top'],
               ],
             });
         if (out case ApiSuccess<Map<String, Object?>>(:final data)) {

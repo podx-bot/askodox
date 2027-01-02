@@ -182,15 +182,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('each business has its own lines; one without any never shows another one\'s', () {
+    final you = AskodoxHomeForYou.fromJson({
+      'me': ['m'], 'shop': ['first'], 'shops': {'h1': ['టేబుల్ బుకింగ్‌లు'], 'c1': ['ఈ రోజు కోళ్ల రేటు'], 'x': const <String>[]},
+    });
+    expect(you.asks(seller: true, shop: 'c1'), ['ఈ రోజు కోళ్ల రేటు']);
+    expect(you.asks(seller: true, shop: 'h1'), ['టేబుల్ బుకింగ్‌లు']);
+    expect(you.asks(seller: true, shop: 'x'), isEmpty);
+    expect(you.asks(seller: false, shop: 'c1'), ['m']);
+    expect(AskodoxHomeForYou.fromJson(you.toJson()).shops, you.shops, reason: 'kept on the phone');
+    expect(const AskodoxHomeForYou(shop: ['only']).asks(seller: true, shop: 'c1'), ['only'], reason: 'one business: as before');
+  });
+
   testWidgets('left yesterday: whoever owns a shop opens on My Business, whoever does not on Me', (tester) async {
     final long = DateTime.now().subtract(const Duration(hours: 9)).millisecondsSinceEpoch;
     var (box, _) = await open(tester, _Api([_lines(own: true)]), more: {askodoxLeftAtPrefsKey: long, askodoxOwnShopPrefsKey: true});
     expect(box.read(askodoxSellerModeProvider), isTrue);
     (box, _) = await open(tester, _Api([_lines()]), seller: true, more: {askodoxLeftAtPrefsKey: long, askodoxOwnShopPrefsKey: false});
     expect(box.read(askodoxSellerModeProvider), isFalse);
-    // Kept by hand: it stays.
-    (box, _) = await open(tester, _Api([_lines()]), seller: true, more: {askodoxLeftAtPrefsKey: long, askodoxOwnShopPrefsKey: false, askodoxSideFixedPrefsKey: true});
-    expect(box.read(askodoxSellerModeProvider), isTrue);
   });
 
   testWidgets('something remembered was deleted: the lines leave the phone at once; they only work in a shop: nothing is kept', (tester) async {

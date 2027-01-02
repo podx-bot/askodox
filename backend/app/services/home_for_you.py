@@ -32,7 +32,7 @@ AFTER_A_MISS = 3600
 AT_ONCE = 4              # calls beside the chat's own, which share the provider's limit
 DAILY_MAX = "home_lines.daily_max"  # staff's brake for everybody together; 0 = off
 OPEN_NEED = 14 * 24 * 3600
-NOTHING: dict[str, Any] = {"me": [], "shop": [], "offer": None}
+NOTHING: dict[str, Any] = {"me": [], "shop": [], "shops": {}, "offer": None}
 _making: set[str] = set()
 _lock = threading.Lock()
 
@@ -62,6 +62,11 @@ WHAT IS KNOWN
 {known}
 
 Write every line and the offer in {language}, in {letters}, also where the lines above are in other letters; easy everyday words. {words}
+"""
+# More than one business (owner 2027-01-02, docs/designs/one-name-on-top/): a hotel's morning is not a butcher's.
+_EACH = """
+They run MORE THAN ONE business, numbered above. Instead of "shop" return "shops": {{"1": [4 lines], "2": [4 lines]}}, one list for EACH number ({numbers}): every line is today's work of THAT business, in the
+words of its own trade, and needs no name of a business.
 """
 _YES = re.compile(r"^(?:అవును|ఆ|హా|हाँ|हां|yes|avunu|haan?)[\s,!.]+", re.IGNORECASE)
 # The AI says what is private (leave_out); these only catch the plainest words it let through, on their own side and in the offer. The shop's side is free
@@ -96,10 +101,10 @@ def _living(shops: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def shop_lines(shops: Iterable[dict[str, Any]]) -> list[str]:
-    out = []
+    shops, out = list(shops), []
     for shop in list(shops)[:4]:
         kinds = ", ".join(str(n.get("en") or "") for n in ((shop.get("kit") or {}).get("names") or [])[:3]) or str(shop.get("template") or "")
-        out.append(f"{'owns' if shop.get('role') == 'owner' else 'works in (not the owner)'}: {shop.get('name')} [{kinds}]")
+        out.append((f"{len(out) + 1}. " if len(shops) > 1 else "") + f"{'owns' if shop.get('role') == 'owner' else 'works in (not the owner)'}: {shop.get('name')} [{kinds}]")
     return out
 
 
@@ -179,11 +184,12 @@ def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, w
     return line if language == "en" and not script or language != "en" and bool(script) == native else ""
 
 
-def prompt(known: str, language: str, script: str) -> str:
+def prompt(known: str, language: str, script: str, businesses: int = 1) -> str:
     own = language != "en" and not script.startswith("English")
     words = ("English words everybody uses are fine, but write them in these letters too, never in English letters (only names like ASKODOX, GST, EMI stay): some people here cannot "
              "read English letters." if own else "")
-    return _PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known, words=words)
+    return _PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known, words=words) + (
+        _EACH.format(numbers=", ".join(str(n) for n in range(1, businesses + 1))) if businesses > 1 else "")
 
 
 def letters_of(language: str, letters: str) -> str:
@@ -198,7 +204,7 @@ def _content(text: str) -> set[str]:
     return {w[:5] for w in auto_language.words_of(text.replace("\u200c", "")) if len(w) >= 4}
 
 
-def clean(raw: str, known: str, language: str, letters: str, offer: str) -> dict[str, Any] | None:
+def clean(raw: str, known: str, language: str, letters: str, offer: str, ids: Iterable[str] = ()) -> dict[str, Any] | None:
     """The AI's lines that may stand on a screen; None = nothing usable."""
     found = re.search(r"\{.*\}", str(raw or ""), re.DOTALL)
     try:
@@ -207,18 +213,25 @@ def clean(raw: str, known: str, language: str, letters: str, offer: str) -> dict
         data = None
     if not isinstance(data, dict):
         return None
-    native, out = letters == "native", {"me": [], "shop": [], "offer": None}
+    native, out = letters == "native", {"me": [], "shop": [], "shops": {}, "offer": None}
+    ids = list(ids)[:4]
     # What the AI itself called private: no line may share a word with it (the words of the other lines are free).
     secret = [str(x) for x in data.get("leave_out") or []] if isinstance(data.get("leave_out"), list) else []
     free = {w for line in known.splitlines() if not any(line.strip() in x or x in line for x in secret if x.strip()) for w in _content(line)}
     hidden = {w for x in secret for w in _content(x)} - free
-    for side in ("me", "shop"):
-        rows = data.get(side) if isinstance(data.get(side), list) else []
-        for row in rows:
-            line = _fine(row, known, native, language, longest=LONGEST, words=MOST_WORDS, shop=side == "shop")
-            if line and not hidden & _content(line) and line.casefold() not in {x.casefold() for x in out[side]}:
-                out[side].append(line)
-        out[side] = out[side][:LINES] if len(out[side]) >= 2 else []
+
+    def good(rows: Any, shop: bool) -> list[str]:
+        lines: list[str] = []
+        for row in rows if isinstance(rows, list) else []:
+            line = _fine(row, known, native, language, longest=LONGEST, words=MOST_WORDS, shop=shop)
+            if line and not hidden & _content(line) and line.casefold() not in {x.casefold() for x in lines}:
+                lines.append(line)
+        return lines[:LINES] if len(lines) >= 2 else []
+
+    out["me"], out["shop"] = good(data.get("me"), False), good(data.get("shop"), True)
+    if len(ids) > 1 and isinstance(data.get("shops"), dict):
+        out["shops"] = {one: lines for n, one in enumerate(ids, 1) if (lines := good(data["shops"].get(str(n)), True))}
+        out["shop"] = out["shop"] or out["shops"].get(ids[0]) or []
     asked = data.get("offer") if offer and isinstance(data.get("offer"), dict) else {}
     words, say = (_fine(asked.get(k), known, native, language, longest=n, words=w) for k, n, w in (("words", OFFER_LONGEST, 20), ("say", 60, 10)))
     say = _YES.sub("", say)
@@ -242,6 +255,7 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
     lang = f"{language}-{letters}"
     roles = sorted({line.split(" -- ")[0] for line in past if " -- " in line and not line.startswith("About")})
     shape, talk = _key(mine, roles), _key(past)
+    ids = [str(s["id"]) for s in shops[:4] if s.get("id")]
     with closing(_connect(db)) as conn:
         row = conn.execute("SELECT * FROM home_lines WHERE user_id = ? AND lang = ?", (user, lang)).fetchone()
         talks, runs = conn.execute("SELECT coalesce(sum(talks), 0), coalesce(sum(runs), 0) FROM home_lines WHERE user_id = ? AND day = ?", (user, day)).fetchone()
@@ -264,10 +278,10 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
             made = None
             try:
                 script = letters_of(language, letters)
-                words = prompt(known, language, script)
+                words = prompt(known, language, script, len(ids))
                 for again in ("", f"\nYour last answer was not in {script}, or no JSON. Every line in {auto_language.NAMES.get(language, 'English')}, in {script}."):
                     raw = ask(words + again) if ask else ""
-                    made = clean(raw, known, language, letters, need)
+                    made = clean(raw, known, language, letters, need, ids)
                     if made or not raw:
                         break
             except Exception:  # noqa: BLE001 -- the page keeps what it has

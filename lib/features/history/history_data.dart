@@ -22,6 +22,7 @@ class AskodoxHistoryItem {
     this.gone = false,
     this.seller = false,
     this.unknownSide = false,
+    this.shop = '',
   });
 
   final AskodoxHistoryKind kind;
@@ -45,6 +46,9 @@ class AskodoxHistoryItem {
 
   /// The shop's row (true) or the person's own; [unknownSide] = an old chat that never said which.
   final bool seller, unknownSide;
+
+  /// The business it belongs to, when the row knows it.
+  final String shop;
 
   bool has(String words) =>
       '$title $sub $amount'.toLowerCase().contains(words) ||
@@ -92,6 +96,7 @@ List<AskodoxHistoryItem> askodoxHistoryChats(Iterable<AskodoxConversationSnapsho
               sub: _line([askodoxWords(te, 'చాట్', 'Chat'), askodoxHistoryClock(c.updatedAt.toLocal(), te)]),
               seller: c.seller ?? false,
               unknownSide: c.seller == null,
+              shop: c.shop,
               open: '$askodoxRestoreChatPrefix${c.id}'),
     ];
 

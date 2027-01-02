@@ -157,8 +157,9 @@ class AskodoxHeaderSquareButton extends StatelessWidget {
 }
 
 class AskodoxHeaderMenuButton extends ConsumerWidget {
-  const AskodoxHeaderMenuButton({super.key, required this.te});
+  const AskodoxHeaderMenuButton({super.key, required this.te, this.color});
   final bool te;
+  final Color? color;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -166,7 +167,7 @@ class AskodoxHeaderMenuButton extends ConsumerWidget {
     void open() => unawaited(_open(context, ref));
     return AskodoxLook.fresh
         ? AskodoxMarkButton(
-            key: const Key('askodoxHeaderMenu'), mark: AskodoxMark.menu, label: name, onPressed: open)
+            key: const Key('askodoxHeaderMenu'), mark: AskodoxMark.menu, label: name, onPressed: open, color: color)
         : AskodoxHeaderSquareButton(
             key: const Key('askodoxHeaderMenu'), tooltip: name, icon: Icons.menu_rounded, onPressed: open);
   }

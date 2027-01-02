@@ -8,6 +8,8 @@ on:
     branches: ["claude/**"]
     paths:
       - "backend/tools/chat_quality/side_check.py"
+      - "backend/tools/chat_quality/place_check.py"
+      - "backend/app/services/my_places.py"
 
 permissions:
   contents: read
@@ -19,7 +21,7 @@ concurrency:
 jobs:
   side:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -30,3 +32,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python tools/chat_quality/side_check.py
+      # One name on top (owner 2027-01-02): a person with a hotel and a chicken shop; any matter of a business goes to that business.
+      - if: always()
+        working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/chat_quality/place_check.py

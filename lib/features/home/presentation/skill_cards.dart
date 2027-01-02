@@ -18,7 +18,9 @@ import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, 
 import '../../fast_bill/fast_bill_desk.dart';
 import '../../fast_bill/fast_bill_logic.dart';
 import '../../fast_bill/fast_bill_widgets.dart' show AskodoxFastBillCard;
-import '../../../services/in_app_assistant_service.dart' show askodoxWorkNow;
+import '../../../services/in_app_assistant_service.dart' show askodoxPlaceOnTop, askodoxWorkNow;
+import '../application/my_place.dart';
+import '../domain/shopping_mode.dart' show askodoxSellerModeProvider;
 import '../../../services/media_picker.dart';
 import '../../../shared/widgets/qr_poster.dart' show AskodoxQrPoster;
 import '../../money_home/money_home_store.dart' show askodoxMyShopsProvider;

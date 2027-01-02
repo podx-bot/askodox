@@ -16,6 +16,9 @@ String askodoxMoneyLayoutKey(bool seller, {bool side = false}) =>
 /// The shop the Seller side shows (a person may run or help in more than one).
 const askodoxMoneyShopKey = 'askodox.money.shop.v1';
 
+/// The business in view and its name as last seen: it stands on top before the shops have come.
+const askodoxPlaceNamePrefsKey = 'askodox.place.name.v1';
+
 /// The Buyer side keeps one screen; the Seller side keeps one per shop (a hotel and a kirana need different pages),
 /// all under the one Seller key: {"v": 1, "shops": {shop id: layout}}.
 Future<AskodoxLaunchLayout?> askodoxLoadMoneyLayout(bool seller, {String? shop, bool side = false}) async {
@@ -71,9 +74,23 @@ class AskodoxMoneyShop extends StateNotifier<String?> {
     unawaited(_restore());
   }
 
+  ({String id, String name}) lastSeen = (id: '', name: '');
+
+  /// The list of shops came: this one is in view.
+  void seen(String id, String name) {
+    if (lastSeen == (id: id, name: name)) return;
+    lastSeen = (id: id, name: name);
+    unawaited(SharedPreferences.getInstance()
+        .then((prefs) => prefs.setStringList(askodoxPlaceNamePrefsKey, [id, name]))
+        .catchError((Object _) => false));
+  }
+
   Future<void> _restore() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (prefs.getStringList(askodoxPlaceNamePrefsKey) case [final id, final name] when lastSeen.id.isEmpty) {
+        lastSeen = (id: id, name: name);
+      }
       final id = prefs.getString(askodoxMoneyShopKey);
       if (mounted && state == null && id != null && id.isNotEmpty) state = id;
     } catch (_) {}

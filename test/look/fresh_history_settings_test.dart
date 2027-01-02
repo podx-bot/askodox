@@ -413,8 +413,7 @@ void main() {
     Rect at(String id) => tester.getRect(find.byKey(ValueKey('askodoxAgent-$id')));
     expect(at('auto').width, greaterThan(at('me').width * 1.8));
     expect(at('me').top, at('money').top);
-    expect(find.byKey(const Key('askodoxMenuSide-buy')), findsOneWidget);
-    expect(find.byKey(const Key('askodoxMenuSide-sell')), findsOneWidget);
+    expect(find.byKey(const Key('askodoxMenuSide-buy')), findsNothing, reason: 'whose work it is = the name on top, nowhere else');
     expect(at('me').height, at('money').height);
     await tester.ensureVisible(find.byKey(const ValueKey('askodoxAgent-money')));
     await tester.pumpAndSettle();
@@ -427,25 +426,6 @@ void main() {
     await tester.tap(find.byKey(const Key('askodoxAgentsClose')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('askodoxAgentsSheet')), findsNothing);
-  });
-
-  testWidgets('a side chosen by hand stays and the button says it; Auto lets go (owner 2026-12-30)', (tester) async {
-    final box = await _pump(tester, _Repo(), const Scaffold(body: Center(child: AskodoxAgentPill(te: true))), seller: false);
-    await tester.tap(find.byKey(const Key('askodoxAgentPill')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('askodoxMenuSide-buy')));
-    await tester.pumpAndSettle();
-    expect(box.read(askodoxSideFixedProvider), isTrue);
-    expect(box.read(askodoxSellerModeProvider), isFalse);
-    await tester.tap(find.byKey(const Key('askodoxAgentsClose')));
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byKey(const Key('askodoxAgentPill')), matching: find.text('నేను')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('askodoxAgentPill')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('askodoxAgent-auto')));
-    await tester.pumpAndSettle();
-    expect(box.read(askodoxSideFixedProvider), isFalse);
-    expect(find.descendant(of: find.byKey(const Key('askodoxAgentPill')), matching: find.text('ఆటో')), findsOneWidget);
   });
 
   test('letters on the chosen card and pill can be read, light and dark', () {

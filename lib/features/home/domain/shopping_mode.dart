@@ -6,27 +6,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// There is no separate Shopping page: the whole conversation stays in the chat.
 final askodoxShoppingModeProvider = StateProvider<bool>((ref) => false);
 
-/// Buy / sell switch (owner 2026-11-21): ONE app, two sides, flipped by the bottom-bar switch. false = Buyer (what the
-/// app opens on the first time), true = Seller (the person's own shop side). The last side is kept on the phone.
+/// Buy / sell switch (owner 2026-11-21): ONE app, two sides. false = Me (what the app opens on the first time), true = in a
+/// business of theirs. The last one is kept on the phone; WHICH business = application/my_place.dart (owner 2027-01-02).
 final askodoxSellerModeProvider = StateProvider<bool>((ref) => false);
 
 /// Phone storage key for the last side the person used.
 const askodoxSellerModePrefsKey = 'askodox.mode.seller.v1';
-
-/// THE SIDE BY ITSELF (owner 2026-12-30, docs/designs/side-chips/): false = Auto, the side follows what is said; true = the
-/// person chose Me or My Business on the chat box's button and it stays there until they choose Auto.
-final askodoxSideFixedProvider = StateProvider<bool>((ref) => false);
-
-const askodoxSideFixedPrefsKey = 'askodox.mode.fixed.v1';
-
-Future<void> askodoxSetSideFixed(WidgetRef ref, bool fixed) async {
-  ref.read(askodoxSideFixedProvider.notifier).state = fixed;
-  try {
-    await (await SharedPreferences.getInstance()).setBool(askodoxSideFixedPrefsKey, fixed);
-  } catch (_) {
-    // Not saved: the choice still works for this session.
-  }
-}
 
 /// When the app was left, and whether this person owns a shop (as the server said last, home_for_you.dart).
 const askodoxLeftAtPrefsKey = 'askodox.mode.at.v1';
@@ -47,7 +32,6 @@ Future<void> askodoxLeftNow(DateTime now) async {
 
 /// The empty Home comes to the front again: the same rule as at a start (an app that stayed in memory overnight).
 Future<void> askodoxBackOnEmptyHome(WidgetRef ref, DateTime now) async {
-  if (ref.read(askodoxSideFixedProvider)) return;
   final side = ref.read(askodoxSellerModeProvider.notifier);
   final last = ref.read(askodoxSellerModeProvider);
   try {

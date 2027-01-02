@@ -20,6 +20,6 @@ def home_asks(request: Request, lang: str = Query(default="", max_length=10)) ->
     rate_limit.check(request, f"home-asks:{user}", limit=60)
     container = request.app.state.container
     ai = getattr(container, "universal_ai_assistant_service", None)
-    ask = (lambda prompt: ai.write_text(prompt, max_tokens=700) or "") if ai is not None and hasattr(ai, "write_text") else None
+    ask = (lambda prompt: ai.write_text(prompt, max_tokens=1300) or "") if ai is not None and hasattr(ai, "write_text") else None
     return home_for_you.lines_for(str(container.settings.database_path), user, lang, _store(request).my_businesses(user), ask,
                                   run=lambda job: threading.Thread(target=ai_usage_meter.carry(job), daemon=True).start())

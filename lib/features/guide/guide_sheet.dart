@@ -17,6 +17,7 @@ import 'guide_pages.dart';
 import 'package:podx/config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../services/in_app_assistant_service.dart' show askodoxPlaceOnTop;
 
 /// Answers "how do I ...?" about the app, grounded on THIS screen's help and the guide list
 /// (backend `/api/in-app/guide/ask`). "" when no answer came (the sheet says so honestly).
@@ -36,6 +37,7 @@ final askodoxGuideAnswererProvider = Provider<AskodoxGuideAnswerer>((ref) => (qu
             'pages': [for (final p in pick.offered) {'key': p.key, 'name': '${p.en} / ${p.te}'}],
           if (pick.shop.isNotEmpty) 'business_id': pick.shop,
           if (askodoxOneSetupOn) 'one_setup': true,
+          if (askodoxPlaceOnTop) 'place_on_top': true,
         });
         if (out case ApiSuccess<Map<String, Object?>>(:final data)) {
           if (data['page'] case final Map<Object?, Object?> page) {

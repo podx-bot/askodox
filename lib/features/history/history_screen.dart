@@ -284,6 +284,15 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
     if (mounted) unawaited(_load()); // paid, cancelled, received there
   }
 
+  /// The business's own name beside its row; an old chat that only says "the shop's side" keeps that word.
+  String _nameOf(AskodoxHistoryItem i) {
+    final id = i.shop.isNotEmpty || i.kind == AskodoxHistoryKind.chat ? i.shop : _for?.shop ?? '';
+    for (final s in ref.read(askodoxMyShopsProvider).valueOrNull ?? const <AskodoxJson>[]) {
+      if (id.isNotEmpty && '${s['id']}' == id) return '${s['name'] ?? ''}';
+    }
+    return '';
+  }
+
   void _clear() {
     _bills = _payments = _orders = _found = const [];
     _sales = const {};
@@ -649,7 +658,7 @@ class _AskodoxHistoryScreenState extends ConsumerState<AskodoxHistoryScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AskodoxLook.text)),
-                  if (_both && _view == null && !i.unknownSide) AskodoxSideTag(seller: i.seller, te: te),
+                  if (_both && _view == null && !i.unknownSide) AskodoxSideTag(seller: i.seller, te: te, name: i.seller ? _nameOf(i) : ''),
                 ]),
                 const SizedBox(height: 1),
                 Text(i.sub,

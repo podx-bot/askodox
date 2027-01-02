@@ -30563,7 +30563,7 @@
       "id": "side_chips_auto_side",
       "name": "Chips at the side of the chat; the side follows the words",
       "purpose": "The talk stays empty and neat; nobody has to know whether they are on Me or My Business.",
-      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves between Me and My Business by the brain's switch_mode (the AI says with every answer whose matter it is) and says so in the talk and the header; a tap on the name in the header goes to the other side; a side or work chosen on the chat box's button stays until Auto. The three lines hold no side; the history shows both sides, each row says which.",
+      "expected_behavior": "Only while AskodoxLook.fresh is on. The last answer's choices (suggestions, clarification, yes / change / no) open by themselves at a gold tab on the right edge, once; a tap says one and the next answer brings its own; they never lie on the answer and step aside while older words are read. Without choices the tab holds the ready questions or the chosen work's pages. On Auto the app moves by the brain's switch_mode (the AI says with every answer whose matter it is) and says so in the talk and the header (one_name_on_top); a work chosen on the chat box's button stays until Auto. The history shows every place, each row says which.",
       "roles": [
         "buyer",
         "seller"
@@ -30586,8 +30586,7 @@
         ],
         "symbols": [
           "AskodoxSideChips",
-          "askodoxSideOfAnswer",
-          "askodoxSideFixedProvider"
+          "askodoxSideOfAnswer"
         ]
       },
       "flags": {},
@@ -30602,7 +30601,62 @@
       },
       "status": "approved",
       "history": [
-        "2026-12-30 owner, on the pictures of the side tab, the modes, the history and the settings: Yes"
+        "2026-12-30 owner, on the pictures of the side tab, the modes, the history and the settings: Yes",
+        "2027-01-02 owner: the side and the shop were chosen in three places; one name on top instead (one_name_on_top), Me / My Business left the chat box's list"
+      ]
+    },
+    {
+      "id": "one_name_on_top",
+      "name": "One name on top: Me, or one of my businesses",
+      "purpose": "Nobody has to know which side they are on: the name on top says where they stand, and it follows their words.",
+      "expected_behavior": "Only while AskodoxLook.fresh is on. A person stands in ONE place: Me, or one business by its own name (the bar is teal then). The same list (Me, each business that is not closed for good, a new one) opens from the name on top and stands open on the three lines; choosing one opens that place's own Home, the talk before it stays in the history; while an answer is coming it waits for it, and a talk with a yes waiting stays on the screen. The AI gets their businesses as facts and says with every answer whose matter it is, for any matter of a business, never one sentence; code counts a business or a 'for whom' only with the person's own words behind it. The app goes along, one line in the talk says so and leads back; sent back by hand the talk stays and another place is only offered. In a business, something that serves it and the home alike and nobody said for which = one question with the name, once. Every yes of the shop talk names its shop when there are several. The three lines show the talks of the place in view, an old talk opens in its own place, Home's ready lines are each business's own. Older apps keep the old rules (capability place_on_top).",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "chat",
+        "navigation"
+      ],
+      "api": [
+        {
+          "method": "POST",
+          "path": "/api/in-app/assistant"
+        },
+        {
+          "method": "GET",
+          "path": "/api/me/home-asks"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxPlaceList",
+          "askodoxMovedBack",
+          "askodoxHeaderSideSwitch"
+        ],
+        "symbols": [
+          "AskodoxMyPlace",
+          "AskodoxPlaceList",
+          "askodoxPlaceProvider",
+          "AskodoxMovedLine"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "side_chips_auto_side",
+        "home_follows_the_person"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_my_places.py"
+        ],
+        "flutter": [
+          "test/look/one_name_on_top_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2027-01-02 owner, on the pictures: the plan is good; not for one sentence only, for whatever they say about the business, hear it, confirm once whether it is for the registered one, then move"
       ]
     },
     {

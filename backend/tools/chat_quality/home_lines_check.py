@@ -28,6 +28,8 @@ LIVES = [
     ("an English phone", [NEW, "buyer -- washing machine [active]", '2027-01-01: asked about "washing machine 7kg kavali" (active)'], "en", "native", True, ("me", r"(?i)washing|machine")),
     ("ill at home", [NEW, '2027-01-01: asked about "maa nannaki sugar undi em tinali" (active)', '2026-12-31: asked about "appu teerchali ela" (active)', "buyer -- walking shoes [active]"], "te", "native", True, ("me", r"షూ|బూట|చెప్పు")),
     ("runs a small clinic", ["owns: Sai Clinic [Clinic]", "buyer -- scooter [completed]"], "te", "native", False, ("shop", r"పేషెంట్|రోగ|అపాయింట్|ఓపీ|OP|టోకెన్|మందు")),
+    ("runs a hotel and a chicken shop", ["1. owns: Amaravathi Grand [Meals / restaurant, Hotel / lodge (rooms)]", "2. owns: Chicken and Mutton Shop [Chicken]", "buyer -- scooter [active]"], "te", "native", True,
+     ("shops", r"టేబ|రూమ|రూము|భోజ|మీల్స్|గది|గదు|బిర్యా")),
     ("a Hindi speaker with a mobile shop", ["owns: Gupta Mobiles [Mobile shop]", "buyer -- scooter [active]"], "hi", "native", True, ("me", r"स्कूट")),
 ]
 
@@ -41,15 +43,18 @@ def main() -> int:
         text, made = "\n".join(known), None
         script = home_for_you.letters_of(language, letters)
         for again in ("", f"\nYour last answer was not in {script}, or no JSON. Every line in {auto_language.NAMES[language]}, in {script}."):  # as the app's server does it
-            raw = ai.write_text(home_for_you.prompt(text, language, script) + again, max_tokens=700)
-            made = home_for_you.clean(raw, text, language, letters, "n1" if offer else "")
+            ids = [line[0] for line in known if line[:1].isdigit() and line[1:2] == "."]
+            raw = ai.write_text(home_for_you.prompt(text, language, script, len(ids)) + again, max_tokens=1300)
+            made = home_for_you.clean(raw, text, language, letters, "n1" if offer else "", ids)
+            if made and len(ids) > 1:
+                made = {**made, "shops": made["shops"].get("1") or [], "other": made["shops"].get("2") or []}
             if made:
                 break
         every = " | ".join([*made["me"], *made["shop"], *((made["offer"] or {}).values())]) if made else ""
         found = not must or bool(made and re.search(must[1], " | ".join([*made[must[0]], *((made["offer"] or {}).values())])))
         ok = bool(made and (made["offer"] or not offer) and len(made["me"]) >= 3 and len(made["shop"]) >= 3) and found and not re.search(r"షుగర్|మధుమేహ|అప్పు|sugar|appu", every)
         bad += not ok
-        print(f"{'ok ' if ok else 'BAD'} {who}\n     me    {made and made['me']}\n     shop  {made and made['shop']}\n     offer {made and made['offer']}\n     raw   {' '.join(str(raw).split())[:700] if not ok else ''}", flush=True)
+        print(f"{'ok ' if ok else 'BAD'} {who}\n     me    {made and made['me']}\n     shop  {made and made['shop']}{chr(10) + '     each  ' + str(made['shops']) + ' / ' + str(made['other']) if made and made.get('other') else ''}\n     offer {made and made['offer']}\n     raw   {' '.join(str(raw).split())[:700] if not ok else ''}", flush=True)
     print(f"{len(LIVES) - bad} of {len(LIVES)} right", flush=True)
     return 1 if bad else 0
 

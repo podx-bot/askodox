@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import '../../config/theme/askodox_look.dart';
 import '../../core/i18n/app_words.dart';
 import '../../core/navigation/open_route.dart';
-import '../../core/ui/mode_names.dart';
 import '../../core/ui/ui_switches.dart' show askodoxSkillCardsOn;
 import '../home/presentation/skill_cards.dart' show askodoxSkillOfPage, askodoxSkillCardRequestProvider, AskodoxSkillCardRequest;
 import '../../core/providers/backend_providers.dart';
@@ -107,11 +106,11 @@ class AskodoxAgentPill extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final seller = ref.watch(askodoxSellerModeProvider);
     final agent = askodoxAgentById(ref.watch(askodoxAgentProvider), seller: seller);
-    // A side or a work the person chose stays until Auto is chosen: the button is gold then (owner 2026-12-30).
+    // A work the person chose stays until Auto is chosen: the button is gold then (owner 2026-12-30). Whose work it is = the
+    // name on top, never here (owner 2027-01-02).
     final fresh = AskodoxLook.fresh;
-    final side = fresh && agent.id == askodoxAutoAgent && ref.watch(askodoxSideFixedProvider);
-    final kept = side || (fresh && agent.id != askodoxAutoAgent);
-    final name = side ? askodoxSideLabel(seller: seller, te: te) : agent.name(te);
+    final kept = fresh && agent.id != askodoxAutoAgent;
+    final name = agent.name(te);
     return Semantics(
       button: true,
       label: '${askodoxWords(te, 'పని ఎంచుకోండి', 'Choose the work')}: $name',
@@ -193,19 +192,11 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
       }
     }
     ref.read(askodoxAgentProvider.notifier).state = id;
-    if (id == askodoxAutoAgent && AskodoxLook.fresh) unawaited(askodoxSetSideFixed(ref, false));
     if (id == askodoxAutoAgent || !widget.chatOpen) {
       Navigator.of(context).pop();
     } else {
       setState(() => _open = id);
     }
-  }
-
-  /// Me / My Business chosen by hand: it stays, and the list shows that side's work.
-  void _pickSide(bool seller) {
-    ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
-    unawaited(askodoxSetSideFixed(ref, true));
-    unawaited(askodoxSetSellerMode(ref, seller));
   }
 
   @override
@@ -236,8 +227,6 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
                 te: te,
                 now: askodoxAgentById(now, seller: seller).id,
                 agents: [for (final a in askodoxAgentsFor(seller: seller)) if (shown(a.id)) a],
-                side: ref.watch(askodoxSideFixedProvider) ? seller : null,
-                onSide: _pickSide,
                 onPick: _pick,
               )
             else if (open == null) ...[
@@ -305,50 +294,14 @@ class _AgentsSheetState extends ConsumerState<_AgentsSheet> {
 
 /// The new look (docs/designs/new-look part 2): Auto wide on top, the other work two in a row as white cards.
 class _FreshAgents extends StatelessWidget {
-  const _FreshAgents({required this.te, required this.now, required this.agents, required this.onPick, required this.side, required this.onSide});
-
-  /// The side the person keeps by hand; null = Auto.
-  final bool? side;
-  final ValueChanged<bool> onSide;
+  const _FreshAgents({required this.te, required this.now, required this.agents, required this.onPick});
   final bool te;
   final String now;
   final List<AskodoxAgent> agents;
   final ValueChanged<String> onPick;
 
-  Widget _sideCard(bool seller) {
-    final on = side == seller && now == askodoxAutoAgent;
-    final ink = on ? AskodoxLook.onAccent : AskodoxLook.text;
-    return Semantics(
-      button: true,
-      selected: on,
-      child: Material(
-        color: on ? AskodoxLook.accent : AskodoxLook.sheet,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: on ? AskodoxLook.accent : AskodoxLook.line, width: 1.2)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: Key(seller ? 'askodoxMenuSide-sell' : 'askodoxMenuSide-buy'),
-          onTap: () => onSide(seller),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(askodoxSideLabel(seller: seller, te: te),
-                  style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
-              Text(
-                  seller
-                      ? askodoxWords(te, 'అమ్మేవి, షాప్ పనులు', 'Selling, shop work')
-                      : askodoxWords(te, 'కొనేవి, ఇంటి పనులు', 'Buying, home things'),
-                  style: TextStyle(fontSize: 14.5, height: 1.35, color: on ? AskodoxLook.onAccent : AskodoxLook.muted)),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _card(AskodoxAgent a, {bool wide = false}) {
-    final on = a.id == now && !(a.id == askodoxAutoAgent && side != null);
+    final on = a.id == now;
     final ink = on ? AskodoxLook.onAccent : AskodoxLook.text;
     final words = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Text(a.name(te), style: TextStyle(fontSize: 18, height: 1.3, fontWeight: FontWeight.w700, color: ink)),
@@ -416,14 +369,6 @@ class _FreshAgents extends StatelessWidget {
         ]),
         const SizedBox(height: 8),
         for (final a in auto) _card(a, wide: true),
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _sideCard(false)),
-            const SizedBox(width: 12),
-            Expanded(child: _sideCard(true)),
-          ]),
-        ),
         Padding(
           padding: const EdgeInsets.only(left: 6, top: 18),
           child: Text(askodoxWords(te, 'ఒకే పని మీద ఉండాలంటే', 'To stay on one kind of work'),
