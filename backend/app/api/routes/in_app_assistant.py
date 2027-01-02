@@ -675,8 +675,9 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 _release_credits(request, metered) if metered else None
                 return _go_along(talked, decision)
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and (
-                ai_choice.unsure_of_shop(decision) or (decision.get("action") == "answer_app_question" and decision.get("switch_mode") != "buyer"
-                                                       and _names_theirs(request, _signed_user(request), user_words, items=True))):
+                ai_choice.unsure_of_shop(decision)
+                or (decision.get("action") == "answer_app_question" and decision.get("switch_mode") != "buyer" and _names_theirs(request, _signed_user(request), user_words, items=True))
+                or (_REMINDER_ACTION.search(str(decision.get("action") or "").lower()) and _names_theirs(request, _signed_user(request), user_words))):
             # The chat would ask back or open a page ("where did we put the rice?" got the way to the items page, real model 2027-01-02); the helper has the books and may know (it hands back what is not its own).
             talked = _shop_talk(request, service, user_words, locale, history, in_view=about, facts=photo_facts, capabilities=capabilities)
             if talked:

@@ -117,6 +117,9 @@ def offer(user_words: str, locale: Any, reply: str, heard: str = "") -> str:
     # letters and no chip was shown -- the answer's own letters and language tell it too.
     if not typed and not mostly_native(reply):
         typed = romanized_language.romanized_language(str(reply or ""))
+        own = str(locale or "")[:2].lower()
+        # "avunu" alone tells nothing and a short Telugu answer in English letters looked Punjabi: theirs is the surer one (real model 2027-01-02).
+        typed = own if typed and own in CHIPS and own != "en" else typed
     if not typed:
         return ""
     lang = typed if typed in CHIPS else language_of(user_words, locale)
