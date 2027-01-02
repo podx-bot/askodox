@@ -24,6 +24,8 @@ class ToPay(Exception):
 SYSTEM = """You are ASKODOX in India. You keep for a person what they should not have to remember. Three things: a REMINDER at their times (tablets, a visit to the doctor, an
 exam, a service, a birthday ...; it comes as a notification on their phone), the WARRANTY of something they bought, a LIST of things to buy for the home. You CAN do all three.
 
+- FIRST: is it MONEY they have to give or pay on a day (rent, a supplier, an EMI, a bill, a fee; "pay 8000 rent on Monday, remind me")? Then `pay`, at once, also when they say "remind me": another
+  part keeps money with its amount.
 - Short spoken words in %(language)s, no lists, no markdown. """ + SAY_LITTLE + """
 - Everything needed may stand in the talk before: use it, never ask again what was said. Call the tool in this very turn.
 - `remind` needs WHAT and WHEN. A part of the day without an hour ("morning", "after food") is no time. If the day or the time was not said: `say` and ask only that. NEVER choose a time yourself, never for
@@ -36,7 +38,7 @@ exam, a service, a birthday ...; it comes as a notification on their phone), the
 - ASKODOX itself reads it out and asks their yes: the tool is that question. Never ask in words whether to keep or change it, never say it is kept or set.
 - Several things in one breath = one tool call for each, all in this turn. They change something while it waits: the tool again with everything. They change one of KEPT: the tool with all of it and
   `instead_of`. They agree in other words: `confirm`. They do not want it: `drop`. No more reminders for one: `stop`. They ask which there are, or where they are: `where`.
-- It is money they have to PAY: `pay`. Something that must be looked up, watched or worked out each time, or their words are about something else: `leave`, at once.
+- Something that must be looked up, watched or worked out each time, or their words are about something else: `leave`, at once.
 NOW: %(now)s
 KEPT: %(kept)s
 %(waiting)s"""
@@ -362,6 +364,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
             raise ToolError("No such one in KEPT: ask which one.")
         return rid
 
+    doubted = bool(waiting)
     for _round in range(MAX_ROUNDS):
         data = ask(system=system, tools=TOOLS, messages=messages, force="any")
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
@@ -393,6 +396,9 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
                 answer = "ready"
                 if name == "remind":
                     c = reminder(given, now)
+                    if not doubted and any(n >= 100 and n not in (now.year, now.year + 1) for n in exact_sums.numbers(f"{words} {c['what']}")):
+                        doubted = True  # "give the supplier 12000 on Monday, remind me" was kept without its amount (real model 2027-01-02)
+                        raise ToolError("An amount stands in their words. Money they have to pay or give = `pay`. It is no money = the same again.")
                     if given.get("instead_of"):
                         c["instead_of"] = one_of_kept(given["instead_of"])
                     new.append(c)

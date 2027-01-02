@@ -132,6 +132,10 @@ def test_no_change_and_other_words(book):
     assert _turn(book, first["state"], "biryani near me", [use("leave")])[0] is None
     with pytest.raises(kt.ToPay):
         _turn(book, {}, "rent 5th", [use("pay")])
+    with pytest.raises(kt.ToPay):  # the amount is never lost in an ordinary reminder
+        _turn(book, {}, "supplier ki 12000 somavaram ivvali, gurthu cheyi", [use("remind", what="supplier ki 12000", times=["21:00"], on="sunday")], [use("pay")])
+    same = [use("remind", what="walk 5000 steps", times=["06:00"], every="day")]
+    assert _turn(book, {}, "remind me to walk 5000 steps at 6 every day", same, same, language="en")[0]["chips"][0] == "Yes"
     tamil, _ = _turn(book, {}, "நினைவூட்டு", [use("remind", **TABLETS)], language="ta", own=lambda line: "தமிழ்: " + line)
     assert tamil["reply"].startswith("தமிழ்: **") and tamil["chips"] == ["ஆம்", "மாற்று", "இல்லை"]
     assert _turn(book, tamil["state"], "ஆம்", language="ta", own=lambda line: line)[0]["wrote"] == 1
