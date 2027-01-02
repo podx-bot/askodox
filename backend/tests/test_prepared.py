@@ -141,6 +141,12 @@ def test_no_change_and_other_words(book):
     assert _turn(book, tamil["state"], "ஆம்", language="ta", own=lambda line: line)[0]["wrote"] == 1
 
 
+def test_a_shop_keepers_customer_is_not_his_own_reminder(book):
+    for side, told in ((True, 1), (False, 0)):
+        got, ask = _turn(book, {}, "lakshmi ki 2 nelala tablets icha, gurthu cheyyi", [use("leave")], shop_side=side)
+        assert got is None and str(ask.seen).count("the keeper of their shop now") == told
+
+
 def test_what_is_kept_is_known_and_never_mixed_with_what_is_paid(book):
     from app.services import to_pay_talk as tp
 

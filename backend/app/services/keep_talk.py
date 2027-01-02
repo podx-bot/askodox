@@ -269,7 +269,7 @@ def prepare(words: str, before: list[dict[str, Any]], *, ask: Callable[..., dict
 
 
 def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
-         before: Optional[list[dict[str, Any]]] = None, begin: Optional[dict[str, Any]] = None, on_phone: bool = False, list_open: bool = True,
+         before: Optional[list[dict[str, Any]]] = None, begin: Optional[dict[str, Any]] = None, on_phone: bool = False, list_open: bool = True, shop_side: bool = False,
          own: Optional[Callable[[str], str]] = None) -> Optional[dict[str, Any]]:
     """One thing they said -> {"reply", "chips", "state", "wrote", "page", "keep"}; None = not for this talk. ``book`` = DueReminders, ``home`` = FamilyLists,
     ``begin`` = what was offered ({kind, about}) and is looked at now, ``on_phone`` = this app can keep a warranty, ``list_open`` = it has the home's list,
@@ -350,6 +350,8 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
         stands += "\nThis phone's app cannot keep a warranty: `leave` for that."
     if not list_open:
         stands += "\nA buying list cannot be kept on this phone yet: `leave` for that."
+    if shop_side:
+        stands += "\nThey speak as the keeper of their shop now: what a CUSTOMER took (tablets for 2 months), owes or ordered stands in the shop's own books, also when they say remind me: `leave` for that."
     system = SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script"), "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept_words, "waiting": stands}
     messages: list[dict[str, Any]] = []
     for t in [*talk, {"role": "user", "text": shown}]:

@@ -1331,7 +1331,8 @@ def _keep(request: Request, service: Any, words: str, locale: str | None, histor
             done = keep_talk.turn(state if goes_on or begin else {}, words, due_reminders.service(request.app.state.container), family_lists._lists(request), user,
                                   ask=shopkeeper_talk.asker(service), language=language, now=datetime.now(timezone.utc), before=history,
                                   facts=service.attachment_facts_of(message) if FACTS_MARK in message else "", begin=begin if begin else None,
-                                  on_phone=prepared.ON_PHONE in capabilities, list_open=prepared.HOME_LIST in capabilities, own=own)
+                                  on_phone=prepared.ON_PHONE in capabilities, list_open=prepared.HOME_LIST in capabilities, own=own,
+                                  shop_side="seller_mode" in capabilities and shop_talk_on(request, user))
         except keep_talk.ToPay:
             kept.save(key, None)
             return _to_pay(request, service, words, locale, history, message=message, capabilities=capabilities)

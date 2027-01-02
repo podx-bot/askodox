@@ -431,7 +431,7 @@ def cards_block(cards: tuple[str, ...] | list[str] | None = None) -> str:
             "in general, a bill of plain amounts without goods, a poster or quotation file, a RULE for taking orders, an order THEY placed somewhere as a buyer, a market price elsewhere, what GST means or its rates, "
             "counting from a photo, setting up a camera, a picture post for their followers. "
             "ALSO this card: telling people an offer or a price ('ఆఫర్ అందరికీ పంపు', 'chicken 200 ani andariki cheppu', 'how did my offer do'), their shop's own web LINK "
-            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...', the phone number of a customer: 'రమేష్ నంబర్ ఎంత?': the list has it, never say you do not); what their "
+            "('నా షాప్ లింక్ ఇవ్వు', 'na shop link WhatsApp lo pampu', close it, rename it) and their CUSTOMER LIST ('my customers', 'add customer Ravi 98...', the phone number of a customer: 'రమేష్ నంబర్ ఎంత?': the list has it, never say you do not; a customer wants no messages: 'రాజు మెసేజ్‌లు వద్దన్నాడు'); what their "
             "shop's CAMERAS saw today, the work they found, who does it ('ఈ రోజు కెమెరాలు ఏం చూశాయి?', 'camera panulu evariki'), and where an item is kept ('5 లీటర్ల ఆయిల్ ఎక్కడ పెట్టాం?'). "
             "ALSO this card: what reaches their hand when they sell THEIR goods online at a price, or the price that keeps a profit ('ఆన్‌లైన్‌లో 300 కి అమ్మితే నా చేతికి ఎంత?', 'online lo 200 ki ammithe chethiki entha', "
             "'130 పడింది, 40 లాభం మిగలాలంటే ఎంత ధర?'): the talk does the exact sum, never advise, never stock_check, no sum of your own")
