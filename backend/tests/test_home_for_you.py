@@ -95,14 +95,25 @@ def test_the_offer_goes_when_it_was_found(db):
     assert _go(db, GOOD)[0]["offer"] is None
 
 
-def test_the_language_they_speak_in_the_letters_they_read(db):
+def test_the_language_of_the_page_unless_they_read_another(db):
     assert home_for_you.language_of(db, U, "te") == ("te", "native")
     auto_language.learn(db, U, "te", "frize konali")
-    assert home_for_you.language_of(db, U, "en") == ("te", "latin")  # types Telugu in English letters on an English phone
+    assert home_for_you.language_of(db, U, "en") == ("en", "native")  # types Telugu in English letters on an English phone: like the rest of the page
     read_script.save(db, U, "native")
-    assert home_for_you.language_of(db, U, "en") == ("te", "native")
+    assert home_for_you.language_of(db, U, "en") == ("te", "native")  # said that they read Telugu letters
+    auto_language.learn(db, U, "", "always hindi", wish="hi")
+    assert home_for_you.language_of(db, U, "en") == ("hi", "native")
     made = home_for_you.clean(json.dumps({"me": ["Deggara shop chupinchu", "ఫ్రిజ్ చూపించు", "Ee nela kharchu entha?"], "shop": []}), "", "te", "latin", False)
     assert made["me"] == ["Deggara shop chupinchu", "Ee nela kharchu entha?"]
+
+
+def test_what_the_ai_called_private_is_in_no_line():
+    known = 'asked about "maa nannaki sugar undi em tinali" (active)\nbuyer -- walking shoes [active]'
+    raw = json.dumps({"leave_out": ['asked about "maa nannaki sugar undi em tinali" (active)'],
+                      "me": ["Tinali em nannaki", "Walking shoes chupinchu", "Ee nela kharchu entha"], "shop": [],
+                      "offer": {"words": "Nannaki em tinali ani chustunnara?", "say": "chupinchu"}})
+    made = home_for_you.clean(raw, known, "te", "latin", True)
+    assert made["me"] == ["Walking shoes chupinchu", "Ee nela kharchu entha"] and made["offer"] is None
 
 
 def test_memory_off_or_deleted_takes_the_lines_along(db):

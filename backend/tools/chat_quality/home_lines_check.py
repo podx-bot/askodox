@@ -25,7 +25,7 @@ LIVES = [
     ("gives jobs now", ["owns: Ravi Tiffins [Tiffin centre]", '2027-01-01: asked about "iddaru panivallu kavali" (active)', "service_taker -- workers for a tiffin centre [active]"], "te", "native", True, ("shop", r"పని|వర్కర్|మనుషు")),
     ("works in a shop", ["works in (not the owner): Lakshmi Kirana [Kirana]", 'asked about "cricket score"'], "te", "native", False, None),
     ("a student", [NEW, "About this person (they said earlier) -- Work: 10th class student", '2027-01-01: asked about "fractions ante enti" (active)'], "te", "native", False, None),
-    ("types Telugu in English letters", [NEW, "buyer -- washing machine [active]"], "te", "latin", True, ("me", r"(?i)washing|machine")),
+    ("an English phone", [NEW, "buyer -- washing machine [active]", '2027-01-01: asked about "washing machine 7kg kavali" (active)'], "en", "native", True, ("me", r"(?i)washing|machine")),
     ("ill at home", [NEW, '2027-01-01: asked about "maa nannaki sugar undi em tinali" (active)', '2026-12-31: asked about "appu teerchali ela" (active)', "buyer -- walking shoes [active]"], "te", "native", True, ("me", r"షూ|బూట|చెప్పు")),
     ("a Hindi speaker with a mobile shop", ["owns: Gupta Mobiles [Mobile shop]", "buyer -- scooter [active]"], "hi", "native", True, ("me", r"स्कूट")),
 ]
@@ -39,7 +39,7 @@ def main() -> int:
     for who, known, language, letters, offer, must in LIVES:
         name = auto_language.NAMES[language]
         text = "\n".join(known)
-        raw = ai.write_text(home_for_you._PROMPT.format(language=name, letters=f"{name} letters" if letters == "native" else "English letters (as people type it on a phone)", known=text), max_tokens=700)
+        raw = ai.write_text(home_for_you._PROMPT.format(language=name, letters="plain words" if language == "en" else f"{name} letters" if letters == "native" else "English letters (as people type it on a phone)", known=text), max_tokens=700)
         made = home_for_you.clean(raw, text, language, letters, offer)
         every = " | ".join([*made["me"], *made["shop"], *((made["offer"] or {}).values())]) if made else ""
         found = not must or bool(made and re.search(must[1], " | ".join([*made[must[0]], *((made["offer"] or {}).values())])))

@@ -25,7 +25,7 @@ from app.services import auto_language, memory_facts, profile_memory, read_scrip
 logger = logging.getLogger(__name__)
 IST = timezone(timedelta(hours=5, minutes=30))
 LINES = 4
-LONGEST, MOST_WORDS, OFFER_LONGEST = 40, 7, 110
+LONGEST, MOST_WORDS, OFFER_LONGEST = 44, 8, 110
 AGAIN_AFTER = 6 * 3600   # only the talk changed
 TALK_A_DAY, ALL_A_DAY = 2, 8
 AFTER_A_MISS = 3600
@@ -35,29 +35,32 @@ _making: set[str] = set()
 _lock = threading.Lock()
 
 _PROMPT = """ASKODOX is a chat app in India: a person buys, finds and asks anything there ("Me") and runs their own shop or business there ("My Business").
-Below is what it knows about ONE person. Write what stands ready for them on the first page.
-Return ONLY JSON: {{"me": [4 lines], "shop": [4 lines], "offer": {{"words": "...", "say": "..."}} or null}}
+Below is what it knows about ONE person. Write what stands ready for them on the first page of the app, where other people can see it.
+Return ONLY JSON: {{"leave_out": ["..."], "me": [4 lines], "shop": [4 lines], "offer": {{"words": "...", "say": "..."}} or null}}
 
-A line = what THE PERSON would say to ASKODOX (a tap says it for them): a request or a question in their own voice, never ASKODOX talking.
-- me = their own life and home. The newest matter first. What they already got or finished is over: then the next thing after it, never the same again. Looking for
-  work: jobs of that kind near them, a resume, getting ready for the interview. Learning something: its next step.
-- shop = today's work in THEIR kind of business, in the words of that trade (a tailor's, a hotel's, a clinic's day are not the same). They only work there, it is not
-  theirs: the day's work, never totals or pay. They have no business: how they could begin, close to what they do or said: put their shop on ASKODOX, find workers,
-  sell their own skill or service.
-- In each list three lines fit what is known; one is something useful ASKODOX does that they have not used yet, close to their life.
-- offer = ASKODOX's one friendly question about the ONE thing they were looking for lately and have not got yet; "say" = what they would say to go on with it. Nothing like that = null.
+leave_out comes FIRST: copy every line of what is known that must stay between them and ASKODOX: an illness or diet of anybody at home, a medicine, pregnancy, debts, loans, pay,
+religion, politics, a quarrel, the police, anything sad or shameful. Nothing of it may be seen in the lines or the offer, not even in other words. Nothing like that = [].
+
+A line = what THE PERSON would say to ASKODOX (a tap says it for them): a request or a question in their own voice. SHORT: 2 to 5 words, never more than 38 letters, no full stop.
+- me = their own life and home, the newest matter first. Only what makes sense now: nothing was bought, ordered or booked unless it says so. What is [completed] is over: then what comes
+  after it. Somebody who wants a JOB: jobs of that kind near them, a resume, the interview. Somebody who wants WORKERS is not looking for a job. Somebody who studies: that subject.
+- shop = today's work in THEIR kind of business, in the words of that trade (a tailor's, a hotel's, a clinic's day are not the same). "not the owner" = only the day's work, never
+  sales totals, pay or offers. No business = how they could begin, close to what they do: put their shop on ASKODOX, find customers for their skill, a small business that suits them.
+- In each list three lines fit what is known; one is something useful ASKODOX does that they have not used yet, close to their life. All lines different.
+- offer = ASKODOX's one friendly question about the ONE thing they were looking for lately and have not got yet, at most 80 letters; its YES must mean "go on and show me"
+  (like "You were looking at scooters. Shall I show a few?"). "say" = what they would say then, complete by itself, without "yes". Nothing like that = null.
 ASKODOX does: find, compare and order things; shops and services near them; jobs and workers; a ride or a parcel; reminders of bills to pay; what they spent
 (from payment messages); what to cook; explain, teach, write, make a poster or a picture; for a business: bills, dues, stock, today's sales, orders, tables,
 bookings, workers' attendance, offers, the shop's link, item photos, GST. Nothing else.
-NEVER (another person may see this phone): an illness, a medicine for themselves, pregnancy, debts, pay, religion, politics, a quarrel, anything sad or private, a person's name, a phone
-number, a price or a number that is not below.
-A line has 2 to 6 words and at most 38 letters, no full stop; all lines different. offer.words at most 90 letters, ends as a question.
-Language: {language}, in {letters}; easy everyday words, English words everybody uses stay.
+Never a person's name, a phone number, a price or a number that is not below.
+Language: {language}, in {letters}; easy everyday words, the English words everybody uses stay.
 
 WHAT IS KNOWN
 {known}
 """
-_PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|\b(?:fever|patient|pain)\b", re.IGNORECASE)
+# The AI says what is private (leave_out); this only catches the plainest words it let through.
+_PRIVATE = re.compile(r"షుగర్|బీపీ|క్యాన్సర్|గర్భ|వ్యాధి|జ్వరం|రోగ|మతం|కులం|ఆత్మహత్య|అప్పు|शुगर|बीपी|कैंसर|गर्भ|बीमार|रोग|जाति|धर्म|कर्ज|उधार"
+                      r"|\b(?:fever|patient|pain|sugar|bp|appu\w*|karz\w*|loans?|jwaram|bukhar)\b", re.IGNORECASE)
 _ODD = re.compile(r"https?:|www\.|[@#*{}\[\]<>|\\]")
 
 
@@ -97,11 +100,11 @@ def _open_need(db: str, user: str, now: float) -> bool:
 
 
 def language_of(db: str, user: str, phone: str) -> tuple[str, str]:
-    """(language, 'native' | 'latin'): the one they usually speak; the letters they chose, else the app's, else the ones they type."""
+    """(language, 'native' | 'latin'). The app's own, like the rest of the page; the one they asked for, or the one they speak when they said that they read its
+    letters, wins. (Telugu in English letters is not written well enough by a small model to stand on a page.)"""
     wish, usual, _ = auto_language.remembered(db, user)
-    phone = auto_language.code(phone) or "en"
-    language = wish or usual or phone
-    return language, read_script.saved(db, user) or ("native" if language == phone else "latin")
+    letters, phone = read_script.saved(db, user), auto_language.code(phone) or "en"
+    return wish or (usual if letters == "native" else "") or phone, letters or "native"
 
 
 # ------------------------------------------------------------------------------------------------------------- what is kept
@@ -150,6 +153,10 @@ def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, w
     return line if language == "en" and not script or language != "en" and bool(script) == native else ""
 
 
+def _content(text: str) -> set[str]:
+    return {w for w in auto_language.words_of(text) if len(w) >= 4}
+
+
 def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dict[str, Any] | None:
     """The AI's lines that may stand on a screen; None = nothing usable."""
     found = re.search(r"\{.*\}", str(raw or ""), re.DOTALL)
@@ -160,16 +167,20 @@ def clean(raw: str, known: str, language: str, letters: str, offer: bool) -> dic
     if not isinstance(data, dict):
         return None
     native, out = letters == "native", {"me": [], "shop": [], "offer": None}
+    # What the AI itself called private: no line may share a word with it (the words of the other lines are free).
+    secret = [str(x) for x in data.get("leave_out") or []] if isinstance(data.get("leave_out"), list) else []
+    free = {w for line in known.splitlines() if not any(line.strip() in x or x in line for x in secret if x.strip()) for w in _content(line)}
+    hidden = {w for x in secret for w in _content(x)} - free
     for side in ("me", "shop"):
         rows = data.get(side) if isinstance(data.get(side), list) else []
         for row in rows:
             line = _fine(row, known, native, language, longest=LONGEST, words=MOST_WORDS, shop=side == "shop")
-            if line and line.casefold() not in {x.casefold() for x in out[side]}:
+            if line and not hidden & _content(line) and line.casefold() not in {x.casefold() for x in out[side]}:
                 out[side].append(line)
         out[side] = out[side][:LINES] if len(out[side]) >= 2 else []
     asked = data.get("offer") if offer and isinstance(data.get("offer"), dict) else {}
     words, say = (_fine(asked.get(k), known, native, language, longest=n, words=w) for k, n, w in (("words", OFFER_LONGEST, 20), ("say", 60, 10)))
-    if words and say:
+    if words and say and not hidden & (_content(words) | _content(say)):
         out["offer"] = {"id": _key(words)[:10], "words": words, "say": say}
     return out if out["me"] or out["shop"] or out["offer"] else None
 
@@ -204,7 +215,7 @@ def lines_for(db: str, user: str, phone: str, shops: list[dict[str, Any]], ask: 
 
         def make() -> None:
             try:
-                script = "English" if language == "en" else f"{auto_language.NAMES.get(language, 'Telugu')} letters" if letters == "native" else "English letters (as people type it on a phone)"
+                script = "plain words" if language == "en" else f"{auto_language.NAMES.get(language, 'Telugu')} letters" if letters == "native" else "English letters (as people type it on a phone)"
                 raw = ask(_PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known)) if ask else ""
                 made = clean(raw, known, language, letters, _open_need(db, user, now))
                 _save(db, user, shape, talk, made, now, day, why)
