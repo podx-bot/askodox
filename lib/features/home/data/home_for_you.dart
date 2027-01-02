@@ -20,6 +20,7 @@ class AskodoxHomeForYou {
   const AskodoxHomeForYou({
     this.me = const [],
     this.shop = const [],
+    this.shops = const {},
     this.offerId = '',
     this.offerWords = '',
     this.offerSay = '',
@@ -37,6 +38,11 @@ class AskodoxHomeForYou {
     return AskodoxHomeForYou(
       me: lines(json['me']),
       shop: lines(json['shop']),
+      shops: {
+        if (json['shops'] case final Map<Object?, Object?> each)
+          for (final e in each.entries)
+            if (lines(e.value) case final own when own.isNotEmpty) '${e.key}': own,
+      },
       offerId: part('id'),
       offerWords: part('words'),
       offerSay: part('say'),
@@ -45,6 +51,9 @@ class AskodoxHomeForYou {
   }
 
   final List<String> me, shop;
+
+  /// More than one business: each one's own lines, by its id (owner 2027-01-02).
+  final Map<String, List<String>> shops;
   final String offerId, offerWords, offerSay;
 
   /// Offers answered on this phone: yes or no, they never come again.
@@ -52,11 +61,14 @@ class AskodoxHomeForYou {
 
   bool get hasOffer => offerId.isNotEmpty && offerWords.isNotEmpty && offerSay.isNotEmpty && !answered.contains(offerId);
 
-  List<String> asks({required bool seller}) => seller ? shop : me;
+  /// The lines of the place in view. A business the server made none for keeps the fixed lines, never another shop's.
+  List<String> asks({required bool seller, String shop = ''}) =>
+      !seller ? me : shops.isEmpty ? this.shop : shops[shop] ?? const [];
 
   Map<String, Object?> toJson() => {
         'me': me,
         'shop': shop,
+        if (shops.isNotEmpty) 'shops': shops,
         if (offerId.isNotEmpty) 'offer': {'id': offerId, 'words': offerWords, 'say': offerSay},
       };
 }

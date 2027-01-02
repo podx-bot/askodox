@@ -310,7 +310,10 @@ class Desk:
         self.found: dict[str, dict[str, Any]] = {}  # camera work named in this turn
         self.photos: dict[str, dict[str, Any]] = {}
         self.now = today or (lambda: datetime.now(IST))
-        self.shops = [b for b in store.my_businesses(user) if b.get("status") != "closed"][:8]
+        from app.services.home_for_you import _living
+
+        # A shop still being set up counts as "closed" and is theirs all the same: its words were written into their other shop (review 2027-01-02).
+        self.shops = _living(store.my_businesses(user))[:8]
         self.in_view = in_view if any(b["id"] == in_view for b in self.shops) else ""
         self.people: dict[str, dict[str, Any]] = {}
         self.items: dict[str, dict[str, Any]] = {}
@@ -1488,8 +1491,10 @@ def say(c: dict[str, Any], language: str, today: Any) -> str:
                             f"{name}: {much} wasted, {after} left")}[c["kind"]][at]
 
 
-def question(changes: list[dict[str, Any]], language: str, today: Any) -> str:
-    lines = [say(c, language, today) for c in changes]
+def question(changes: list[dict[str, Any]], language: str, today: Any, shops: Any = ()) -> str:
+    """``shops`` = theirs, when there are several: then every line says which one ("Ramesh: paid 500" fits the book of both, review 2027-01-02)."""
+    names = {s["id"]: s["name"] for s in shops} if len(shops) > 1 else {}
+    lines = [f"{shop}: {line}" if (shop := names.get(c.get("business"), "")) and shop not in line else line for c in changes for line in [say(c, language, today)]]
     tells = [c["kind"].startswith("order_") for c in changes]
     ask = (("ఇలా రాయనా?", "ऐसे लिख दूँ?", "Shall I write this?") if not all(tells) else
            ("కస్టమర్‌కి చెప్పనా?", "ग्राहक को बता दूँ?", "Shall I tell the customer?"))[_at(language)]
@@ -1618,7 +1623,9 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     def done(reply: str, *, waits: Any = None, wrote: int = 0, asks: bool = False, chips: tuple[str, ...] = (), billed: str = "", bills: tuple[dict[str, str], ...] = ()) -> dict[str, Any]:
         kept = [*talk, {"role": "user", "text": shown}, {"role": "assistant", "text": reply}][-KEEP_TURNS:]
         return {"reply": reply, "chips": list(CHIPS.get(language, CHIPS["en"])) if asks else list(chips), "wrote": wrote, "calls": calls, "billed": billed, "bills": list(bills),
-                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written}}
+                "state": {"talk": kept, "waiting": waits, "asked": asks, "last": reply, "wrote": written},
+                # The one business this is about, when it is sure: the app stands there (my_places.py).
+                "business": next(iter(about)) if len(about := {str(c.get("business") or "") for c in (waits or {}).get("changes") or []} or {billed}) == 1 else ""}
 
     def write() -> dict[str, Any]:
         good, bad = [], []
@@ -1663,7 +1670,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
     if asked and (said in _YES or said in _SAVE and all(c["kind"] == "purchase" for c in waiting["changes"])):
         return _then_bill(write(), waiting["changes"], desk, ask, language)
     if waiting and said in _YES:  # a yes after other words in between: the exact figures once more, never a guess
-        return done(question(waiting["changes"], language, today), waits=waiting, asks=True)
+        return done(question(waiting["changes"], language, today, desk.shops), waits=waiting, asks=True)
     if waiting and said in _NO:
         return done(("సరే, ఏమీ రాయలేదు.", "ठीक है, कुछ नहीं लिखा।", "Okay, nothing was written.")[at])
     if waiting and said in _EDIT:
@@ -1745,7 +1752,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     show = desk.qr(owed[0]["business"], owed[0]["total"]) if desk.qr and len(owed) == 1 else ""
                     if show:  # their own UPI QR with the amount, for the customer to scan
                         show = "\n[" + ("QR చూపించు", "QR दिखाएँ", "Show the QR")[at] + f"]({show})"
-                    return done(question(changes, language, today) + show, asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": changes})
+                    return done(question(changes, language, today, desk.shops) + show, asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": changes})
                 if name == "confirm":
                     if not asked:
                         raise ToolError("Nothing is waiting for a yes. Use propose first.")
@@ -1761,7 +1768,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                         return done(shop_reach.share_link(desk, given.get("id"), language), waits=waiting)
                     except shop_reach.NoLink as none:  # made at once, after one yes: never "shall I?" in words first
                         first = [desk.check({"kind": "link", "id": none.shop, "on": True}, language)]
-                        return done(question(first, language, today), asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": first})
+                        return done(question(first, language, today, desk.shops), asks=True, waits={"id": uuid.uuid4().hex[:12], "changes": first})
                 if name == "customers" and desk.reach is not None:
                     told = shop_reach.customers(desk, given)
                 elif name == "cameras" and desk.eyes is not None:
@@ -1793,7 +1800,7 @@ def turn(state: dict[str, Any], words: str, desk: Desk, *, ask: Callable[..., di
                     name, due = more.only["name"], rupees(more.only["paise"])
                     tell = (f"{name} బాకీ {due} మాత్రమే ఉంది, {rupees(more.said)} కాదు.", f"{name} का बकाया सिर्फ {due} है, {rupees(more.said)} नहीं।",
                             f"{name} owes only {due}, not {rupees(more.said)}.")[at]
-                    return done(tell + " " + question([more.only], language, today), asks=True,
+                    return done(tell + " " + question([more.only], language, today, desk.shops), asks=True,
                                 waits={"id": uuid.uuid4().hex[:12], "changes": [more.only]})
                 told, failed = str(more), True
             except ToolError as error:

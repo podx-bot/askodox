@@ -53,6 +53,10 @@ class WorkNow(BaseModel):
     agent: str = Field(default="", max_length=30)
     shop: str = Field(default="", max_length=64)
     asked: str = Field(default="", max_length=40)
+    # A bill card, a yes / no or a sum is open on the screen: no question of another kind now.
+    open: bool = False
+    # "asked" = the last answer was the question "for which of them?" / "to buy or to sell?"; "held" = they went back by hand, this talk stays.
+    whose: str = Field(default="", max_length=10)
 
 
 class AssistantRequest(BaseModel):
@@ -136,6 +140,8 @@ class AssistantDecision(BaseModel):
     # Buy / sell switch (owner 2026-11-21): "seller" / "buyer" when the brain offers a one-tap switch to the other
     # side of the app (the person asked for that side's work); the app shows a button, the person taps.
     switch_mode: str | None = None
+    # ... and which of their businesses the app stands in from this answer on (my_places.py); "" = it stays.
+    switch_shop: str = ""
     # A shop on ASKODOX named by the person: its menu as a card inside the chat (capability ``shop_menu``).
     shop_menu: dict[str, Any] | None = None
     # Shopping mode ON and no ASKODOX shop had it: the reply is from outside ASKODOX (the app labels the results).
@@ -480,7 +486,9 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                                      poster=poster_shop.last(db_path, reader, within=1800)) if work is not None else ""
     # A shop talk that is going on (dues, stock, prices, bills, orders, staff): their next words go straight there, no routing first.
     # A photo sent now is not something the talk can see: the chat reads it.
-    talked = None if "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
+    # They went back to Me by hand: the shop talk that was going on does not pull them in again.
+    left = work is not None and work.whose == "held" and "buyer_mode" in capabilities
+    talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
     talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
     talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
     if talked:
@@ -553,6 +561,14 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
                 extra["reading"] = reading
         if standing and _accepts(service.decide, "work_now"):
             extra["work_now"] = standing
+        from app.services import my_places
+
+        # Their own businesses by name (owner 2027-01-02): the app stands in Me or in one of them and goes along with the words.
+        places = _places(request, work.shop if work is not None else "", busy=bool(work is not None and (work.asked or work.open or work.whose))) \
+            if page is None and my_places.CAPABILITY in capabilities and _accepts(service.decide, "places") else None
+        if places is not None:
+            extra["places"] = places
+            lib_key = lib_key if not places["rows"] else None  # knows their shops' names: nobody else's answer
         from app.services import ai_choice
 
         # Chat cards (owner 2026-12-11): only the cards THIS caller may get, only for apps that draw them.
@@ -571,8 +587,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
 
         if decision and decision.get("to_pay"):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
-            if talked and decision.get("switch_mode"):  # a bill of their home said on the shop's side: the app goes along
-                talked.switch_mode = decision["switch_mode"]
+            _go_along(talked, decision)  # a bill of their home said on the shop's side: the app goes along
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -582,8 +597,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             decision = think()
         elif to_pay_talk.perhaps(decision):
             talked = _to_pay(request, service, user_words, locale, history, message=payload.message, capabilities=capabilities)
-            if talked and decision.get("switch_mode"):
-                talked.switch_mode = decision["switch_mode"]
+            _go_along(talked, decision)
             if talked:
                 if on_text is not None:
                     on_text(None)
@@ -606,26 +620,27 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             # the shop has no broiler rate).
             extra["chat_cards"] = tuple(c for c in cards if c not in ("shop_talk", "skill"))
             decision = think()
+        about = str((decision or {}).get("switch_shop") or "") or shop_here  # the business the words are about
         if decision and decision.get("chat_card") == "shop_talk":
             _release_credits(request, metered) if metered else None  # the shop's own books are free for ever
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=about, facts=photo_facts, capabilities=capabilities)
             if talked:
-                return talked
+                return _go_along(talked, decision)
             # The helper could not: the ordinary cards answer, as for everybody else.
             extra["chat_cards"] = tuple(c for c in cards if c != "shop_talk")
             decision = think()
         elif decision and "shop_talk" in cards and _bought_bill_known(request, decision, payload):
             # The bill was read or told before: the talk saves it, a fresh card would ask for the photo again (owner 2026-12-25).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=about, facts=photo_facts, capabilities=capabilities)
             if talked:
                 _release_credits(request, metered) if metered else None
-                return talked
+                return _go_along(talked, decision)
         elif decision and "shop_talk" in cards and "seller_mode" in capabilities and ai_choice.unsure_of_shop(decision):
             # The chat would ask back or open a page; the helper has the books and may know (it hands back what is not its own).
-            talked = _shop_talk(request, service, user_words, locale, history, in_view=shop_here, facts=photo_facts, capabilities=capabilities)
+            talked = _shop_talk(request, service, user_words, locale, history, in_view=about, facts=photo_facts, capabilities=capabilities)
             if talked:
                 _release_credits(request, metered) if metered else None
-                return talked
+                return _go_along(talked, decision)
 
         if decision and decision.get("sums"):
             try:
@@ -733,7 +748,7 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
         # ONE offer, under the first such answer of a chat, until the person has chosen.
         chip = read_script.offer(user_words, locale, str(decision.get("reply") or ""),
                                  heard=str(locale or "")[:2])
-        if chip:
+        if chip and decision.get("action") != "ask_side":  # "for which of them?" has its own answers and no others
             others = [c for c in decision.get("suggestions") or [] if c != chip]
             decision = {**decision, "suggestions": [chip, *others][:5]}
 
@@ -806,6 +821,25 @@ def _signed_user(request: Request) -> str:
         return str(verify_token(bearer, container.settings.session_token_secret) or "") if bearer else ""
     except Exception:
         return ""
+
+
+def _places(request: Request, in_view: str, busy: bool = False) -> dict[str, Any]:
+    """The person's own businesses for the brain. ``in_view`` = the one the app stands in, or stood in last; ``busy`` = the app waits for
+    something it asked: no other question now."""
+    from app.api.routes import pos_frontdesk as desk_routes
+    from app.services import my_places
+
+    user = _signed_user(request)
+    rows = my_places.of(desk_routes._store(request), user) if user else []
+    return {"rows": rows, "in_view": in_view if any(r["id"] == in_view for r in rows) else "", "busy": busy}
+
+
+def _go_along(talked: AssistantDecision | None, decision: dict) -> AssistantDecision | None:
+    """Another talk answers in place of the brain: where the app goes is still what the brain heard."""
+    if talked is not None:
+        talked.switch_mode = decision.get("switch_mode") or talked.switch_mode
+        talked.switch_shop = talked.switch_shop or str(decision.get("switch_shop") or "")
+    return talked
 
 
 def _has_shop(request: Request, user: str) -> bool:
@@ -971,7 +1005,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                started: bool = False, in_view: str = "", facts: str = "", capabilities: Any = ()) -> AssistantDecision | None:
     """One turn of the shop talk, or None (not for it / it failed: the chat goes on as before). ``started`` = only when a talk
     is going on and these words follow it."""
-    from app.services import chat_actions, shop_talk, shopkeeper_talk
+    from app.services import chat_actions, my_places, shop_talk, shopkeeper_talk
 
     user = _signed_user(request)
     if not user:
@@ -1023,6 +1057,7 @@ def _shop_talk(request: Request, service: Any, words: str, locale: str | None, h
                                        **({"made_bills": done["bills"]} if done.get("bills") else {}),  # the app draws the paper
                                        **({"wrote": str(done["wrote"])} if done.get("wrote") else {}),
                                        **({"waits": "yes"} if done["state"].get("waiting") else {})},  # the page in front reads again
+                             switch_shop=done["business"] if done["business"] != in_view and my_places.CAPABILITY in (capabilities or ()) else "",
                              reply_language=str(locale or ""))
 
 
@@ -2104,7 +2139,7 @@ def _own_shop_order(request: Request, payload: "AssistantRequest", decision: dic
         # Shopping mode switch ON in the chat (owner 2026-11-19): every turn looks in ASKODOX-registered shops first;
         # nothing there -> the normal answer, clearly labelled as from outside ASKODOX.
         shopping = "shopping_mode" in (payload.capabilities or [])
-        if not shops and "seller_mode" in (payload.capabilities or []) and decision.get("switch_mode") != "buyer":
+        if not shops and "seller_mode" in (payload.capabilities or []) and decision.get("switch_mode") != "buyer" and not decision.get("buys_here"):
             # Seller side of the app (owner 2026-11-21): an item + quantity is the person's OWN shop work, so other
             # shops' menus are not offered unless a shop was named.
             return decision
@@ -2529,6 +2564,8 @@ class GuideAskIn(BaseModel):
     business_id: str = Field(default="", max_length=60)
     # The phone has the one-setup layout (owner 2026-12-22): directions follow it.
     one_setup: bool = False
+    # ... with one name on top (owner 2027-01-02).
+    place_on_top: bool = False
 
 
 def _guide_shop_items(request: Request, business_id: str) -> str:
@@ -2726,7 +2763,7 @@ def guide_ask(payload: GuideAskIn, request: Request) -> dict:
         app_block += _guide_shop_items(request, payload.business_id)
         from app.services import one_setup
 
-        app_block += one_setup.prompt_block((one_setup.CAPABILITY,) if payload.one_setup else (), tell=False)
+        app_block += one_setup.prompt_block((one_setup.CAPABILITY, *([one_setup.PLACE_ON_TOP] if payload.place_on_top else [])) if payload.one_setup else (), tell=False)
         app_block += one_setup.page_list() if payload.one_setup else ""
     prompt = (
         "You are the friendly ASKODOX app guide talking to a shop owner or customer in India who may not read well. "

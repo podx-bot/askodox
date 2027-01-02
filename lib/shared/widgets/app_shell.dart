@@ -15,6 +15,7 @@ import '../../core/ui/mode_names.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import '../../core/flags/askodox_release_phase.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,7 @@ import '../../features/companion/companion_hub.dart';
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/glasses/glasses_mode.dart';
 import 'askodox_brand.dart';
+import 'askodox_logo.dart';
 import 'package:podx/shared/widgets/askodox_app_bar.dart';
 import '../../core/i18n/app_words.dart';
 
@@ -87,25 +89,19 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     unawaited(_restoreMode());
   }
 
-  /// The side (Me / My Business) the app opens on: kept on the phone, or the one this person's life says (askodoxOpeningSide).
+  /// Where the app opens: as it was left, or where this person's life is (askodoxOpeningSide).
   Future<void> _restoreMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final kept = prefs.getBool(askodoxSideFixedPrefsKey) ?? false; // chosen by hand: it stays
       final last = prefs.getBool(askodoxSellerModePrefsKey) ?? false;
       final left = prefs.getInt(askodoxLeftAtPrefsKey);
-      final opens = kept
-          ? last
-          : askodoxOpeningSide(
-              last: last,
-              ownShop: prefs.getBool(askodoxOwnShopPrefsKey),
-              leftAt: left == null ? null : DateTime.fromMillisecondsSinceEpoch(left),
-              now: DateTime.now());
+      final opens = askodoxOpeningSide(
+          last: last,
+          ownShop: prefs.getBool(askodoxOwnShopPrefsKey),
+          leftAt: left == null ? null : DateTime.fromMillisecondsSinceEpoch(left),
+          now: DateTime.now());
       if (mounted && !AskodoxLinkDoor.cameAsCustomer && opens) {
         ref.read(askodoxSellerModeProvider.notifier).state = true;
-      }
-      if (mounted && kept) {
-        ref.read(askodoxSideFixedProvider.notifier).state = true;
       }
     } catch (_) {
       // No stored side: the app stays on the Buyer side.
@@ -263,6 +259,9 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     final lang = Localizations.localeOf(context).languageCode;
     final isTe = lang == 'te';
     final seller = ref.watch(askodoxSellerModeProvider);
+    // In a business of theirs the whole bar says so, not only the name (owner 2027-01-02, docs/designs/one-name-on-top/).
+    final inShop = AskodoxLook.fresh && seller;
+    final barInk = inShop ? AskodoxLook.dockInk : null;
     // A companion action from outside Main Chat continues the SAME chat.
     void companionAction(AskodoxHubAction action) {
       shell.goBranch(0, initialLocation: true);
@@ -281,15 +280,16 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
       appBar: AskodoxAppBar(
         // The wordmark below IS the logo here: no second logo tile in front of the ☰ (owner phone 2026-12-09).
         brandTile: false,
-        backgroundColor: AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.headerBar,
-        foregroundColor: AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.headerInk,
+        backgroundColor: inShop ? AskodoxLook.dock : AskodoxLook.fresh ? AskodoxLook.bg : AskodoxLook.headerBar,
+        foregroundColor: barInk ?? (AskodoxLook.fresh ? AskodoxLook.text : AskodoxLook.headerInk),
+        systemOverlayStyle: inShop ? SystemUiOverlayStyle.light : null, // the phone's own clock and net on teal
         elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
         toolbarHeight: AskodoxLook.fresh ? 64 : 74,
         titleSpacing: AskodoxLook.fresh ? 8 : 14,
         title: Row(children: [
-          if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe),
+          if (big) const SizedBox(width: 48) else AskodoxHeaderMenuButton(te: isTe, color: barInk),
           // Owner 2026-12-19 (phone screenshot): the name sat in the middle, right against the friend's round photo,
           // so the photo read as part of the logo. The name now starts next to the ☰ and a clear gap
           // ([askodoxHeaderBrandGap]) always stays before the photo / + on every width (FittedBox shrinks the name).
@@ -297,10 +297,15 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
           Expanded(
             child: Align(
               alignment: AlignmentDirectional.centerStart,
-              child: FittedBox(
-                key: const Key('askodoxHeaderWordmark'),
-                fit: BoxFit.scaleDown,
-                child: AskodoxBrand(size: AskodoxLook.fresh ? 32 : 30, onDark: !AskodoxLook.fresh),
+              // A long business name takes its room: then the logo stands alone, never as letters nobody can read.
+              child: LayoutBuilder(
+                builder: (context, room) => FittedBox(
+                  key: const Key('askodoxHeaderWordmark'),
+                  fit: BoxFit.scaleDown,
+                  child: AskodoxLook.fresh && room.maxWidth < 110
+                      ? const AskodoxLogo(size: 34)
+                      : AskodoxBrand(size: AskodoxLook.fresh ? 32 : 30, onDark: inShop || !AskodoxLook.fresh),
+                ),
               ),
             ),
           ),
@@ -329,6 +334,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
             AskodoxMarkButton(
               key: const Key('askodoxHeaderNewChat'),
               mark: AskodoxMark.newChat,
+              color: barInk,
               label: askodoxWords(isTe, 'కొత్త చాట్', 'New chat'),
               onPressed: () => askodoxStartNewChat(ref, context),
             )

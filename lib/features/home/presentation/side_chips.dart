@@ -231,24 +231,3 @@ class _AskodoxSideChipsState extends State<AskodoxSideChips> {
     });
   }
 }
-
-/// "ఇక్కడి నుంచి నా బిజినెస్": the talk moved to the other side by itself.
-class AskodoxSideLine extends StatelessWidget {
-  const AskodoxSideLine({super.key, required this.seller, required this.te});
-  final bool seller, te;
-
-  @override
-  Widget build(BuildContext context) => Center(
-        child: Container(
-          key: ValueKey('askodoxSideLine-${seller ? 'seller' : 'buyer'}'),
-          margin: const EdgeInsets.symmetric(vertical: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-          decoration: BoxDecoration(color: AskodoxLook.raised, borderRadius: BorderRadius.circular(16)),
-          child: Text(
-              seller
-                  ? askodoxWords(te, 'ఇక్కడి నుంచి నా బిజినెస్', 'From here: My Business')
-                  : askodoxWords(te, 'ఇక్కడి నుంచి నేను', 'From here: Me'),
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AskodoxLook.accentInk)),
-        ),
-      );
-}

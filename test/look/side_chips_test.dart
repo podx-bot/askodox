@@ -24,6 +24,7 @@ import 'package:podx/core/providers/backend_providers.dart';
 import 'package:podx/core/providers/offline_providers.dart';
 import 'package:podx/core/startup/startup_hint.dart';
 import 'package:podx/core/ui/ui_switches.dart';
+import 'package:podx/features/agents/agent_picker.dart' show askodoxAgentProvider;
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/features/home/presentation/askodox_primary_home_screen.dart' show askodoxAssistantServiceProvider;
@@ -69,10 +70,11 @@ void main() {
   tearDown(() {
     AskodoxLook.setFresh(false);
     askodoxSellerMode = false;
-    askodoxAutoSide = false;
     askodoxWorkNow
       ..agent = ''
       ..shop = ''
+      ..whose = ''
+      ..open = false
       ..ask('');
   });
 
@@ -138,7 +140,7 @@ void main() {
 
     // Buying: the answer's choices open by themselves at the side, not under the answer.
     await say('రేపు 2 కేజీల చికెన్ కావాలి', {'reply': 'దగ్గరలో 3 షాపులు ఉన్నాయి. ఎలా చూపించను?', 'suggestions': ['దగ్గర షాపు', 'తక్కువ ధర', 'ఇంటికి తెప్పించు']});
-    expect((sent.last['capabilities']! as List), containsAll(['auto_side', 'side_on_button', 'buyer_mode']));
+    expect((sent.last['capabilities']! as List), containsAll(['auto_side', 'side_on_button', 'place_on_top', 'buyer_mode']));
     expect(chip(0), findsOneWidget);
     expect(find.byKey(const Key('askodoxSuggestionChips')), findsNothing);
     final answer = tester.getRect(find.byKey(const ValueKey('askodoxBubble-1')));
@@ -159,7 +161,7 @@ void main() {
     await say('ఈ రోజు ఎంత అమ్మాను?', {'reply': 'ఈ రోజు 6 బిల్లులు, మొత్తం ₹480.', 'switch_mode': 'seller', 'suggestions': ['బిల్లు చేయి', 'బాకీలు']});
     expect(box.read(askodoxSellerModeProvider), isTrue);
     expect(find.byKey(const ValueKey('askodoxSideLine-seller')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxHeaderSide'))).data, 'నా బిజినెస్');
+    expect(tester.widget<Text>(find.byKey(const Key('askodoxHeaderSide'))).data, 'చికెన్ మరియు మటన్ షాప్', reason: 'the business by its own name');
     expect(find.byKey(const ValueKey('askodoxSwitchMode-seller')), findsNothing, reason: 'nothing to tap: it is done');
     await _save(tester, 'side-4-shop');
     await say('ధన్యవాదాలు చెప్పు', {'reply': 'సంతోషం.'});
@@ -167,35 +169,23 @@ void main() {
     expect(chips, findsNothing, reason: 'an answer without choices opens nothing');
     expect(tab, findsOneWidget);
 
-    // A tap on the name at the top goes to the other side, the next one comes back; Auto stays Auto.
-    final top = find.byKey(const Key('askodoxHeaderSideSwitch'));
-    expect(tester.getSize(top).height, greaterThanOrEqualTo(48));
-    await tester.tap(top);
-    await _frames(tester, 4);
-    expect(box.read(askodoxSellerModeProvider), isFalse);
-    expect(tester.widget<Text>(find.byKey(const Key('askodoxHeaderSide'))).data, 'నేను');
-    expect(box.read(askodoxSideFixedProvider), isFalse);
-    await _save(tester, 'side-4b-tapped');
-    await tester.tap(top);
-    await _frames(tester, 4);
-    expect(box.read(askodoxSellerModeProvider), isTrue);
-
-    // From the shop's side, words about something to buy move it back by themselves.
+    // From the shop's side, words about something to buy move it back by themselves (the name on top itself:
+    // test/look/one_name_on_top_test.dart).
+    expect(tester.getSize(find.byKey(const Key('askodoxHeaderSideSwitch'))).height, greaterThanOrEqualTo(48));
     await say('frize konali', {'reply': 'Enta pedda fridge kavali?', 'switch_mode': 'buyer'});
     expect(box.read(askodoxSellerModeProvider), isFalse);
     expect(find.byKey(const ValueKey('askodoxSideLine-buyer')), findsOneWidget);
-    await tester.tap(top);
-    await _frames(tester, 4);
 
-    // Chosen by hand: the words move nothing, the old one-tap offer comes instead.
-    box.read(askodoxSideFixedProvider.notifier).state = true;
+    // A work chosen by hand: the words move nothing, one chip offers it instead.
+    box.read(askodoxAgentProvider.notifier).state = 'money';
     await _frames(tester, 4);
-    await say('నాకు ఒక చీర కావాలి', {'reply': 'ఎంతలో కావాలి?', 'switch_mode': 'buyer', 'suggestions': ['1,000 లోపు', '3,000 లోపు']});
-    expect((sent.last['capabilities']! as List), isNot(contains('auto_side')));
-    expect((sent.last['capabilities']! as List), contains('side_on_button'), reason: 'the way to a page is the new one all the same');
-    expect(box.read(askodoxSellerModeProvider), isTrue);
-    expect(find.byKey(const ValueKey('askodoxSwitchMode-buyer')), findsOneWidget);
+    await say('మా షాప్‌లో బాకీలు ఎంత?', {'reply': 'మొత్తం ₹1,250 బాకీ.', 'switch_mode': 'seller', 'suggestions': ['ఎవరివి?', 'గుర్తు చేయి']});
+    expect(box.read(askodoxSellerModeProvider), isFalse);
+    expect(find.byKey(const ValueKey('askodoxSwitchMode-seller')), findsOneWidget);
     await _save(tester, 'side-5-kept');
+    await tester.tap(find.byKey(const ValueKey('askodoxSwitchMode-seller')));
+    await _frames(tester, 6);
+    expect(box.read(askodoxSellerModeProvider), isTrue);
     expect(tester.takeException(), isNull);
 
     // A big job opens its own page: its small jobs stand at the same tab.

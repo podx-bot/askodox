@@ -190,7 +190,7 @@ def prompt_for(rows: List[sqlite3.Row], whole: bool = False) -> str:
     # Owner 2026-12-30: "open the three lines" for a page that had moved read as "unsure", for nothing here said where pages are.
     if facts or any(w in str(r["answer"] or "").casefold() for r in rows for w in ("\u2630", "menu", "మెను", "గీత", "मेनू")):
         facts += ("\nWHERE THINGS ARE IN THE APP (an answer that sends the person elsewhere for them is wrong; phones differ: the Me / My Business "
-                  "choice is on the button beside + on new ones, under \u2630 on others, both are right):\n" + one_setup.LAYOUT_AUTO + one_setup.page_list())
+                  "choice is the name at the top of the chat on the newest ones, on the button beside + or under \u2630 on others, all are right):\n" + one_setup.LAYOUT_TOP + one_setup.page_list())
     turns = []
     for n, r in enumerate(rows):
         talk = "\n".join(f"  {'person' if t['role'] == 'user' else 'app'}: {t['text']}" for t in json.loads(r["talk"]))

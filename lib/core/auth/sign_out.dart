@@ -122,6 +122,7 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.money.layout.v1.buyer.side',
   'askodox.money.layout.v1.seller.side',
   'askodox.money.shop.v1',
+  'askodox.place.name.v1',
   'askodox.flow.hidden_day.v1', // the asks this person put away for today
   'askodox.pagequestion.off.v1', // the pages whose advice question this person does not want
   'askodox.teach.v1', // the explaining cards this person has read or taken away (owner 2026-12-29)
