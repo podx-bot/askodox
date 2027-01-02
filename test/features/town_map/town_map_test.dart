@@ -143,10 +143,12 @@ void main() {
 
   testWidgets('small phone with big letters: nothing runs over, the button can be pressed', (tester) async {
     await _pump(tester, _Api(_order()), size: const Size(320, 568), letters: 1.6);
+    expect(tester.takeException(), isNull, reason: 'the order page itself');
     await tester.scrollUntilVisible(find.byKey(const Key('askodoxTownBig')), 60, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byKey(const Key('askodoxTownBig')));
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    final wrong = tester.takeException();
+    expect(wrong, isNull, reason: wrong is FlutterError ? wrong.toStringDeep() : '');
     expect(tester.getSize(find.byKey(const Key('town'))).height, greaterThan(150), reason: 'the words never push the town out');
     await tester.ensureVisible(find.byKey(const Key('askodoxTownCall')));
     await tester.pumpAndSettle();
