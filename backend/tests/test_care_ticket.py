@@ -190,9 +190,9 @@ def test_with_the_account_the_words_and_the_page_go(food):
 def test_the_same_number_on_a_shops_link_is_forgotten_too(food):
     oid = food.came()
     food.care.report(oid, "bad", BUYER, words="చల్లగా ఉంది")
-    food.set(oid, customer_user=BUYER.replace("app-phone-", "weblink-"))
     with food.store._tx() as conn:
-        order_care.erase_in(conn, BUYER)
+        conn.execute("UPDATE pos_desk_orders SET customer_user = 'weblink-9000000001' WHERE id = ?", (oid,))
+        order_care.erase_in(conn, "app-phone-919000000001")  # a Firebase sign-in has the 91, the link page has not
         assert conn.execute("SELECT COUNT(*) FROM care_said").fetchone()[0] == 0
 
 
