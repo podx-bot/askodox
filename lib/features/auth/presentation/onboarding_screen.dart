@@ -19,6 +19,7 @@ import '../../../core/net/outbound_clicks.dart' show askodoxOpenOutside;
 import '../../../config/router/app_router.dart' show appRouterProvider;
 import '../../../core/api/api_models.dart';
 import '../../../core/auth/app_restart.dart';
+import '../../../core/i18n/app_words.dart' show askodoxInWords;
 import '../../../core/auth/auth_log.dart';
 import '../../../core/auth/pending_code.dart';
 import '../../../core/auth/phone_auth.dart';
@@ -138,6 +139,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _termsTicked = false;
   final _termsScroll = ScrollController();
   static const _termsKey = 'askodox.terms.accepted.v1';
+
+  /// The first open was begun (a language chosen) and the terms are not accepted yet: closed there, it goes on with the terms.
+  static const _openingKey = 'askodox.opening.begun.v1';
   bool _guideIntroAsked = false;
 
   /// Owner 2026-12-07: every sign-up step says its one line by itself (once), from the very first screen.
@@ -305,8 +309,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       // Language already chosen on this phone (e.g. after sign-out): start at
       // the number; the language stays one tap away.
       _step = 1;
-      _pre = 4;
-      _preSkipped = true;
+      final begun = !widget.signIn && prefs.getBool(_openingKey) == true;
+      _pre = begun ? 3 : 4;
+      _preSkipped = !begun;
     } else {
       _languageCode = _deviceLanguageCode();
       _usingDeviceLanguage = true;
@@ -430,7 +435,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final network = failure.type == ApiFailureType.network || failure.type == ApiFailureType.timeout;
     askodoxAuthLog('$stage.failed', {'http': failure.statusCode ?? 'none', 'type': failure.type.name});
     _sendTrace('failed', stage: stage, code: 'http-${failure.statusCode ?? failure.type.name}');
-    _announce(network ? _t('network') : (failure.message ?? failure.localizedMessage(_languageCode)), retry: network);
+    final wrong = (failure.message ?? '').trim() == askodoxOpeningWords['wrongOtp']!.$1;
+    _announce(network ? _t('network') : (wrong ? _t('wrongOtp') : failure.message ?? failure.localizedMessage(_languageCode)),
+        retry: network);
   }
 
   void _say(String code, {required String stage, String? detail}) {
@@ -443,7 +450,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // The Firebase error code is always shown so a problem can be reported
     // exactly; for 'unknown' Firebase's own (redacted) message is added.
     final extra = code == 'unknown' && detail != null && detail.isNotEmpty ? ' – $detail' : '';
-    _announce('${_languageCode == 'te' ? te : en} (Firebase: $code$extra)',
+    _announce('${_languageCode == 'te' ? te : askodoxInWords(en)} (Firebase: $code$extra)',
         retry: network || code == 'unknown');
   }
 
@@ -480,6 +487,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
+  /// A passing line never lies over the page's main button.
+  static const _aboveButton = EdgeInsets.fromLTRB(20, 0, 20, 100);
+
   /// Every failure is visible: inline under the form AND as a snackbar above
   /// the keyboard (the inline text alone can sit behind the keyboard).
   void _announce(String message, {bool retry = false}) {
@@ -495,7 +505,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       key: const Key('askodoxSignInErrorSnack'),
       content: Text(message),
       behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 6),
+      margin: _aboveButton,
+      duration: const Duration(seconds: 5),
     ));
   }
 
@@ -630,7 +641,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Both ways failed: say why Google SMS was not used, then why the fallback failed.
         final (en, te) = askodoxPhoneAuthMessage(_firebaseFallbackCode!);
         askodoxAuthLog('send_otp.fallback_failed', {'firebase': _firebaseFallbackCode, 'http': result.failure.statusCode ?? 'none'});
-        _announce('${_languageCode == 'te' ? te : en} (Firebase: $_firebaseFallbackCode)\n'
+        _announce('${_languageCode == 'te' ? te : askodoxInWords(en)} (Firebase: $_firebaseFallbackCode)\n'
             '${result.failure.message ?? result.failure.localizedMessage(_languageCode)}');
         return;
       }
@@ -720,7 +731,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_autoResent || !ref.read(askodoxPhoneAuthProvider).available) {
       _startCountdown(0);
       final (en, te) = askodoxPhoneAuthMessage(code);
-      _announce(_languageCode == 'te' ? te : en, retry: true);
+      _announce(_languageCode == 'te' ? te : askodoxInWords(en), retry: true);
       return;
     }
     _autoResent = true;
@@ -739,6 +750,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       key: const Key('askodoxSignInInfoSnack'),
       content: Text(message),
       behavior: SnackBarBehavior.floating,
+      margin: _aboveButton,
       duration: const Duration(seconds: 5),
     ));
   }
@@ -800,6 +812,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!mounted) return;
     FocusScope.of(context).unfocus();
+    ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar(); // what was wrong with the code is over
     AskodoxAppPictures.instance.warm([askodoxOpeningPictures.bag, askodoxOpeningPictures.owner]);
     setState(() => _step = 3);
     // The mic stands first now (owner 2027-01-02): the keyboard opens when the person taps the box. A browser has no such mic.
@@ -943,6 +956,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _chooseLanguage(String code) {
     final normalized = AskodoxLanguageCatalog.normalize(code);
     ref.read(appSettingsProvider.notifier).setLocale(Locale(normalized));
+    if (_pre < 4) unawaited(SharedPreferences.getInstance().then((prefs) => prefs.setBool(_openingKey, true)).catchError((Object _) => false));
     setState(() {
       _languageCode = normalized;
       _usingDeviceLanguage = false;
@@ -1087,7 +1101,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         _hear(),
       ]);
 
-  Widget _title(String key) => Text(_t(key), style: askodoxOpeningTitle(AskodoxLook.text));
+  Widget _title(String key) => AskodoxOpeningTitle(_t(key));
 
   /// What went wrong stands right under the thing it is about, with the way out.
   List<Widget> _trouble() => [
@@ -1223,6 +1237,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_termsKey, true);
+      await prefs.remove(_openingKey);
     } catch (_) {}
     if (!mounted) return;
     setState(() {
@@ -1290,7 +1305,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           _top(),
           _title('codeTitle'),
           const SizedBox(height: 4),
-          Text('${_t('codeSent')} ${_e164 == null ? _mobile.text.trim() : askodoxDisplayPhone(_e164!)}',
+          Text('${_t('codeSent')} ${_e164 == null ? _mobile.text.trim() : askodoxDisplayPhone(_e164!).replaceAll(' ', '\u00A0')}', // a number never breaks in two
               key: const Key('askodoxOtpSentTo'), style: askodoxOpeningText(AskodoxLook.text, 17)),
           if (_channel != null)
             Text(
@@ -1411,6 +1426,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           onSubmitted: (_) => _nameDone(),
           decoration: InputDecoration(
               hintText: kIsWeb ? _t('name') : _t('nameHint'),
+              hintMaxLines: 2,
               hintStyle: askodoxOpeningText(AskodoxLook.muted, 18)),
         ),
         ..._trouble(),

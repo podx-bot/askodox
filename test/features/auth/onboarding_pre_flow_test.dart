@@ -32,7 +32,7 @@ void main() {
       GoRoute(path: '/', builder: (_, __) => const Scaffold(body: Text('HOME'))),
       GoRoute(path: '/onboarding', builder: (_, __) => const OnboardingScreen()),
     ]);
-    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    await tester.binding.setSurfaceSize(const Size(400, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -205,6 +205,26 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('mobile-input')), '+971 50');
     await tester.pump();
     expect(line, findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('closed between the language and the terms: the next open goes on with the terms, never past them', (tester) async {
+    await open(tester, size: const Size(390, 800));
+    await tester.tap(find.byKey(const Key('askodoxOpeningBegin')));
+    await _settle(tester);
+    await tester.ensureVisible(find.byKey(const ValueKey('askodoxLanguageBox-hi')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('askodoxLanguageBox-hi')));
+    await _settle(tester);
+    final prefs = await SharedPreferences.getInstance();
+    final kept = {for (final k in prefs.getKeys()) k: prefs.get(k)!};
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    await open(tester, size: const Size(390, 800), kept: kept);
+    expect(find.byKey(const Key('askodoxTermsAccept')), findsOneWidget);
+    expect(find.text('हमारे बीच\nछह बातें'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mobile-input')), findsNothing);
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });

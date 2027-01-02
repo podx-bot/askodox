@@ -67,7 +67,7 @@ class AskodoxDataNote extends StatelessWidget {
         Icon(Icons.lock_outline_rounded, size: 14, color: AskodoxLook.muted),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.3)),
+          child: Text(text, style: TextStyle(fontSize: 12, color: AskodoxLook.muted, height: 1.5)),
         ),
         TextButton(
           key: Key('askodoxDataNoteMore-$id'),

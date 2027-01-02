@@ -79,6 +79,7 @@ const askodoxOpeningWords = <String, (String, String)>{
   'use-job_seeker': ('I am looking for work', 'పని వెతుకుతున్నాను'),
   'invalidMobile': ('Enter a valid mobile number with country code.', 'సరైన మొబైల్ నంబర్ టైప్ చేయండి.'),
   'invalidOtp': ('Enter the 6-digit OTP.', '6 అంకెల కోడ్ టైప్ చేయండి.'),
+  'wrongOtp': ('Incorrect OTP.', 'కోడ్ తప్పు. SMS చూసి మళ్ళీ వేయండి.'),
   'invalidName': ('Enter your name.', 'మీ పేరు చెప్పండి, లేదా టైప్ చేయండి.'),
   'network': ('No connection. Check the internet and try again.', 'కనెక్షన్ లేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.'),
   'waitResend': (

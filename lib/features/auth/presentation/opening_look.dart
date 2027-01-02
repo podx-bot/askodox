@@ -54,7 +54,7 @@ ThemeData askodoxOpeningTheme(ThemeData base) {
       style: TextButton.styleFrom(
         minimumSize: const Size(48, 48),
         foregroundColor: AskodoxLook.accentText,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
+        padding: EdgeInsets.zero,
         textStyle: word.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
@@ -77,6 +77,55 @@ TextStyle askodoxOpeningText(Color color, [double size = 17]) =>
     TextStyle(
         fontFamily: AskodoxLook.freshFont, fontFamilyFallback: askodoxFontFallback, fontSize: size, height: 1.5, color: color);
 
+/// A page's one big line. It is large already: with the phone's letters set very big it grows only a little, so it never fills the page.
+class AskodoxOpeningTitle extends StatelessWidget {
+  const AskodoxOpeningTitle(this.text, {super.key, this.color, this.size = 28, this.align});
+  final String text;
+  final Color? color;
+  final double size;
+  final TextAlign? align;
+
+  @override
+  Widget build(BuildContext context) => Text(text,
+      textAlign: align,
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+      style: askodoxOpeningTitle(color ?? AskodoxLook.text, size));
+}
+
+/// The drawn logo on its teal tile; with [name] the whole lockup in one line.
+class AskodoxOpeningLogo extends StatelessWidget {
+  const AskodoxOpeningLogo({super.key, required this.size, this.name = false});
+  final double size;
+  final bool name;
+
+  static Widget word(double fontSize) => Text.rich(
+        const TextSpan(children: [
+          TextSpan(text: 'ASKO'),
+          TextSpan(text: 'DOX', style: TextStyle(color: AskodoxBrand.brandLight)),
+        ]),
+        maxLines: 1,
+        semanticsLabel: 'ASKODOX',
+        textScaler: TextScaler.noScaling,
+        style: AskodoxBrand.wordStyle(fontSize, onDark: true),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(color: AskodoxLook.dockRaised, borderRadius: BorderRadius.circular(size * .26)),
+      child: CustomPaint(size: Size.square(size), painter: const AskodoxLogoPainter(boxed: false)),
+    );
+    if (!name) return mark;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [mark, const SizedBox(width: 12), word(size * .62)]),
+    );
+  }
+}
+
 /// Where the person is, as short bars ("step 2 of 5" for a screen reader).
 class AskodoxOpeningSteps extends StatelessWidget {
   const AskodoxOpeningSteps({super.key, required this.step, required this.of});
@@ -86,15 +135,20 @@ class AskodoxOpeningSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         label: '$step / $of',
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          for (var i = 1; i <= of; i++)
-            Container(
-              width: i <= step ? 30 : 20,
-              height: 7,
-              margin: const EdgeInsetsDirectional.only(end: 6),
-              decoration: BoxDecoration(color: i <= step ? AskodoxLook.accent : AskodoxLook.line, borderRadius: BorderRadius.circular(4)),
-            ),
-        ]),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 1; i <= of; i++)
+              Container(
+                width: i <= step ? 30 : 20,
+                height: 7,
+                margin: const EdgeInsetsDirectional.only(end: 6),
+                decoration:
+                    BoxDecoration(color: i <= step ? AskodoxLook.accent : AskodoxLook.line, borderRadius: BorderRadius.circular(4)),
+              ),
+          ]),
+        ),
       );
 }
 
@@ -143,7 +197,6 @@ class AskodoxOpeningFrame extends StatelessWidget {
     super.key,
     this.picture,
     this.pictureIcon = Icons.check_rounded,
-    this.share = .40,
     this.keyboard = false,
     this.scroll,
     this.scrollKey,
@@ -153,7 +206,6 @@ class AskodoxOpeningFrame extends StatelessWidget {
 
   final String? picture;
   final IconData pictureIcon;
-  final double share;
   final bool keyboard;
   final ScrollController? scroll;
   final Key? scrollKey;
@@ -164,7 +216,7 @@ class AskodoxOpeningFrame extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final pad = MediaQuery.paddingOf(context);
         final wide = picture != null && box.maxWidth >= 840;
-        final above = picture != null && !wide && !keyboard && box.maxHeight >= askodoxOpeningPictureFrom ? box.maxHeight * share : 0.0;
+        final above = picture != null && !wide && !keyboard && box.maxHeight >= askodoxOpeningPictureFrom ? box.maxHeight * (box.maxHeight < 720 ? .32 : .40) : 0.0;
         final sheet = KeyedSubtree(
           key: const ValueKey('askodoxOpeningSheet'),
           child: Material(
@@ -232,26 +284,9 @@ class AskodoxOpeningWelcome extends StatelessWidget {
         final wide = box.maxWidth >= 840;
         final small = box.maxHeight < askodoxOpeningPictureFrom;
         final name = Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            width: small ? 56 : 72,
-            height: small ? 56 : 72,
-            decoration: BoxDecoration(color: AskodoxLook.dockRaised, borderRadius: BorderRadius.circular(small ? 15 : 19)),
-            child: CustomPaint(size: Size.square(small ? 56 : 72), painter: const AskodoxLogoPainter(boxed: false)),
-          ),
+          AskodoxOpeningLogo(size: small ? 56 : 72),
           const SizedBox(height: 12),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text.rich(
-              TextSpan(children: const [
-                TextSpan(text: 'ASKO'),
-                TextSpan(text: 'DOX', style: TextStyle(color: AskodoxBrand.brandLight)),
-              ]),
-              maxLines: 1,
-              semanticsLabel: 'ASKODOX',
-              textScaler: TextScaler.noScaling,
-              style: AskodoxBrand.wordStyle(small ? 30 : 38, onDark: true),
-            ),
-          ),
+          FittedBox(fit: BoxFit.scaleDown, child: AskodoxOpeningLogo.word(small ? 30 : 38)),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -349,12 +384,12 @@ class AskodoxOpeningLanguages extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
                         const Expanded(
-                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxBrand(size: 36, onDark: true))),
+                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxOpeningLogo(size: 40, name: true))),
                         corner,
                       ]),
                       const SizedBox(height: 12),
                       Row(children: [
-                        Expanded(child: Text(title, style: askodoxOpeningTitle(AskodoxLook.dockInk, 28))),
+                        Expanded(child: AskodoxOpeningTitle(title, color: AskodoxLook.dockInk)),
                         if (picture) ...[
                           const SizedBox(width: 14),
                           ClipRRect(
@@ -471,7 +506,7 @@ class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
   Widget _page((String, String, IconData) p) => LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 840;
         final words = Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(_w('${p.$1}Title'), textAlign: TextAlign.center, style: askodoxOpeningTitle(AskodoxLook.dockInk, 30)),
+          AskodoxOpeningTitle(_w('${p.$1}Title'), align: TextAlign.center, color: AskodoxLook.dockInk, size: box.maxHeight < 480 ? 25 : 30),
           const SizedBox(height: 8),
           Text(_w('${p.$1}Sub'), textAlign: TextAlign.center, style: askodoxOpeningText(AskodoxLook.dockSoft, 18)),
         ]);
@@ -482,33 +517,35 @@ class _AskodoxOpeningSlidesState extends State<AskodoxOpeningSlides> {
             Expanded(child: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(40), child: words))),
           ]);
         }
-        final high = box.maxHeight * .68;
-        return SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Column(children: [
-            SizedBox(
-              height: high,
-              width: double.infinity,
-              child: Stack(fit: StackFit.expand, children: [
-                picture,
-                // The picture's lower edge goes over into the page.
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Container(
-                    height: high * .22,
+        // The words get the room they need (long languages, big letters); the picture takes the rest, at most two thirds.
+        return Column(children: [
+          Expanded(
+            child: Stack(fit: StackFit.expand, children: [
+              picture,
+              // The picture's lower edge goes over into the page.
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: FractionallySizedBox(
+                  heightFactor: .24,
+                  widthFactor: 1,
+                  child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [AskodoxLook.dock.withValues(alpha: 0), AskodoxLook.dock]),
+                          colors: [AskodoxLook.dock.withValues(alpha: 0), AskodoxLook.dock, AskodoxLook.dock],
+                          stops: const [0, .94, 1]),
                     ),
                   ),
                 ),
-              ]),
-            ),
-            Padding(padding: const EdgeInsets.fromLTRB(24, 8, 24, 12), child: words),
-          ]),
-        );
+              ),
+            ]),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight * .32, maxHeight: box.maxHeight * .78, minWidth: double.infinity),
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(24, 6, 24, 12), child: words),
+          ),
+        ]);
       });
 
   @override

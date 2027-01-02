@@ -17,6 +17,7 @@ import 'package:podx/core/auth/phone_auth.dart';
 import 'package:podx/core/auth/sms_code_listener.dart';
 import 'package:podx/core/persistence/local_store.dart';
 import 'package:podx/core/providers/backend_providers.dart';
+import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/auth/presentation/onboarding_screen.dart';
 import 'package:podx/features/home/presentation/question_mic.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,7 +64,9 @@ Future<void> _save(WidgetTester tester, String name) async {
   });
 }
 
-Future<void> _open(WidgetTester tester, Size size, {double letters = 1, bool dark = false}) async {
+Future<void> _open(WidgetTester tester, Size size, {double letters = 1, bool dark = false, String phone = 'en'}) async {
+  tester.platformDispatcher.localeTestValue = Locale(phone);
+  addTearDown(tester.platformDispatcher.clearLocaleTestValue);
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
   tester.view.padding = const FakeViewPadding(top: 56, bottom: 32);
@@ -172,27 +175,31 @@ void main() {
     await lookFont('MaterialIcons', ['$material/MaterialIcons-Regular.otf']);
   });
   setUp(() {
+    askodoxGuideSwitchOn = false; // as in the real app (askodoxApplyOwnerUi)
     AskodoxAppPictures.instance.fetch = (name) async => Uint8List.fromList(File('$_files/$name').readAsBytesSync());
   });
-  tearDown(() => AskodoxAppPictures.instance.fetch = null);
+  tearDown(() {
+    AskodoxAppPictures.instance.fetch = null;
+    askodoxGuideSwitchOn = true;
+  });
 
   testWidgets('a phone, Telugu: first open to Home', (tester) async {
-    await _open(tester, const Size(360, 780));
+    await _open(tester, const Size(360, 780), phone: 'te');
     await _walk(tester, 'te', 'te');
   });
 
   testWidgets('a small phone with big letters, Tamil', (tester) async {
-    await _open(tester, const Size(320, 568), letters: 1.3);
+    await _open(tester, const Size(320, 568), letters: 1.3, phone: 'ta');
     await _walk(tester, 'small-ta', 'ta', said: 'என் பெயர் முத்துலட்சுமி');
   });
 
   testWidgets('Malayalam, the longest words, on a phone', (tester) async {
-    await _open(tester, const Size(360, 740), letters: 1.15);
+    await _open(tester, const Size(360, 740), letters: 1.15, phone: 'ml');
     await _walk(tester, 'ml', 'ml', said: 'എന്റെ പേര് രാധാകൃഷ്ണൻ');
   });
 
   testWidgets('a tablet lying down, Hindi, dark', (tester) async {
-    await _open(tester, const Size(1180, 820), dark: true);
+    await _open(tester, const Size(1180, 820), dark: true, phone: 'hi');
     await _walk(tester, 'tablet-hi', 'hi', said: 'मेरा नाम राजेश कुमार है');
   });
 }
