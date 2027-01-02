@@ -67,7 +67,7 @@ jobs:
           grep -E 'Traceback|Error:' out/server.log | sort | uniq -c | sort -rn | head -60 > out/server_errors.txt || true
           python3 tool/demo_world/trace_summary.py out/server.log > out/server_traces.txt || true
           cat out/server_5xx_count.txt; head -30 out/server_errors.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: kits-and-load
@@ -103,7 +103,7 @@ jobs:
             --dart-define=ASKODOX_API_BASE_URL=http://10.0.2.2:8765 \
             --dart-define=ASKODOX_PHASE2=true
           mkdir -p app && cp build/app/outputs/flutter-apk/app-debug.apk app/askodox-demo.apk && cp build/demo_world/routes.json app/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: demo-app
           path: app/
@@ -197,7 +197,7 @@ jobs:
           mkdir -p out/phone
           cp out/server.log out/phone/ 2>/dev/null || true
           python3 tool/demo_world/trace_summary.py out/server.log > out/phone/server_traces.txt 2>/dev/null || true
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: phone-${{ matrix.id }}
