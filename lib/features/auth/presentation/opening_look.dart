@@ -16,12 +16,12 @@ import '../domain/opening_words.dart';
 
 /// The pictures of these pages (served by backend app_files.OPENING_FILES, kept on the phone).
 const askodoxOpeningPictures = (
-  welcome: 'opening-welcome-v1.webp',
+  welcome: 'opening-welcome-v2.webp',
   buy: 'opening-buy-v1.webp',
   sell: 'opening-sell-v1.webp',
   join: 'opening-join-v1.webp',
   code: 'opening-code-v1.webp',
-  bag: 'opening-bag-v1.webp',
+  bag: 'opening-bag-v2.webp',
   owner: 'opening-owner-v1.webp',
   voice: 'opening-voice-v1.webp',
 );
@@ -300,9 +300,10 @@ class AskodoxOpeningWelcome extends StatelessWidget {
         final wide = box.maxWidth >= 840;
         final small = box.maxHeight < askodoxOpeningPictureFrom;
         final name = Column(mainAxisSize: MainAxisSize.min, children: [
-          AskodoxOpeningLogo(size: small ? 56 : 72),
-          const SizedBox(height: 12),
-          FittedBox(fit: BoxFit.scaleDown, child: AskodoxOpeningLogo.word(small ? 30 : 38)),
+          // The name is what one sees first, the bag stays small in the picture (owner 2027-01-02).
+          AskodoxOpeningLogo(size: small ? 68 : 104),
+          SizedBox(height: small ? 8 : 12),
+          FittedBox(fit: BoxFit.scaleDown, child: AskodoxOpeningLogo.word(small ? 38 : 50)),
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -318,7 +319,8 @@ class AskodoxOpeningWelcome extends StatelessWidget {
             child: AskodoxButtonWord(askodoxOpeningWord('begin', language)),
           )),
         );
-        final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome, settle: true, fallback: ColoredBox(color: AskodoxLook.dock));
+        final picture = AskodoxAppPicture(askodoxOpeningPictures.welcome,
+            settle: true, align: Alignment(0, wide ? 0 : .7), fallback: ColoredBox(color: AskodoxLook.dock));
         if (wide) {
           return Row(children: [
             Expanded(child: picture),
@@ -400,7 +402,7 @@ class AskodoxOpeningLanguages extends StatelessWidget {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Row(children: [
                         const Expanded(
-                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxOpeningLogo(size: 40, name: true))),
+                            child: Align(alignment: AlignmentDirectional.centerStart, child: AskodoxOpeningLogo(size: 50, name: true))),
                         corner,
                       ]),
                       const SizedBox(height: 12),
@@ -411,8 +413,8 @@ class AskodoxOpeningLanguages extends StatelessWidget {
                           ClipRRect(
                             borderRadius: BorderRadius.circular(24),
                             child: SizedBox(
-                                width: 112,
-                                height: 130,
+                                width: 88,
+                                height: 102,
                                 child: AskodoxAppPicture(askodoxOpeningPictures.bag, fallback: const _NoPicture(Icons.shopping_bag_rounded))),
                           ),
                         ],
