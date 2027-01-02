@@ -27,6 +27,7 @@ import 'package:podx/core/offline/offline_models.dart';
 import 'package:podx/core/startup/startup_hint.dart';
 import 'package:podx/core/ui/ui_switches.dart';
 import 'package:podx/features/buddy/buddy_store.dart';
+import 'package:podx/core/app_files/app_picture.dart';
 import 'package:podx/features/home/application/conversation_archive.dart';
 import 'package:podx/features/home/domain/shopping_mode.dart';
 import 'package:podx/shared/widgets/net_picture.dart' show askodoxPictureStandIn;
@@ -166,6 +167,13 @@ final _shot = GlobalKey();
 
 Future<void> _save(WidgetTester tester, String name) async {
   debugPrint('SHOT $name');
+  // A picture is opened outside the test's own clock.
+  await tester.runAsync(() async {
+    for (final e in find.byType(Image, skipOffstage: false).evaluate().toList()) {
+      await precacheImage((e.widget as Image).image, e, onError: (_, __) {});
+    }
+  });
+  await tester.pump(const Duration(milliseconds: 60));
   await tester.runAsync(() async {
     final box = _shot.currentContext!.findRenderObject()! as dynamic;
     final ui.Image image = await box.toImage(pixelRatio: 2.0) as ui.Image;
@@ -209,8 +217,10 @@ void main() {
       final f = File('$_files/$name');
       return f.existsSync() ? f.readAsBytesSync() : null;
     };
+    AskodoxAppPictures.instance.fetch = (name) async => File('$_files/$name').readAsBytesSync();
   });
   tearDownAll(() {
+    AskodoxAppPictures.instance.fetch = null;
     AskodoxLook.setFresh(false);
     AskodoxLook.setDark(false);
     Directory('build/look_shots').createSync(recursive: true);

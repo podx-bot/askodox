@@ -40,6 +40,14 @@ the introduction page on, the OTP, the languages, everything: show me first, the
 - NOT in it: a picture of the person's own goods on "your shop is ready" (the drawn page 14 showed chicken): we have no picture per kind of
   shop yet, and a wrong one is worse than the street.
 
+## PART 3 (2027-01-02): Home, pages 15 and 21 (new look only = his account)
+- The greeting stands on a picture of the side one is on: the bazaar for oneself, the street of shops for a business. Everything under it is as
+  it was: today's number, the one offer, the questions at the side.
+- The shop's name is NOT written on the picture (the drawn page had it): since "one name on top" (same day) it stands right above already.
+- No band: on a small phone, when ASKODOX has something to say right now, or when a kind of work is chosen (its pages need the room).
+- The little pictures beside "what do you want?" (chicken, saree, fan) are NOT built: those lines are written for each person by the AI, and a
+  picture that does not fit the words is worse than none.
+
 ## What does NOT change
 The sign-in itself: every key, the Firebase session, the pending code, the traces, the auto check at six digits, no SMS consent prompt, no
 autofill hint on the code box (the six boxes are DRAWN over the one real text field). The terms' own words and the tick that opens only at the end.
