@@ -1727,6 +1727,13 @@ const askodoxScreenHelp = <String, AskodoxScreenHelp>{
     'గ్యాలరీ నుంచి QR, QR కింద ఉన్న కోడ్ టైప్ చేయడం ⋮ లో ఉన్నాయి.',
     'మీ పాత ఆర్డర్లు ఇక్కడ కనిపిస్తాయి: నొక్కి ఫాలో చేయండి, లేదా "మళ్ళీ" నొక్కి అదే ఆర్డర్ చేయండి.',
   ]),
+  '/from-link': _H('Opened from a link', 'లింక్ నుంచి తెరిచింది', [
+    'You tapped a link of ASKODOX. A shop\'s link opens that shop\'s menu: choose and send the order.',
+    'An order, an item or a video opens its own page here. Calls and payments open in your phone\'s own apps.',
+  ], [
+    'మీరు ASKODOX లింక్ నొక్కారు. షాప్ లింక్ అయితే ఆ షాప్ మెనూ తెరుచుకుంటుంది: ఎంచుకుని ఆర్డర్ పంపండి.',
+    'ఆర్డర్, వస్తువు, వీడియో లింక్ అయితే దాని పేజీ ఇక్కడే కనిపిస్తుంది. కాల్స్, డబ్బు కట్టడం మీ ఫోన్ యాప్స్‌లో తెరుచుకుంటాయి.',
+  ]),
   '/order-desk': _H('Menu & order', 'మెనూ & ఆర్డర్', [
     '+ adds one, − takes one away. A tap on the photo or name opens the item: big photos, size, extras, a note — or tap the mic and say it (2 chicken biryani). Each chip on top shows one menu group; one tap on your usual adds it.',
     'The big button moves on: choose dine in, takeaway or delivery. Delivery needs an address or a map pin.',

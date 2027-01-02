@@ -7,7 +7,6 @@ import '../../core/flags/askodox_release_phase.dart';
 import '../../core/auth/route_guard.dart';
 import '../../core/navigation/said_words.dart';
 import '../../core/providers/backend_providers.dart';
-import '../../features/print/print_logic.dart';
 import '../../features/shopkeeper_talk/advisor_desk_screen.dart';
 import '../../features/shopkeeper_talk/care_talk_screen.dart';
 import '../../features/shopkeeper_talk/demo_talk_screen.dart';
@@ -84,12 +83,18 @@ import '../../features/home/presentation/saved_screen.dart';
 import '../../features/settings/one_settings_screen.dart';
 import '../../features/trips/presentation/join_partner_screen.dart';
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
+import '../../core/navigation/link_door.dart';
+import '../../features/link_open/link_open_screen.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // Only what the guard below reads: a renewed token used to build a new router and throw the open page away.
   ref.watch(authSessionProvider.select((s) => (s.status, s.user?.id, s.role)));
   final session = ref.read(authSessionProvider);
+  // The link the app was opened with is read once in a start: the pages are built again when the saved sign-in is back, and that one
+  // read the same link again.
+  final again = AskodoxLinkDoor.startRead && !kIsWeb;
   return GoRouter(
+    overridePlatformDefaultLocation: again,
     errorBuilder: (context, state) => AuthMessageScreen(
         title: 'Page not found',
         message:
@@ -98,11 +103,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // The old mock seller area (mock OTP, mock plans/payments, demo
       // analytics) is gone: sellers manage their REAL listings in one place.
       final path = state.uri.path;
-      // App Links (owner 2026-11-27): askodox.com/v|s|p/<id> shared links open the app on Home (the app-only
-      // pages stay reached from there); the web page still shows for people without the app.
-      // QR print (owner 2026-12-13): askodox.com/s/<slug>/print opens the app's own print page for that shop.
-      final printLink = askodoxPrintLinkRoute(path);
-      if (printLink != null) return printLink;
+      // App Links (owner 2026-11-27; 2027-01-01 "I tapped the shop's link and My Business stayed"): askodox.com/s|p|v/<id>, and a
+      // shop's print page, wait at the door and open over Home as soon as the sign-in is there (link_door.dart).
+      if (AskodoxLinkDoor.arrived(state.uri)) return AskodoxStartupHint.initialLocation;
       // A whole web address came from outside (a link somebody sent): Home, whatever page its path names.
       // "askodox.com/s/../my-shop/sale?say=2 tea cash" is read as the bill page and used to make that bill.
       if (state.uri.hasScheme || state.uri.host.isNotEmpty) return '/';
@@ -130,6 +133,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       // The old search tab is gone; an old link lands on the chat.
       GoRoute(path: '/search', redirect: (context, state) => '/'),
+      GoRoute(
+          path: '/from-link',
+          builder: (context, state) => AskodoxLinkOpenScreen(shop: state.uri.queryParameters['shop'] ?? '', page: state.uri.queryParameters['page'] ?? '')),
       GoRoute(path: '/soon', builder: (context, state) => AskodoxSoonScreen(to: state.uri.queryParameters['to'] ?? '')),
       GoRoute(
           path: '/onboarding',

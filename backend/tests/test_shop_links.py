@@ -267,6 +267,13 @@ def test_phase2_item_photos_and_install_count(monkeypatch):
     came = client.post("/api/pos/shop-links/installed", json={"slug": "sita-sweets"})
     assert came.status_code == 200 and came.json() == {"business_id": bid, "slug": "sita-sweets", "name": "Sita Sweets"}
     assert client.post("/api/pos/shop-links/installed", json={"slug": "no-such-shop"}).json() == {}
+    # Owner 2027-01-01: the link tapped on a phone that has the app opens this shop's menu there.
+    seen = client.get(f"/api/pos/businesses/{bid}/link/stats", headers=h).json()["today"].get("view", 0)
+    assert client.get("/api/pos/shop-links/open?slug=Sita-Sweets").json() == {"business_id": bid, "slug": "sita-sweets", "name": "Sita Sweets", "menu": True}
+    assert client.get("/api/pos/shop-links/open?slug=no-such-shop").json() == {}
+    assert client.put(f"/api/pos/businesses/{bid}/link", headers=h, json={"slug": "sita-sweets", "show_menu": False}).status_code == 200
+    assert client.get("/api/pos/shop-links/open?slug=sita-sweets").json()["menu"] is False  # the owner took the menu off the link
+    assert client.get(f"/api/pos/businesses/{bid}/link/stats", headers=h).json()["today"]["view"] == seen + 2
     stats = client.get(f"/api/pos/businesses/{bid}/link/stats", headers=h).json()
     assert stats["today"].get("install") == 1
 

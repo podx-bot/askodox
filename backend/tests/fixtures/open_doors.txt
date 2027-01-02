@@ -85,6 +85,7 @@ POST /t/{token}/where
 GET /api/catalog/photos/{product_id}
 GET /api/hire/work-types
 GET /api/offers/listing/{product_id}
+GET /api/pos/shop-links/open
 POST /api/pos/shop-links/installed
 GET /api/pos/shop-links/{slug}/print-info
 GET /api/pos/shops/{business_id}/clip/{product_id}

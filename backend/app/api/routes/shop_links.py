@@ -115,6 +115,13 @@ def link_installed(body: InstalledIn, request: Request) -> dict:
     return links(request).installed(body.slug)
 
 
+@router.get("/shop-links/open")
+def link_opened(slug: str, request: Request) -> dict:
+    """The app asks which shop a tapped ``askodox.com/s/<slug>`` is. Nothing but what the public page shows; no person."""
+    rate_limit.check(request, "shoplink-open", limit=60)
+    return links(request).opened(slug[:40])
+
+
 # ---------------------------------------------------------------------- public pages
 def _page_or_redirect(request: Request, slug: str, suffix: str = ""):
     service = links(request)

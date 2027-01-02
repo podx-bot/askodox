@@ -1387,6 +1387,8 @@ class AskodoxPosRepository {
   Future<AskodoxJson> billSpeed(String id, {int days = 7}) => _send('GET', '${_b(id)}/bill-speed', query: {'days': '$days'});
   Future<AskodoxJson> closeDay(String id, AskodoxJson body) => _send('POST', '${_b(id)}/day-close', body: body);
   // ---- Shop link (shop_links.py): askodox.com/s/<slug>; only the owner saves, managers read it + its counts.
+  /// A tapped `askodox.com/s/<slug>`: which shop it is and whether its menu may be shown ({} = no such link).
+  Future<AskodoxJson> shopOfLink(String slug) => _send('GET', '/api/pos/shop-links/open', query: {'slug': slug});
   Future<AskodoxJson> shopLink(String id) => _send('GET', '${_b(id)}/link');
   Future<AskodoxJson> checkShopLink(String id, String slug) => _send('GET', '${_b(id)}/link/check', query: {'slug': slug});
   Future<AskodoxJson> saveShopLink(String id, AskodoxJson body) => _send('PUT', '${_b(id)}/link', body: body);

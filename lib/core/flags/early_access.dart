@@ -38,9 +38,9 @@ const askodoxEarlyAccessOpen = <String>[
   '/me/due-reminders',
   // a shop's delivery person (owner 2026-12-17): the push of a delivery opens here, and they are not ASKODOX staff
   '/me/deliveries',
-  // QR print customers (owner 2026-12-13, design qr-print 15.10): customers have no interview, so the print page and
-  // their own order's track page are open for everyone.
-  '/order-desk/print', '/order-desk/track',
+  // A customer of a shop (QR print 2026-12-13; a shop's link 2027-01-01): they have no interview, so the menu with its order, the
+  // print page, their own order's track page and what a tapped link opens are open for everyone.
+  '/order-desk', '/from-link',
 ];
 
 // Owner 2026-12-14: the shop's people page belongs to payment voice (add a person + their payment sound switch).

@@ -38,6 +38,7 @@ import 'features/pos/data/payment_history_keep.dart' show askodoxPayAlertsSessio
 import 'features/pos/data/pos_payment_alerts.dart'
     show askodoxAutoJoinStaffVoices, askodoxJoinStaffShopVoices, askodoxPaymentAlertsBridgeProvider;
 import 'features/pos/data/pos_repository.dart' show askodoxPosRepositoryProvider;
+import 'core/navigation/link_door.dart';
 import 'core/navigation/top_route.dart' show askodoxTopRoute;
 import 'core/ui/ui_switches.dart';
 import 'config/router/app_router.dart' show appRouterProvider;
@@ -181,6 +182,8 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
       unawaited(askodoxReportAppIntegrity(ref.read(apiClientProvider)));
     });
 
+    AskodoxLinkDoor.waiting.addListener(_openLink);
+    ref.listenManual(authSessionProvider, (_, __) => unawaited(_openLink()));
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (_hasUsableSession()) {
         _sessionTimer?.cancel();
@@ -238,8 +241,51 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
         await prefs.setString(askodoxShopLinkOpenKey, id);
         return;
       }
-      unawaited(ref.read(appRouterProvider).push('/shops/$id'));
+      askodoxComeAsCustomer(ref);
+      unawaited(ref.read(appRouterProvider).push('/order-desk?code=${Uri.encodeQueryComponent(id)}'));
     } catch (_) {}
+  }
+
+  bool _linkOpening = false;
+
+  /// A link of ours that was tapped (a shop's link in WhatsApp) opens what it names, as a customer, over Home: at once when the
+  /// person is signed in, else when they have signed in.
+  Future<void> _openLink() async {
+    if (_linkOpening || AskodoxLinkDoor.waiting.value == null || !_hasUsableSession()) return;
+    _linkOpening = true;
+    try {
+      // At a start the saved sign-in builds the pages once more: open only when Home stands still for two looks.
+      for (var still = 0; still < 2;) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        if (!mounted || AskodoxLinkDoor.waiting.value == null) return;
+        still = askodoxTopRoute(ref.read(appRouterProvider)).$1 == '/' ? still + 1 : 0;
+      }
+      final to = AskodoxLinkDoor.waiting.value!;
+      askodoxComeAsCustomer(ref);
+      unawaited(ref.read(appRouterProvider).push(to));
+      if (!_routerWatched) {
+        _routerWatched = true;
+        ref.listenManual(appRouterProvider, (before, _) => _linkAgain(before == null ? '/' : askodoxTopRoute(before).$1));
+      }
+      _linkOpened = to;
+      _linkAt = DateTime.now();
+      AskodoxLinkDoor.waiting.value = null;
+    } finally {
+      _linkOpening = false;
+    }
+  }
+
+  String? _linkOpened;
+  DateTime _linkAt = DateTime(2027);
+  bool _routerWatched = false;
+
+  /// The sign-in came back a little later and all pages were made anew, the one the link had opened went with them: once more, unless
+  /// they had gone back Home from it ([was] = the page in front before).
+  void _linkAgain(String was) {
+    final to = _linkOpened;
+    _linkOpened = null;
+    if (to == null || was == '/' || was.isEmpty || DateTime.now().difference(_linkAt) > const Duration(seconds: 30)) return;
+    scheduleMicrotask(() => AskodoxLinkDoor.waiting.value = to);
   }
 
   /// Home looks once per start whether this phone's payment voice works and whether the introduction was never begun.
@@ -410,6 +456,7 @@ class _AskodoxAppRootState extends ConsumerState<AskodoxAppRoot> {
 
   @override
   void dispose() {
+    AskodoxLinkDoor.waiting.removeListener(_openLink);
     _sessionTimer?.cancel();
     if (askodoxSessionRenewer == _renewal.renew) askodoxSessionRenewer = null;
     if (askodoxSessionTokenOf == _token) askodoxSessionTokenOf = null;

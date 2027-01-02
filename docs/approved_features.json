@@ -22267,17 +22267,27 @@
       "id": "app_links_askodox_com",
       "name": "askodox.com video / shop / product links open the app",
       "purpose": "Owner 2026-11-27: a shared askodox.com/v|s|p/<id> link opens ASKODOX when installed (Android App Links), the web page shows otherwise.",
-      "expected_behavior": "website Caddyfile serves /.well-known/assetlinks.json with the Play app-signing SHA-256 for com.askodox.askodox and proxies /v/* to the backend share page; AndroidManifest has an autoVerify VIEW filter for askodox.com /v/ /s/ /p/; the app router sends those paths to Home.",
+      "expected_behavior": "website Caddyfile serves /.well-known/assetlinks.json with the Play app-signing SHA-256 for com.askodox.askodox and proxies /v/* to the backend share page; AndroidManifest has an autoVerify VIEW filter for askodox.com /v/ /s/ /p/; the app opens what the link names over Home (link_door.dart, 2027-01-01): a shop's link = that shop's menu with its order page, on the customer side for this run of the app, also when My Business was open and also for people who are not staff; /print = its print page; an order, an item, a video = that page of ours inside the app; an unknown link says so. Nobody signed in yet: it opens after the sign-in. Any other address still opens Home only.",
       "roles": [
         "customer"
       ],
       "domains": [
         "any"
       ],
-      "api": [],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/pos/shop-links/open"
+        }
+      ],
       "ui": {
-        "keys": [],
-        "symbols": []
+        "keys": [
+          "askodoxLinkGone"
+        ],
+        "symbols": [
+          "AskodoxLinkDoor",
+          "AskodoxLinkOpenScreen"
+        ]
       },
       "flags": {},
       "tests": {
@@ -22285,7 +22295,9 @@
           "tests/test_app_links.py::test_assetlinks_served_with_the_play_signing_certificate",
           "tests/test_app_links.py::test_manifest_verifies_the_same_paths"
         ],
-        "flutter": []
+        "flutter": [
+          "test/core/navigation/link_door_test.dart"
+        ]
       },
       "dependencies": [],
       "status": "approved",
@@ -22294,6 +22306,11 @@
           "date": "2026-11-27",
           "pr": null,
           "change": "App Links, last item of the in-app plan."
+        },
+        {
+          "date": "2027-01-01",
+          "pr": null,
+          "change": "Owner on his phone: \"I tapped the shop's link, coming as a customer it must change to the menu by itself; the My Business page stayed\". Links no longer stop at Home."
         }
       ]
     },
