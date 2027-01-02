@@ -3531,6 +3531,8 @@ class _AskodoxPrimaryHomeScreenState
       _heardByTurn[userTurnIndex] = decision.replyLanguage;
       unawaited(ref.read(askodoxConversationLanguageProvider.notifier).heard(decision.replyLanguage));
     }
+    // "Put the whole app in Telugu", or their yes to it: the buttons and pages change now, no page is opened for it.
+    if (decision != null) askodoxSetScreensLanguage(ref.read(appSettingsProvider.notifier), decision.appLanguage);
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;

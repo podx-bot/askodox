@@ -97,7 +97,8 @@ def learn(db: str, user: str, spoken: str, words: str, wish: Any = None) -> None
             row = conn.execute("SELECT wish, recent FROM spoken_languages WHERE user_id = ?", (user,)).fetchone() or ("", "")
             recent = [*str(row[1]).split(), *([spoken] if spoken else [])][-TURNS_KEPT:]
             kept = "" if wish == AUTO else wish or row[0]
-            conn.execute("INSERT OR REPLACE INTO spoken_languages(user_id, wish, recent) VALUES(?,?,?)", (user, kept, " ".join(recent)))
+            conn.execute("INSERT INTO spoken_languages(user_id, wish, recent) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET wish = excluded.wish, "
+                         "recent = excluded.recent, updated_at = CURRENT_TIMESTAMP", (user, kept, " ".join(recent)))
             conn.commit()
     except sqlite3.Error:
         pass
@@ -153,11 +154,11 @@ English by habit.
 
 shows = the language the message itself shows: {codes}. en only when its own small words are English ("how much", "show me", "I need", "for my"). none when there is
 nothing but a product, brand, model or place name (also misspelt, also with a size), a number, ok or yes: anybody could have typed that.
-before = the language of what they wrote before, "" when there is nothing.
+before = the code of the language of what they wrote before, "" when there is nothing.
 means = what they want, in plain English, at most 12 words, spelling put right. Only the thing THEY named; a bare name stays a bare name.
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "". Asking for
 one text, one translation or one answer in a language is no wish.
-
+{app}
 "kurchi konali" -> {{"shows": "te", "before": "", "means": "wants to buy a chair", "wish": ""}}
 "maa intiki gate" -> {{"shows": "te", "before": "", "means": "a gate for their house", "wish": ""}}
 "ninna enni ammamu" -> {{"shows": "te", "before": "", "means": "how many they sold yesterday", "wish": ""}}
@@ -173,17 +174,32 @@ one text, one translation or one answer in a language is no wish.
 {before}THE MESSAGE: {words}
 
 Your whole reply is that one JSON for THE MESSAGE, no other word before or after it."""
+# Only for words about a language, or right after we asked about one: an ordinary turn has the short prompt alone.
+_APP = """app = ONLY when it is about the language of the app ITSELF, its buttons, menu, pages, screens, or the whole app: the code of the language they want it in (every language counts,
+also Nepali ne, Konkani kok, Maithili mai), "auto" = the same as their phone, "ask" = they want to change the app's language and name none (never guess the one they speak). Else leave
+it out: how ASKODOX should talk, tell, write or answer, and the voice that says payments, are never about the app itself. The language of the app is no wish.
+more = true only beside app, when the same message ALSO asks for something else (show a fridge, how much is due).
+
+"app motham english lo pettu" -> {"shows": "te", "before": "", "means": "wants the whole app in English", "wish": "", "app": "en"}
+"app hindi lo pettu, malli naaku fridge chupinchu" -> {"shows": "te", "before": "", "means": "wants the app in Hindi, and to see fridges", "wish": "", "app": "hi", "more": true}
+"app bhasha telugu loki ela marchali?" -> {"shows": "te", "before": "", "means": "how to put the app in Telugu", "wish": "", "app": "te"}
+"app bhasha marchali" -> {"shows": "te", "before": "", "means": "wants to change the app's language", "wish": "", "app": "ask"}
+"ippati nundi hindi lo matladu" -> {"shows": "te", "before": "", "means": "wants to be spoken to in Hindi from now on", "wish": "hi"}
+"hindi lo cheppu" -> {"shows": "te", "before": "", "means": "wants this told in Hindi", "wish": ""}
+"""
 # "ratri 9 ki marchu" from somebody who speaks Telugu was heard as Tamil, and the answer came in Tamil letters (real model 2027-01-02).
 _WHICH = """A message typed in English letters in India: {words}
 Is it {a} or {b}? Say each small word and ending to yourself in both languages ("ki", "ni", "lo", "chey", "marchu" are Telugu; "ku", "la", "venum", "pannu" are Tamil; "ge",
 "alli", "beku", "maadi" are Kannada; "nu", "venam", "cheyyu" are Malayalam; "ko", "mein", "karo", "hai" are Hindi). Reply with one word only: {a} or {b}."""
 
 
-def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "") -> str:
+def _prompt(words: str, history: Iterable[Mapping[str, Any]], usual: str = "", asked: str = "") -> str:
     said = [" ".join(str(t.get("text") or "").split())[:160] for t in history or [] if str(t.get("role") or "") == "user"][-3:]
     before = f"They usually speak {NAMES[usual]}.\n" if usual in NAMES else ""
     before += "THEY WROTE BEFORE:\n" + "\n".join(f"- {t}" for t in said if t) + "\n" if any(said) else ""
-    return _LISTEN.format(before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
+    if asked:
+        before += f"ASKODOX HAS JUST ASKED THEM: {json.dumps(asked, ensure_ascii=False)}\nWhen that is about the app's own language, their yes or the language they name now is app.\n"
+    return _LISTEN.format(app=_APP if asked or about_language(words) else "", before=before, words=json.dumps(" ".join(str(words or "").split())[:400], ensure_ascii=False), codes=" / ".join(c for c in NAMES if c not in ("mni", "sat")))
 
 
 def _told(raw: Any) -> dict[str, str]:
@@ -198,19 +214,19 @@ def _told(raw: Any) -> dict[str, str]:
         data = {"shows": min(at, key=at.get)} if at else {}  # type: ignore[arg-type]
     wish = str(data.get("wish") or "").strip().lower()
     return {"shows": code(data.get("shows")), "before": code(data.get("before")), "means": " ".join(str(data.get("means") or "").split())[:200],
-            "wish": AUTO if wish == AUTO else code(wish)}
+            "wish": AUTO if wish == AUTO else code(wish), **({"app": app, "more": "yes" if data.get("more") is True else ""} if (app := str(data.get("app") or "").strip().lower()) else {})}
 
 
 class Hearing:
     """The small call. Never raises; no answer in time = the words showed nothing."""
 
-    def __init__(self, ask: Any, words: str, history: Any, wished: str = "", usual: str = "", phone: str = "") -> None:
+    def __init__(self, ask: Any, words: str, history: Any, wished: str = "", usual: str = "", phone: str = "", asked: str = "") -> None:
         from app.services.ai_usage_meter import carry
 
         self.wished, self.heard = wished, {}  # type: str, dict[str, str]
         english = [w for w in words_of(words) if w in romanized_language.ENGLISH]
         table = romanized_language.scores(" ".join(w for w in words_of(words) if len(w) >= 5))  # "ki" is a word of five languages
-        prompt = _prompt(words, history, usual)
+        prompt = _prompt(words, history, usual, asked)
         points, mine = romanized_language.scores(words), usual or (phone if phone != "en" else "")
 
         def listen() -> None:
@@ -251,17 +267,30 @@ class Hearing:
         return heard.get("shows") or ("" if known else heard.get("before") or "")
 
 
-def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "", phone: str = "") -> Hearing | None:
-    """Starts to listen when code cannot be sure; None = nothing to hear, or nobody to ask."""
+# Words about a language: then somebody has to LISTEN what is wanted with it. They start nothing else.
+_LANGUAGE_WORDS = re.compile(
+    r"(?i)\b(languages?|lang|bh?aa?sh?[aeiu]\w*|mozhi\w*|odiya|assamese|nepali|konkani)\b|భాష|భాషా|भाषा|மொழி|ಭಾಷೆ|ಭಾಷ|ഭാഷ|ভাষা|ભાષા|ਭਾਸ਼ਾ|ଭାଷା|زبان"
+    r"|తెలుగు|హింద[ీి]|ఇంగ్ల[ీి]ష|ఆంగ్ల|తమిళ|కన్నడ|మలయాళ|మరాఠ|బెంగాల|ఉర్దూ|గుజరాత|ఒడియా|పంజాబ"
+    r"|हिंदी|हिन्दी|तेलुगु|तेलुगू|अंग्रेज|अंग्रेज़|इंग्लिश|इंग्रजी|तमिल|कन्नड|मलयालम|मराठी|बंगाली|बांग्ला|उर्दू|गुजराती|पंजाबी"
+    r"|தமிழ|தெலுங்க|ஹிந்தி|இந்தி|ஆங்கில|இங்கிலீ|கன்னட|மலையாள|ಕನ್ನಡ|ತೆಲುಗು|ಹಿಂದಿ|ಇಂಗ್ಲ|ತಮಿಳು|മലയാള|തെലുങ്ക|ഹിന്ദി|ഇംഗ്ലീ|തമിഴ"
+    r"|বাংলা|হিন্দি|হিন্দী|ইংরেজি|ইংলিশ|ગુજરાતી|હિન્દી|અંગ્રેજી|ਪੰਜਾਬੀ|ਹਿੰਦੀ|ਅੰਗਰੇਜ਼ੀ|ଓଡ଼ିଆ|ହିନ୍ଦୀ|ଇଂରାଜୀ|اردو|ہندی|انگریزی")
+
+
+def about_language(text: str) -> bool:
+    return bool(_LANGUAGE_WORDS.search(str(text or ""))) or romanized_language.names_a_language(text)
+
+
+def listener(service: Any, words: str, history: Any, *, wished: str = "", known: str = "", phone: str = "", asked: str = "") -> Hearing | None:
+    """Starts to listen when code cannot be sure; None = nothing to hear, or nobody to ask. ``asked`` = our own question about a language, just before."""
     ask = getattr(service, "_call_claude", None)
     if ask is None or not getattr(service, "anthropic_api_key", ""):
         return None
     said = words_of(words)
-    if not said or all(w in _BARE for w in said):
+    if not said or (not asked and all(w in _BARE for w in said)):
         return None
-    if not romanized_language.names_a_language(words) and (wished or settled(words, known)):
+    if not asked and not about_language(words) and (wished or settled(words, known)):
         return None
-    return Hearing(lambda prompt: ask(prompt, max_tokens=120, timeout=5.0), words, history, wished, known, code(phone))
+    return Hearing(lambda prompt: ask(prompt, max_tokens=120, timeout=5.0), words, history, wished, known, code(phone), asked)
 
 
 _ABOUT = re.compile(r"(?i)\b(english|telugu|hindi|tamil|kannada|malayalam|bengali|marathi|gujarati|punjabi|roman)\s+(akshar\w*|letters?|lipi|script)\b|\bin (english|roman) letters\b")

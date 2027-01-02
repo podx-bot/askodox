@@ -62,7 +62,7 @@ def test_no_word_trigger_acts_in_the_chat(name):
 # Word lists that may stay, only where they STOP something or answer ASKODOX's own chip / offer.
 ALLOWED_STOPS = {
     "photo_video.asks_to_make": {
-        ("in_app_assistant.py", "_assistant_answer"),  # the answer library never serves a "make a video" ask
+        ("in_app_assistant.py", "_chat_answer"),  # the answer library never serves a "make a video" ask
         ("attachments.py", "_video_photo"),           # keeps the photo (storage only, design §9)
         ("universal_ai_assistant_service.py", "_asks_to_create_video"),  # making is never a video search
     },

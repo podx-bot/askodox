@@ -8,9 +8,11 @@
 /// the SCREENS, never of the answers.
 library;
 
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../config/localization/askodox_language_catalog.dart';
 import '../../../core/providers/app_settings_provider.dart';
 import 'romanized_language_tables.dart';
 import '../../../core/i18n/app_words.dart';
@@ -201,6 +203,12 @@ class AskodoxConversationLanguage extends StateNotifier<String> {
 
 final askodoxConversationLanguageProvider =
     StateNotifierProvider<AskodoxConversationLanguage, String>((ref) => AskodoxConversationLanguage(ref));
+
+/// The language of the buttons and pages, picked in the menu or said in a talk ('auto' = like the phone, '' = they stay).
+void askodoxSetScreensLanguage(AppSettingsNotifier settings, String code) {
+  if (code == 'auto') return settings.useSystemLocale();
+  if (AskodoxLanguageCatalog.supports(code)) settings.setLocale(Locale(code));
+}
 
 /// One source of truth for the chat's language: what the customer speaks in this session, then the language of the screens, then what
 /// they spoke last time.

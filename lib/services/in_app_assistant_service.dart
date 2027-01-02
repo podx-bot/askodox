@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/theme/askodox_look.dart';
 import '../core/flags/early_access.dart';
+import '../core/i18n/app_words.dart' show askodoxWordsLanguage;
 import '../core/net/kept_http.dart';
 import '../core/net/server_restart.dart';
 
@@ -154,6 +155,7 @@ class InAppAssistantDecision {
     this.appAction,
     this.switchMode,
     this.switchShop = '',
+    this.appLanguage = '',
     this.keep = const <Map<String, Object?>>[],
     this.shopMenu,
     this.suggestions = const <String>[],
@@ -208,6 +210,9 @@ class InAppAssistantDecision {
 
   /// The business of theirs the app stands in from this answer on; '' = it stays.
   final String switchShop;
+
+  /// The buttons and pages get this language now: they said it, or agreed to it. 'auto' = like the phone, '' = they stay.
+  final String appLanguage;
 
   /// What their yes puts into this phone's own shelf: warranties ({id, item, shop, bought_on, until}). The server keeps none of it.
   final List<Map<String, Object?>> keep;
@@ -358,6 +363,7 @@ class InAppAssistantDecision {
       appAction: AskodoxAppAction.fromJson(json['app_action']),
       switchMode: switch (json['switch_mode']) { 'seller' => 'seller', 'buyer' => 'buyer', _ => null },
       switchShop: '${json['switch_shop'] ?? ''}',
+      appLanguage: '${json['app_language'] ?? ''}',
       keep: json['keep'] is List
           ? [for (final k in json['keep'] as List) if (k is Map) Map<String, Object?>.from(k)]
           : const <Map<String, Object?>>[],
@@ -503,6 +509,8 @@ class InAppAssistantService {
         if (searchedFor != null && searchedFor.isNotEmpty) 'searched_for': searchedFor,
         if (adviceGiven != null && adviceGiven.isNotEmpty) 'advice_given': adviceGiven,
         'work': askodoxWorkNow.toJson(),
+        // What the buttons and pages are in: an answer may change it (docs/designs/app-language-by-chat/).
+        if (askodoxWordsLanguage.isNotEmpty) 'screens': askodoxWordsLanguage,
         // This build renders [ok] / [caution] / [risk] meaning tags and
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.

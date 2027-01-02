@@ -61,6 +61,7 @@ kind of a wrong one:
 - sum: a total, product, difference or count is wrong
 - did_wrong: the app did or offered something they did not ask for (a bill made from a budget, a search or page for an ordinary question).
   Not wrong: "the app did" says offered_to_keep, and the last line offers a reminder, a warranty or a list it has ready and asks them to look. Nothing is kept yet.
+  Not wrong either: asked_screens, and the last line asks whether the app's buttons and pages should be in their language too; app_language = the buttons were changed, as they asked.
 - misread: it answered another question, or forgot what was said just before
 - fact: a settled fact is false
 - promise: it says something is done, saved or sent, and "the app did" shows it was not
@@ -138,6 +139,7 @@ def what_it_did(decision: Dict[str, Any]) -> str:
             parts.append(f"{name}={value}")
     if entities.get("offered_to_keep"):
         parts.append("offered_to_keep=" + str(entities["offered_to_keep"]))
+    parts += [f"{name}={value}" for name, value in (("asked_screens", entities.get("asked_screens")), ("app_language", decision.get("app_language"))) if value]
     if decision.get("transactional") or decision.get("search_ready"):
         parts.append("searches for shops / products")
     bills = [decision.get("card")] + list(entities.get("made_bills") or [])
@@ -302,7 +304,7 @@ def _made(decision: Dict[str, Any]) -> bool:
     """The turn did, drew or opened something: its words alone cannot be changed any more."""
     entities = decision.get("entities") if isinstance(decision.get("entities"), dict) else {}
     return bool(decision.get("transactional") or decision.get("search_ready") or decision.get("card") or decision.get("open_page") or decision.get("app_action")
-                or decision.get("shop_menu") or decision.get("story_pictures") or decision.get("intelligence") or decision.get("to_chat")
+                or decision.get("shop_menu") or decision.get("story_pictures") or decision.get("intelligence") or decision.get("to_chat") or decision.get("app_language")
                 or str(decision.get("chat_card") or "") not in ("", "shop_talk")
                 or any(entities.get(k) for k in ("made_bills", "wrote", "billed_shop")))
 

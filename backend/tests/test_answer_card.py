@@ -201,6 +201,14 @@ def test_card_is_written_in_the_answers_own_script():
     assert prompts[-1].startswith("CARD LANGUAGE: the ANSWER is written in Telugu script")
 
 
+def test_the_ais_own_bookkeeping_is_never_shown():
+    from app.services.answer_card import tidy_layout
+
+    assert tidy_layout("సిమ్ బ్లాక్ చేయించండి.\n\n[[advice: null]]") == "సిమ్ బ్లాక్ చేయించండి."
+    assert tidy_layout('1930 కి కాల్ చేయండి.\n\n<!-- ADVICE_META: {"key": "lost_phone", "summary": "x"} -->') == "1930 కి కాల్ చేయండి."
+    assert "[[more]]" in tidy_layout("Short.\n[[more]]\nLong.") and tidy_layout("Advice: eat well.") == "Advice: eat well."
+
+
 def test_tidy_layout_puts_steps_bullets_and_headings_on_their_own_lines():
     from app.services.answer_card import tidy_layout
     got = tidy_layout("ok.\n\n## Steps\n1. Open Profile. 2. Go to Settings. 3. Delete. ## Free\n- UPI ki. - App record.")

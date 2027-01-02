@@ -548,12 +548,16 @@ def plain_formulas(text: str) -> str:
     return re.sub(r"\\[,;:! ]", " ", out)
 
 
+# A line of the AI's own bookkeeping that it wrote into the answer ("[[advice: null]]", "<!-- ADVICE_META: {...} -->", real model 2027-01-02).
+_INNER = re.compile(r"(?im)^[ \t]*(?:\[\[\s*(?:advice|suggestions|next_question)\s*:[^\n]*\]\]|(?:<!--\s*)?(?-i:ADVICE_META)\s*:[^\n]*)[ \t]*\n?")
+
+
 def tidy_layout(text: str) -> str:
     """Puts each heading, bullet and numbered step back on its own line (owner 2026-11-29, Tenglish sample: the model
     sometimes writes "## Steps\n1. Open Profile. 2. Go to Settings. ## Note - one" on ONE line and the answer reads as
     a wall of text). Only splits after a sentence end; never touches prices, times or decimals ("Rs 2.5", "10.30")."""
     out: list[str] = []
-    for line in plain_formulas(text).split("\n"):
+    for line in plain_formulas(_INNER.sub("", text).rstrip()).split("\n"):
         # "_(note)_": the app does not draw underscore italics, the person saw the marks (tester 2026-12-16)
         line = re.sub(r"(^|\s)_(?=\S)([^_\n]*[^\s_])_(?=$|[\s.,!?।])", r"\1\2", line)
         # A flow line glued onto a sentence ("... far away. >> engine -> speed", tester 2026-12-16) -> its own line.
