@@ -7,10 +7,11 @@ import '../../core/api/api_models.dart' show ApiSuccess;
 import '../../core/flags/askodox_release_phase.dart' show askodoxPhase2;
 import '../../core/i18n/app_words.dart' show askodoxWordsLanguage;
 import '../../core/providers/app_settings_provider.dart' show appSettingsProvider;
-import '../../core/providers/backend_providers.dart' show askodoxSignedApiProvider;
+import '../../core/providers/backend_providers.dart' show appConfigProvider, askodoxSignedApiProvider, authSessionProvider;
 import '../../core/ui/ui_switches.dart' show askodoxOneSetupOn;
 import '../../services/in_app_assistant_service.dart';
 import '../home/domain/conversation_language.dart' show askodoxSetScreensLanguage;
+import '../pos/data/pos_payment_alerts.dart' show askodoxPaymentAlertsBridgeProvider, askodoxSayPaymentsIn;
 import '../pos/data/pos_repository.dart' show askodoxListsAfterTalk, askodoxPosRepositoryProvider;
 import '../shops/application/shop_place_taker.dart' show askodoxShopPlaceTakerProvider;
 
@@ -80,7 +81,7 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
               },
               if (askodoxWordsLanguage.isNotEmpty) 'screens': askodoxWordsLanguage,
               'capabilities': [
-                'app_actions', 'suggestions', 'chat_cards', 'talk_brief', 'auto_open',
+                'app_actions', 'suggestions', 'chat_cards', 'payment_voice', 'talk_brief', 'auto_open',
                 if (!askodoxPhase2) 'phase1_only',
                 ask.shop.isNotEmpty || askodoxSellerMode ? 'seller_mode' : 'buyer_mode',
                 if (askodoxOneSetupOn) 'one_setup',
@@ -93,6 +94,10 @@ final askodoxPageBrainProvider = Provider<AskodoxPageBrain>((ref) => (ask) async
           unawaited(ref.read(askodoxShopPlaceTakerProvider).worked('${said.entities['billed_shop'] ?? ''}')); // a bill made by talk
           askodoxListsAfterTalk(ref.read(askodoxPosRepositoryProvider), said.action);
           askodoxSetScreensLanguage(ref.read(appSettingsProvider.notifier), said.appLanguage);
+          if (said.paymentVoice.isNotEmpty) {
+            unawaited(askodoxSayPaymentsIn(said.paymentVoice, ref.read(askodoxPaymentAlertsBridgeProvider), shop: said.paymentVoiceShop,
+                baseUrl: ref.read(appConfigProvider).apiBaseUrl?.toString() ?? '', token: ref.read(authSessionProvider).tokenPlaceholder ?? ''));
+          }
           if (said.reply.trim().isEmpty && '${data['open_page'] ?? ''}'.isEmpty && said.appAction == null) return null;
           return AskodoxPageAnswer(said.reply.trim(),
               chips: said.suggestions, action: said.appAction, openPage: '${data['open_page'] ?? ''}', wrote: '${said.entities['wrote'] ?? ''}'.isNotEmpty);

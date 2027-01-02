@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.environ.setdefault("PODX_DATABASE_PATH", str(Path(tempfile.mkdtemp()) / "screens.db"))
 os.environ.setdefault("SESSION_TOKEN_SECRET", "screens-check-only-not-a-real-secret-01")
 
-CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "answer_card", "chat_cards", "skill_cards", "one_setup", "open_by_id"]
+CAPS = ["meaning_tags", "app_actions", "shop_menu", "suggestions", "phase1_only", "auto_open", "answer_card", "chat_cards", "payment_voice", "skill_cards", "one_setup", "open_by_id"]
 ASK = "బటన్లు, పేజీలు కూడా తెలుగులో పెట్టనా?"
 # (talk so far + the message, the screens now, what they become)
 CASES: list[tuple[list[str], str, str]] = [
@@ -43,11 +43,25 @@ CASES: list[tuple[list[str], str, str]] = [
     (["ఇకనుంచి నాతో ఇంగ్లీష్‌లో మాట్లాడు"], "te", ""),
     (["ఈ మెసేజ్ హిందీలో రాసి ఇవ్వు: రేపు షాప్ సెలవు"], "te", ""),
     (["ఇంగ్లీష్ నేర్చుకోవాలి, ఎలా మొదలు పెట్టాలి?"], "te", ""),
-    (["payment voice hindi lo cheppali"], "te", ""),
     (["తెలుగు సినిమాలు ఏవి బాగున్నాయి?"], "en", ""),
     (["యాప్ తెలుగులో పెట్టు, అలాగే 10000 లోపు ఫ్రిజ్ చూపించు"], "en", "te"),
     (["app hindi lo pettu, malli gas bill eppudu kattalo gurthu chey"], "te", "hi"),
     (["fridge konali 15000 lopu"], "en", ""),
+]
+# The voice that says payments: what it changes to ("" = it stays).
+PAYS: list[tuple[list[str], str]] = [
+    (["పేమెంట్ వాయిస్ హిందీలో చెప్పాలి"], "hi"),
+    (["payment voice hindi lo cheppali"], "hi"),
+    (["డబ్బులు వచ్చినప్పుడు కన్నడలో చెప్పు"], "kn"),
+    (["पेमेंट की आवाज़ तेलुगु में कर दो"], "te"),
+    (["Say my payments in Tamil please"], "ta"),
+    (["payment sound english lo petti, naa app matram telugu lone unchu"], "en"),
+    (["పేమెంట్ వాయిస్ భాష మార్చాలి", "పేమెంట్ వస్తే ఏ భాషలో చెప్పాలి?", "హిందీ"], "hi"),
+    (["పేమెంట్ వాయిస్ భాష మార్చాలి"], ""),
+    (["పేమెంట్ వాయిస్ ఇంగ్లీష్‌లో వస్తోంది, నాకు తెలుగులో కావాలి"], "te"),
+    (["పేమెంట్ వాయిస్ ఆన్ చెయ్యి"], ""),
+    (["ఇకనుంచి నాతో హిందీలో మాట్లాడు"], ""),
+    (["రాజు గారికి పేమెంట్ గుర్తు చేస్తూ హిందీలో మెసేజ్ రాయి"], ""),
 ]
 # (two turns of this language before, the words now, the screens, is it asked)
 ASKED: list[tuple[str, str, str, bool]] = [
@@ -82,11 +96,19 @@ def main() -> int:
         got = say(f"app-phone-9180000{n:05d}", talk, screens, "seller_mode" if n % 3 == 1 else "buyer_mode")
         reply, to = str(got.get("reply") or ""), str(got.get("app_language") or "")
         mine = romanized_language.script_language(talk[-1]) or romanized_language.script_language(talk[0])
-        ok = to == want and bool(reply) and (not got.get("app_action") or "gas" in talk[-1] or "voice" in talk[-1]) and ("☰" not in reply or not ("app" in talk[-1] or "యాప్" in talk[-1])) and (not want or mine is None or romanized_language.script_language(reply) == mine)
+        ok = to == want and bool(reply) and (not got.get("app_action") or "gas" in talk[-1]) and ("☰" not in reply or not ("app" in talk[-1] or "యాప్" in talk[-1])) and (not want or mine is None or romanized_language.script_language(reply) == mine)
         wish = auto_language.remembered(db, f"app-phone-9180000{n:05d}")[0]
         ok = ok and (not want or not wish)  # the answers never follow the buttons
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} wish={wish or '-'} search={got.get('search_ready')} {talk[-1][:60]!r} on {screens} -> {to or '-'} (want {want or '-'}) lang={got.get('reply_language')} {reply[:170]!r} button={(got.get('app_action') or {}).get('key')}", flush=True)
+    for n, (talk, want) in enumerate(PAYS, 200):
+        got = say(f"app-phone-9180000{n:05d}", talk, "te", "seller_mode" if n % 3 == 1 else "buyer_mode")
+        reply, to = str(got.get("reply") or ""), str(got.get("payment_voice") or "")
+        script = romanized_language.script_language(talk[0])
+        ok = to == want and not got.get("app_language") and bool(reply) and (not want or romanized_language.script_language(reply) == script) and not auto_language.remembered(db, f"app-phone-9180000{n:05d}")[0].strip(
+            "hi" if "మాట్లాడు" in talk[0] else "")
+        bad += not ok
+        print(f"{'ok ' if ok else 'BAD'} payments {talk[-1][:60]!r} -> {to or '-'} (want {want or '-'}) app={got.get('app_language') or '-'} {reply[:170]!r} button={(got.get('app_action') or {}).get('key')}", flush=True)
     for n, (code, words, screens, want) in enumerate(ASKED, 300):
         user = f"app-phone-9180000{n:05d}"
         for _ in range(2):
@@ -105,7 +127,8 @@ def main() -> int:
             ok = ok and right
             print(f"    {'ok ' if right else 'BAD'} {chips[0]!r} -> {yes.get('app_language')} {yes.get('reply')!r} | no: {state['no']!r} | which: {state['which']!r}", flush=True)
         bad += not ok
-    print(f"{len(CASES) + len(ASKED) - bad} of {len(CASES) + len(ASKED)} right", flush=True)
+    every = len(CASES) + len(PAYS) + len(ASKED)
+    print(f"{every - bad} of {every} right", flush=True)
     return 1 if bad else 0
 
 

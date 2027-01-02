@@ -174,6 +174,20 @@ void main() {
     expect((sent.last['capabilities']! as List), contains('seller_mode'));
     expect(chips, findsNothing, reason: 'an answer without choices opens nothing');
     expect(tab, findsOneWidget);
+    // Opened by hand, then the talk goes on: the new answer is not read through them (owner's phone 2027-01-02).
+    await tester.tap(tab);
+    await _frames(tester);
+    expect(chips, findsOneWidget);
+    await say('ఇంకోటి', {'reply': 'సరే, చెప్పండి.'});
+    expect(chips, findsNothing);
+    // A little before the end of a long talk, the chips open: the last line never stays half under them.
+    await say('షాప్ ఎలా పెంచాలి చెప్పు', {'reply': List.generate(14, (i) => 'మాట $i: రోజూ ఒకే టైమ్‌కి షాప్ తెరవండి.').join('\n\n'), 'suggestions': ['ఇంకా చెప్పు', 'మొదలు పెట్టు', 'తర్వాత']});
+    final talk = tester.stateList<ScrollableState>(find.byType(Scrollable)).map((s) => s.position).firstWhere((p) => p.axis == Axis.vertical && p.maxScrollExtent > 300);
+    expect(talk.extentAfter, lessThan(1), reason: 'a long answer too: its very end');
+    await tester.dragFrom(const Offset(120, 300), const Offset(0, 45));
+    await _frames(tester, 30);
+    expect(talk.extentAfter, lessThan(1), reason: 'the rest of the way by itself');
+    expect(chips, findsOneWidget);
 
     // From the shop's side, words about something to buy move it back by themselves (the name on top itself:
     // test/look/one_name_on_top_test.dart).

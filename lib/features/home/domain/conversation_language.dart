@@ -207,7 +207,7 @@ final askodoxConversationLanguageProvider =
 /// The language of the buttons and pages, picked in the menu or said in a talk ('auto' = like the phone, '' = they stay).
 void askodoxSetScreensLanguage(AppSettingsNotifier settings, String code) {
   if (code == 'auto') return settings.useSystemLocale();
-  if (AskodoxLanguageCatalog.supports(code)) settings.setLocale(Locale(code));
+  if (AskodoxLanguageCatalog.supports(code)) settings.setLocale(Locale(code), said: true);
 }
 
 /// One source of truth for the chat's language: what the customer speaks in this session, then the language of the screens, then what

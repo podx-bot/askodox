@@ -118,7 +118,7 @@ class Writer:
         self.said, self.asked = said, []
 
     def write_text(self, prompt, max_tokens=0):
-        if "app's buttons and pages" not in prompt:
+        if "app's buttons and pages" not in prompt and "a payment comes in" not in prompt:
             return ""  # what the chat learns about them on the side
         self.asked.append(prompt)
         return self.said if isinstance(self.said, str) else "Here: " + json.dumps(self.said, ensure_ascii=False)
@@ -223,7 +223,57 @@ def test_said_in_their_own_words(monkeypatch, tmp_path):
     assert got["app_language"] == "" and got["reply"] == "ఏ భాషలో కావాలి?" and got["suggestions"] == ["తెలుగు", "हिन्दी"] and seen == []
 
 
+CAN = ["suggestions", "app_actions", "buyer_mode", "payment_voice"]
+
+
+def test_the_voice_that_says_payments(monkeypatch, tmp_path):
+    """"Say the payments in Hindi" was answered with "I am changing it", and nothing changed (2027-01-02)."""
+    say, seen, writer, db, who = _chat(monkeypatch, tmp_path, said="సరే, ఇక పేమెంట్ వస్తే హిందీలో చెప్తాను.", hears={"pays": "hi", "wish": "hi"})
+    words = "పేమెంట్ వాయిస్ హిందీలో చెప్పాలి"
+    got = say(words, capabilities=CAN)
+    assert (got["payment_voice"], got["payment_voice_shop"], got["app_language"], got["reply"], got["app_action"], seen) == ("hi", "", "", writer.said, None, [])
+    assert "tell you in Hindi when a payment" in writer.asked[0] and "buttons" not in writer.asked[0] and "shop" not in writer.asked[0]
+    assert al.remembered(db, who)[0] == "", "the answers stay in their own language"
+    assert say(words)["payment_voice"] == "" and len(seen) == 1, "an app that cannot change it is told nothing of the kind"
+    say, seen, writer, *_ = _chat(monkeypatch, tmp_path / "b", said="ఏ భాషలో చెప్పాలి?", hears={"pays": "ask"})
+    got = say("పేమెంట్ వాయిస్ భాష మార్చాలి", capabilities=CAN)
+    assert got["payment_voice"] == "" and got["suggestions"] == ["తెలుగు", "हिन्दी", "English"] and seen == []
+    say, seen, *_ = _chat(monkeypatch, tmp_path / "c", hears={"pays": "hi", "app": "te", "more": True})
+    got = say("యాప్ తెలుగులో, పేమెంట్ హిందీలో, ఫ్రిజ్ చూపించు", capabilities=CAN)
+    assert (got["payment_voice"], got["app_language"]) == ("hi", "te") and "PAYMENTS" in seen[0]["line"] and "in Telugu" in seen[0]["line"]
+    say, seen, *_ = _chat(monkeypatch, tmp_path / "d", hears={"pays": "as"})
+    assert say("পেমেন্টৰ মাত অসমীয়া ভাষাত", capabilities=CAN)["payment_voice"] == "" and len(seen) == 1, "no voice speaks it: nothing is promised"
+
+
+def test_the_voice_of_a_shop_is_its_owners(monkeypatch, tmp_path):
+    from app.api.routes import pos
+    from server import app
+
+    say, _, writer, _, who = _chat(monkeypatch, tmp_path, said="సరే, హిందీలో చెప్తాను.", hears={"pays": "hi"})
+    request = type("R", (), {"app": app})()
+    store, alerts = pos._store(request), pos._payment_alerts(request)
+    words, mine = "పేమెంట్లు హిందీలో చెప్పు", store.create_business(who, {"name": "Ravi Tea", "state_code": "37", "template": "restaurant"})["id"]
+
+    def voice(shop, owner=who):
+        return alerts.settings(shop, owner)["language"]
+
+    got = say(words, capabilities=CAN)
+    assert (got["payment_voice_shop"], voice(mine)) == (mine, "hi"), "their only shop: both"
+    other = store.create_business(who, {"name": "Ravi Mess", "state_code": "37", "template": "restaurant"})["id"]
+    got = say(words, capabilities=CAN)
+    assert (got["payment_voice"], got["payment_voice_shop"], voice(other)) == ("hi", "", "te") and "in that shop" in writer.asked[-1], "two shops: the phone's own, and the truth about the shops"
+    got = say(words, capabilities=[*CAN[:2], "seller_mode", "payment_voice"], work={"shop": other})
+    assert (got["payment_voice_shop"], voice(other)) == (other, "hi") and "shop" not in writer.asked[-1]
+    boss = "app-phone-9388888881"
+    theirs = store.create_business(boss, {"name": "Boss", "state_code": "37", "template": "restaurant"})["id"]
+    store.set_member(theirs, boss, who[-10:], "cashier")
+    got = say(words, capabilities=[*CAN[:2], "seller_mode", "payment_voice"], work={"shop": theirs})
+    assert (got["payment_voice"], got["payment_voice_shop"], voice(theirs, boss)) == ("hi", "", "te") and "owner chose" in writer.asked[-1]
+
+
 def test_the_one_sentence():
+    assert sl.say(Writer("Done."), "", "te", "te", True, "ta") == "సరే, ఇక పేమెంట్ వస్తే தமிழ் భాషలో చెప్తాను." and sl.say(Writer(""), "", "te", "en", False, "ask").endswith("payments in?")
+    assert sl.say(Writer(""), "hi", "en", "en", False, "te").count(".") == 2 and sl.voice_line("") == "" and "which" in sl.voice_line("ask")
     assert sl.say(Writer("బటన్లు, buttons and pages..."), "hi", "en", "te", True).startswith("బటన్లు")
     for bad in ("☰ నొక్కండి.", "Done.", "", "ఏదో ఒకటి" * 60):
         assert sl.say(Writer(bad), "hi", "en", "te", True) == "సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు हिन्दी భాషలో ఉన్నాయి.", "a plain line when the AI gives none"

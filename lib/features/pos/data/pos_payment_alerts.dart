@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/money_accounts.dart';
 import '../domain/money_ledger.dart';
+import '../domain/voice_language.dart';
 import 'pos_repository.dart';
 import '../../../core/i18n/app_words.dart';
 
@@ -683,6 +685,9 @@ class AskodoxMyPhoneAlerts {
   bool enabled;
   Map<String, String> apps; // package -> label
   String language; // te | hi | en
+
+  /// Said in the chat ("say the payments in Hindi"): the first setup after it never puts its own guess in its place.
+  bool languageSaid = false;
   bool sayName;
   bool announceDebits;
   Map<String, String> accounts; // last digits -> person's name for it ("Savings", "Shop current")
@@ -765,6 +770,7 @@ class AskodoxMyPhoneAlerts {
         m.assigned = j['assigned'] is Map ? {for (final e in (j['assigned'] as Map).entries) '${e.key}': '${e.value}'} : {};
         m.dismissedMethods = j['dismissed_methods'] is List ? {for (final x in j['dismissed_methods'] as List) '$x'} : {};
         m.sayAccount = j['say_account'] == true;
+        m.languageSaid = j['language_said'] == true;
         Map<String, String> strMap(Object? x) => x is Map ? {for (final e in x.entries) '${e.key}': '${e.value}'} : {};
         m.links = strMap(j['links']);
         m.rowCategory = strMap(j['row_category']);
@@ -788,6 +794,7 @@ class AskodoxMyPhoneAlerts {
           'enabled': enabled,
           'apps': apps,
           'language': language,
+          if (languageSaid) 'language_said': true,
           'say_name': sayName,
           'announce_debits': announceDebits,
           'accounts': accounts,
@@ -867,6 +874,30 @@ class AskodoxMyPhoneAlerts {
   }
 }
 
+/// The language of the payment voice was changed by talking: an open page of it reads its settings again.
+final askodoxPaymentVoiceSaid = ValueNotifier<int>(0);
+
+/// "Payments should be said in Hindi", said in the chat or on a page's bar: this phone's own payment voice speaks [code] from now on.
+/// The server has changed the setting of [shop] already ('' = none): where this phone listens for that shop, it speaks it too. Never throws.
+Future<void> askodoxSayPaymentsIn(String code, AskodoxPaymentAlertsBridge bridge, {String shop = '', String baseUrl = '', String token = ''}) async {
+  if (!askodoxVoiceLanguages.contains(code)) return;
+  try {
+    final mine = await AskodoxMyPhoneAlerts.load();
+    mine
+      ..language = code
+      ..languageSaid = true;
+    await mine.save();
+    if (mine.setupDone) {
+      await bridge.configurePersonal(mine.nativeConfig(baseUrl: baseUrl, token: token, autoDues: await mine.autoBillDues(bridge)));
+    }
+    final kept = jsonDecode((await SharedPreferences.getInstance()).getString(askodoxPayShopConfigKey) ?? '{}');
+    if (shop.isNotEmpty && kept is Map && kept['business_id'] == shop) {
+      await bridge.configure({...Map<String, Object?>.from(kept), 'language': code, 'token': token, if (baseUrl.isNotEmpty) 'base_url': baseUrl});
+    }
+  } catch (_) {}
+  askodoxPaymentVoiceSaid.value++;
+}
+
 /// Payment voice first (owner 2026-12-13): ONE "అవును" switches My phone voice on -- the same choices the My phone page
 /// makes on its first visit: every payment / bank / SMS / mail app really installed on THIS phone is added (any bank,
 /// any UPI app, any phone), the phone's SMS app joins, the voice speaks [language], and the native listener is
@@ -892,7 +923,7 @@ Future<AskodoxJson> askodoxSwitchOnMyPhoneVoice(AskodoxPaymentAlertsBridge bridg
       };
       if (mine.apps.isEmpty) mine.apps = AskodoxMyPhoneAlerts.defaultApps();
     }
-    mine.language = language;
+    if (!mine.languageSaid) mine.language = language;
     mine.setupDone = true;
   } else {
     mine.apps = {...mine.apps, ...found};

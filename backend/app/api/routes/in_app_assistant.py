@@ -148,6 +148,9 @@ class AssistantDecision(BaseModel):
     keep: list[dict[str, Any]] = Field(default_factory=list)
     # The app's own buttons and pages get this language now: a code, "auto" = like the phone, "" = as they are.
     app_language: str = ""
+    # The voice that says payments gets this language: on this phone, and in the shop ``payment_voice_shop`` (the server has changed that one). "" = it stays.
+    payment_voice: str = ""
+    payment_voice_shop: str = ""
     # A shop on ASKODOX named by the person: its menu as a card inside the chat (capability ``shop_menu``).
     shop_menu: dict[str, Any] | None = None
     # Shopping mode ON and no ASKODOX shop had it: the reply is from outside ASKODOX (the app labels the results).
@@ -413,13 +416,16 @@ def _assistant_answer(payload: AssistantRequest, request: Request, on_text: Any 
             on_text(told.reply)
         return told
     spoken = _screens_due(request, user, words, payload, screens) if user else ""
-    heard: list[str] = []
-    out = _chat_answer(payload, request, on_text, screens_to=heard)
-    if heard:
-        print(f"ASKODOX SCREENS: to={heard[0]} on={screens}", flush=True)
-        if heard[0] == screen_language.ASK:
-            return out.model_copy(update={"suggestions": screen_language.choices(str(out.reply_language or "")[:2], screens)}) if out.suggestions or screen_language.asks(out.reply) else out
-        return out.model_copy(update={"app_language": heard[0]}) if heard[0] != screens else out
+    heard: dict[str, str] = {}
+    out = _chat_answer(payload, request, on_text, languages=heard)
+    to, pays = heard.get("app", ""), heard.get("pays", "")
+    if to or pays:
+        print(f"ASKODOX SCREENS: to={to or '-'} on={screens} payments={pays or '-'} shop={int(bool(heard.get('shop')))}", flush=True)
+        change = {**({"app_language": to} if to not in ("", screens, screen_language.ASK) else {}),
+                  **({"payment_voice": pays, "payment_voice_shop": heard.get("shop", "")} if pays not in ("", screen_language.ASK) else {})}
+        if screen_language.ASK in (to, pays) and (out.suggestions or screen_language.asks(out.reply)):
+            change["suggestions"] = screen_language.choices(str(out.reply_language or "")[:2], screens if to == screen_language.ASK else "")
+        return out.model_copy(update=change) if change else out
     return _screens_ask(request, user, words, out, spoken, screens) if spoken else out
 
 
@@ -444,6 +450,31 @@ def _screens_answer(request: Request, user: str, words: str, payload: AssistantR
     except Exception:
         logger.exception("screens: answer failed")
         return None
+
+
+def _shop_voice(request: Request, user: str, language: str, shop: str) -> tuple[str, str]:
+    """The voice that says payments, in the shop they stand in, or the only shop they own: (the shop whose setting was changed now, why a shop's stays:
+    screen_language.STAYS). Only its owner changes it; the phone's own voice is the app's work."""
+    if not user:
+        return "", ""
+    try:
+        from app.api.routes import pos
+        from app.services.pos_store import PosError
+
+        owned = [b["id"] for b in pos._store(request).my_businesses(user) if b.get("role") == "owner"]
+        shop = shop or (owned[0] if len(owned) == 1 else "")
+        if not shop:
+            return "", "which" if owned else ""
+        if shop not in owned:
+            return "", "owner"
+        try:
+            pos._payment_alerts(request).update_settings(shop, user, {"language": language})
+            return shop, ""
+        except PosError:
+            return "", "owner"
+    except Exception:
+        logger.exception("payment voice: the shop's language")
+        return "", ""
 
 
 def _screens_due(request: Request, user: str, words: str, payload: AssistantRequest, screens: str) -> str:
@@ -487,7 +518,7 @@ def _screens_ask(request: Request, user: str, words: str, out: AssistantDecision
         return out
 
 
-def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = None, screens_to: list[str] | None = None) -> AssistantDecision:
+def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = None, languages: dict[str, str] | None = None) -> AssistantDecision:
     from app.services import deep_think, paid_guard
 
     # The talk so far comes from the phone: only its last part, each turn no longer than a message may be. Cut, never
@@ -541,20 +572,23 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
     own_script = romanized_reading.Reading(str(getattr(getattr(container, "settings", None), "sarvam_api_key", "") or ""), user_words,
                                            keep) if _accepts(service.decide, "reading") else None
     # Heard first (about half a second), then everything below is in their language.
-    app_language, listening = "", time.monotonic()
+    app_language, pays, listening = "", "", time.monotonic()
     spoke = hearing.result() if hearing is not None else {}
     if hearing is not None:
         app_language = screen_language.ASK if spoke.get("app") == screen_language.ASK else screen_language.of(spoke.get("app"))
-        if app_language:  # about the buttons: no wish for the answers
+        pays = screen_language.voice_of(spoke.get("pays")) if "payment_voice" in capabilities and screens else ""
+        if app_language or pays:  # about the buttons, or the voice that says payments: no wish for the answers
             hearing.heard = spoke = {**spoke, "wish": ""}
         print(f"ASKODOX HEARD: shows={spoke.get('shows') or '-'} before={spoke.get('before') or '-'} wish={spoke.get('wish') or '-'} keep={keep or '-'} "
               f"known={int(theirs)} meant={int(bool(spoke.get('means')))} ms={int((time.monotonic() - listening) * 1000)}", flush=True)
     locale = (hearing.language(known=theirs) if hearing is not None else "") or wish or sure or typed_script or keep
-    if app_language:  # "no, in Hindi" is said in Telugu; only the name of a language: the talk goes on in theirs
+    if app_language or pays:  # "no, in Hindi" is said in Telugu; only the name of a language: the talk goes on in theirs
         locale = (keep if len(auto_language.words_of(user_words)) < 2 else sure or typed_script) or locale
     app_language = app_language if screens else ""
-    if app_language and screens_to is not None:
-        screens_to.append(app_language)
+    shop_here = page.business_id if page is not None else payload.work.shop if payload.work is not None else ""
+    voiced, stays = _shop_voice(request, reader, pays, shop_here if "seller_mode" in capabilities else "") if pays not in ("", screen_language.ASK) else ("", "")
+    if languages is not None:
+        languages.update({"app": app_language, "pays": pays, "shop": voiced})
     auto_language.learn(db_path, reader, sure or spoke.get("shows", ""), user_words, spoke.get("wish"))
     letters = read_script.choice(db_path, reader, user_words, history)
     if read_script.tapped(user_words):
@@ -566,16 +600,17 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
         capabilities.append(read_script.CAPS[letters])
     elif not sure and auto_language.wrote_native(history):
         capabilities.append(auto_language.KEEP_LETTERS)
-    if (letters != read_script.NATIVE and sure and not typed_script and not romanized_language.names_a_language(user_words)
+    if (letters != read_script.NATIVE and sure and not typed_script and (app_language or pays or not romanized_language.names_a_language(user_words))
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
-    if app_language and not spoke.get("more"):  # nothing else was asked: no big call, no page
-        line = screen_language.say(service, app_language, screens, str(locale or "")[:2].lower(), letters == read_script.NATIVE or (letters != read_script.LATIN and bool(typed_script)))
+    if (app_language or pays) and not spoke.get("more"):  # nothing else was asked: no big call, no page
+        line = screen_language.say(service, app_language, screens, str(locale or "")[:2].lower(), letters == read_script.NATIVE or (letters != read_script.LATIN and bool(typed_script)),
+                                   pays, stays)
         if on_text is not None:
             on_text(line)
         return AssistantDecision(reply=line, domain="GENERAL", transactional=False, action="app_language", confidence=1.0, source="universal_ai", search_ready=False, reply_language=str(locale or ""))
     work = payload.work
-    shop_here = page.business_id if page is not None else work.shop if work is not None else ""
+    languages_told = screen_language.line(app_language, screens) + screen_language.voice_line(pays, stays)
     from app.services import poster_shop, work_now
 
     if page is None and work is not None and "marketing_cards" in capabilities and poster_shop.tapped(user_words) == "post":
@@ -603,7 +638,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
     # They went back to Me by hand: the shop talk that was going on does not pull them in again.
     left = work is not None and work.whose == "held" and "buyer_mode" in capabilities
     talked = None
-    if not app_language:  # the app's own language is no matter of any of them
+    if not languages_told:  # the app's own language is no matter of any of them
         talked = None if left or "Attachment facts:" in payload.message else _shop_talk(request, service, user_words, locale, history, started=True, in_view=shop_here, capabilities=capabilities)
         talked = talked or _work_talk(request, service, user_words, locale, history, started=True)
         talked = talked or _to_pay(request, service, user_words, locale, history, started=True, message=payload.message, capabilities=capabilities)
@@ -635,7 +670,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
         # on the screen are not in the key (full audit 2026-12-28).
         alone = " ".join(payload.message.split()) == " ".join(str(user_words).split()) and not payload.searched_for \
             and not payload.location.strip()
-        if page is None and not standing and not app_language and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
+        if page is None and not standing and not languages_told and alone and answer_library.eligible(user_words, payload.history, capabilities, needs_live) \
                 and not photo_video.asks_to_make(user_words):
             # What ASKODOX remembers about this person goes to the model with the words: such an answer is theirs alone.
             # It is never kept for the next person, and they never get an answer made for somebody else.
@@ -678,10 +713,10 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
             reading = romanized_reading.both(own_script.result(str(locale or "").lower().split("-")[0]), spoke.get("means") or "")
             if reading:
                 extra["reading"] = reading
-        if (standing or app_language) and _accepts(service.decide, "work_now"):
-            extra["work_now"] = (standing or "") + screen_language.line(app_language, screens)
-        if app_language and _accepts(service.decide, "app_language"):
-            extra["app_language"] = app_language
+        if (standing or languages_told) and _accepts(service.decide, "work_now"):
+            extra["work_now"] = (standing or "") + languages_told
+        if languages_told and _accepts(service.decide, "app_language"):
+            extra["app_language"] = app_language or pays
         from app.services import my_places
 
         # Their own businesses by name (owner 2027-01-02): the app stands in Me or in one of them and goes along with the words.
@@ -789,7 +824,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
             if talked:
                 _release_credits(request, metered) if metered else None
                 return _go_along(talked, decision)
-        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and not app_language and (
+        elif decision and "shop_talk" in cards and "seller_mode" in capabilities and not languages_told and (
                 ai_choice.unsure_of_shop(decision)
                 or (decision.get("action") == "answer_app_question" and decision.get("switch_mode") != "buyer" and _names_theirs(request, _signed_user(request), user_words, items=True))
                 or (_REMINDER_ACTION.search(str(decision.get("action") or "").lower()) and _names_theirs(request, _signed_user(request), user_words))):

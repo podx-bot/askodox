@@ -135,6 +135,7 @@ void main() {
     expect(sent.last['screens'], 'en', reason: 'the server knows what the buttons are in');
     expect(find.textContaining(ask), findsWidgets);
     expect(locale(), 'en', reason: 'nothing changes before the yes');
+    expect(find.text('చెప్పండి, నేను చేస్తాను'), findsOneWidget, reason: 'nobody asked for English buttons: the box speaks as they do');
     await _save(tester, 'language-1-asked');
     await say('అవును', {'action': 'app_language', 'reply': 'సరే, బటన్లు, పేజీలు ఇప్పుడు తెలుగులో ఉన్నాయి.', 'app_language': 'te'});
     expect(locale(), 'te');
@@ -148,6 +149,12 @@ void main() {
     expect(sent.last['screens'], 'te');
     expect(locale(), 'en');
     expect(box.read(askodoxReplyLanguageProvider), 'te');
+    // Asked for: then ALL the buttons, the box too (owner's phone 2027-01-02).
+    expect(find.text('Tell me, I will do it'), findsOneWidget);
+    expect(find.text('Auto'), findsOneWidget);
+    expect(find.text('ASKODOX can make mistakes. Check important details.'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getBool('askodox.locale.said'), isTrue);
+    await _save(tester, 'language-4-english-again');
     await say('సరే', {'reply': 'సరే.', 'app_language': 'klingon'});
     expect(locale(), 'en');
     expect(tester.takeException(), isNull);
@@ -163,7 +170,11 @@ void main() {
     to('');
     to('xx');
     expect(box.read(appSettingsProvider).locale?.languageCode, 'ta');
+    expect(box.read(appSettingsProvider).said, isTrue);
     to('auto');
     expect(box.read(appSettingsProvider).locale, isNull);
+    expect(box.read(appSettingsProvider).said, isFalse);
+    box.read(appSettingsProvider.notifier).setLocale(const Locale('en'));
+    expect(box.read(appSettingsProvider).said, isFalse, reason: 'the first question of the sign-up is no wish for the chat');
   });
 }

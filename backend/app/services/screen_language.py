@@ -14,6 +14,7 @@ from typing import Any, Mapping, Optional
 
 from app.database.reader import read_conn
 from app.services import app_words, auto_language, read_script, romanized_language
+from app.services.pos_payment_alerts import LANGUAGES as VOICES  # the voice that says payments speaks these
 
 ASK = "ask"  # they want another one and did not say which
 AUTO = auto_language.AUTO  # like the phone
@@ -25,6 +26,13 @@ QUIET_DAYS = (0, 21, 90)  # before the first, the second and the third time; aft
 WAIT = 3.0  # seconds the answer may wait for the question
 TALKED = 3  # so many times in a row in another language than the buttons
 
+
+def voice_of(value: Any) -> str:
+    """A language the voice that says payments speaks, or 'ask'; '' for anything else."""
+    text = str(value or "").strip().lower()
+    return ASK if text == ASK else found if (found := of(text)) in VOICES else ""
+
+
 def of(value: Any) -> str:
     """A language the app has, or 'auto'; '' for anything else."""
     text = str(value or "").strip().lower()
@@ -33,28 +41,50 @@ def of(value: Any) -> str:
 
 
 _SAY = """Say this to somebody in India, in {spoken}, {letters}: {what}
-One short, simple, friendly spoken sentence. No name, no number, no mark, nothing about menus or taps. Your whole reply is that sentence."""
-_PLAIN = {"te": ("సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు {0} భాషలో ఉన్నాయి.", "యాప్ బటన్లు, పేజీలు ఏ భాషలో కావాలి?"), "hi": ("ठीक है, ऐप के बटन और पेज अब {0} में हैं।", "ऐप के बटन और पेज किस भाषा में चाहिए?"),
-          "en": ("Done, the app's buttons and pages are in {0} now.", "Which language would you like the app's buttons and pages in?")}
+One short, simple, friendly spoken sentence, the way people say it there, not word for word. No name, no number, no mark, nothing about menus or taps. Your whole reply is that sentence."""
+_PLAIN = {"te": ("సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు {0} భాషలో ఉన్నాయి.", "యాప్ బటన్లు, పేజీలు ఏ భాషలో కావాలి?", "సరే, ఇక పేమెంట్ వస్తే {0} భాషలో చెప్తాను.", "పేమెంట్ వస్తే ఏ భాషలో చెప్పాలి?"),
+          "hi": ("ठीक है, ऐप के बटन और पेज अब {0} में हैं।", "ऐप के बटन और पेज किस भाषा में चाहिए?", "ठीक है, अब पेमेंट आने पर {0} में बोलूँगा।", "पेमेंट आने पर किस भाषा में बोलूँ?"),
+          "en": ("Done, the app's buttons and pages are in {0} now.", "Which language would you like the app's buttons and pages in?", "Done, I will say payments in {0} from now on.",
+                 "Which language should I say payments in?")}
+# What the voice of a shop's payments does, when it is not changed with the phone's (only its owner may, and one shop at a time).
+STAYS = {"owner": " The payments of the shop stay in the language its owner chose.", "which": " For a shop of theirs they say the same while they are in that shop."}
 
 
-def say(service: Any, to: str, screens: str, spoken: str, native: bool) -> str:
-    """The whole answer when they asked for nothing else: one sentence of the small AI. The big call kept explaining where to tap (real model 2027-01-02)."""
+def say(service: Any, to: str, screens: str, spoken: str, native: bool, pays: str = "", stays: str = "") -> str:
+    """The whole answer when they asked for nothing else: one sentence of the small AI. The big call kept explaining where to tap (real model 2027-01-02).
+    ``pays`` = the voice that says payments gets this language (or 'ask'); ``stays`` = see STAYS."""
     name = "the language of their phone" if to == AUTO else NAMES.get(to, "")
-    what = "ask them in which language they want the app's buttons and pages." if to == ASK else (
-        f"the app's buttons and pages are in {name} already." if to == screens else f"done, the app's buttons and pages are in {name} now." + (
+    what = "" if not to else "ask them in which language they want the app's buttons and pages." if to == ASK else (
+        f"the app's buttons and pages are in {name} already." if to == screens else f"okay, the app's buttons and pages are in {name} now." + (
             "" if to in (AUTO, *READY) else " The words will change little by little."))
+    if pays and to != ASK:
+        voice = "in which language should I tell you when a payment comes in?" if pays == ASK else (
+            f"okay, from now on I will tell you in {NAMES[pays]} when a payment comes in." + STAYS.get(stays, ""))
+        what = f"{what} {voice}".strip()
     spoken = spoken if spoken in NAMES else "en"
     letters = f"in {NAMES[spoken]} letters" if native and spoken != "en" else "in English letters, the way people type it on a phone" if spoken != "en" else "in English letters"
     try:
         told = " ".join(str(service.write_text(_SAY.format(spoken=NAMES[spoken], letters=letters, what=what), max_tokens=200) or "").split()).strip('"“”')
         script = romanized_language.script_language(told)
-        if 0 < len(told) <= 220 and not re.search(r'[☰:"“”]|letters', told) and (script is not None) == (native and spoken != "en") and (to != ASK or asks(told)):
+        if 0 < len(told) <= 220 and not re.search(r'[☰:"“”]|letters', told) and (script is not None) == (native and spoken != "en") and (ASK not in (to, pays) or asks(told)):
             return told
     except Exception:  # noqa: BLE001
         pass
-    done, which = _PLAIN.get(spoken if native else "en", _PLAIN["en"])
-    return which if to == ASK else done.format(OWN.get(to) or NAMES.get(to) or "the phone's language")
+    done, which, paid, which_voice = _PLAIN.get(spoken if native else "en", _PLAIN["en"])
+    if to == ASK or (pays == ASK and not to):
+        return which if to == ASK else which_voice
+    return " ".join([*([done.format(OWN.get(to) or NAMES.get(to) or "the phone's language")] if to else []),
+                     *([which_voice] if pays == ASK else [paid.format(OWN.get(pays) or NAMES[pays])] if pays else [])])
+
+
+def voice_line(pays: str, stays: str = "") -> str:
+    """What the brain is told about the voice that says payments, when they asked for something else too."""
+    if not pays:
+        return ""
+    if pays == ASK:
+        return "THE VOICE THAT SAYS PAYMENTS: they want it in another language and have not said which: ask that in one short line of `reply`; no app_action for it.\n"
+    return (f"THE VOICE THAT SAYS PAYMENTS: they want it in {NAMES[pays]}; the app does that this very moment.{STAYS.get(stays, '')} Say so in ONE short line of `reply`, in the language THEY "
+            "speak; never where to tap, no app_action for it. What else they asked for in the same message you do as always.\n")
 
 
 def line(to: str, screens: str) -> str:

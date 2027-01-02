@@ -23,10 +23,15 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.locale,
     this.voicePreference = VoicePreference.automatic,
+    this.said = false,
   });
 
   final ThemeMode themeMode;
   final Locale? locale;
+
+  /// The person asked for this language of the buttons (in the talk or in the menu): the chat's own buttons follow it too, not the
+  /// language they happen to speak (owner's phone 2027-01-02: "buttons in English", and the box stayed in Telugu).
+  final bool said;
   final VoicePreference voicePreference;
 
   AppSettings copyWith({
@@ -38,11 +43,13 @@ class AppSettings {
         themeMode: themeMode ?? this.themeMode,
         locale: locale ?? this.locale,
         voicePreference: voicePreference ?? this.voicePreference,
+        said: said,
       );
 }
 
 class AppSettingsNotifier extends Notifier<AppSettings> {
   static const _localeKey = 'askodox.locale';
+  static const _saidKey = 'askodox.locale.said';
   static const _voicePreferenceKey = 'askodox.voice.preference';
   bool _localeChangedInSession = false;
   bool _voiceChangedInSession = false;
@@ -58,6 +65,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
 
     var nextLocale = state.locale;
     var nextVoicePreference = state.voicePreference;
+    final said = _localeChangedInSession ? state.said : preferences.getBool(_saidKey) ?? false;
 
     if (!_localeChangedInSession) {
       final languageCode = preferences.getString(_localeKey);
@@ -79,12 +87,13 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       themeMode: state.themeMode,
       locale: nextLocale,
       voicePreference: nextVoicePreference,
+      said: said,
     );
   }
 
   void setThemeMode(ThemeMode mode) => state = state.copyWith(themeMode: mode);
 
-  void setLocale(Locale locale) {
+  void setLocale(Locale locale, {bool said = false}) {
     final normalizedCode = AskodoxLanguageCatalog.normalize(locale.languageCode);
     final normalizedLocale = Locale(normalizedCode);
     _localeChangedInSession = true;
@@ -92,15 +101,17 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
       themeMode: state.themeMode,
       locale: normalizedLocale,
       voicePreference: state.voicePreference,
+      said: said,
     );
-    unawaited(_persistLocale(normalizedCode));
+    unawaited(_persistLocale(normalizedCode, said));
     // Speed fix 7: the new language's letters, fetched once if they are not inside the app.
     unawaited(AskodoxFontLoader.instance.ensureForLanguage(normalizedCode));
   }
 
-  Future<void> _persistLocale(String languageCode) async {
+  Future<void> _persistLocale(String languageCode, bool said) async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(_localeKey, languageCode);
+    await (said ? preferences.setBool(_saidKey, true) : preferences.remove(_saidKey));
   }
 
   void useSystemLocale() {
@@ -116,6 +127,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   Future<void> _clearPersistedLocale() async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.remove(_localeKey);
+    await preferences.remove(_saidKey);
   }
 
   void setVoicePreference(VoicePreference preference) {
