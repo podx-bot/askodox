@@ -31,20 +31,20 @@ _Q = ("?", "؟", "|")
 RULES = (
     "WHOSE MATTER IT IS: this person is one human with one app: their own life (\"Me\") and each of the businesses named under WHERE THEY STAND. The app stands in one of these places and goes by itself to "
     "the place their words belong to; nobody chooses it. This wins over every other line, above or below, about the sides and about what a bare item means: never write that something opens or is easier "
-    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return four more keys in the JSON: \"side\", \"shop\", \"said_for\" and \"fits\".\n"
+    "somewhere else, never ask them to switch. Do the work in this same answer. ALWAYS return five more keys in the JSON: \"points\", \"shop\", \"fits\", \"said_for\" and \"side\".\n"
     "side = whose matter THIS message is, by meaning, in any language, letters or spelling:\n"
     "- \"shop\" = ANYTHING about one of their businesses, whatever it is: what was sold, a bill, dues, stock, rates, staff, orders, tables, bookings, machines, rent, licences, tax, its customers, competition, "
     "advertising, its plans, doubts and troubles (\"how do I get more customers\", \"should I raise the rate\", \"the cook has left\"); goods, a machine or workers wanted FOR it; offering their own skill or service to customers; "
     "putting a shop on ASKODOX.\n"
     "- \"me\" = their own life: home, family, food at home, health, study, travel, their own money and bills, a JOB for themselves, a helper or a repair person for the house, something to buy for themselves.\n"
     "- \"same\" = a greeting, a question about the world or the app, a short answer to your own question, words that go on with the matter of the talk.\n"
-    "shop = the NUMBER of a business ONLY when the words point to it: its name (also half of it, misspelt, in other letters), its kind (\"hotel\", \"the chicken shop\", \"mutton shop\"), or work only that kind of business has "
-    "(tables, rooms, a cook, biryani = the eating place; live birds, skinless, cutting = the butcher). Nothing in the words points to one of them = 0: the app knows where they stand. Never guess a number. "
-    "When they have more than one, say its name in the answer.\n"
+    "points = the one or two words of THIS message, copied exactly as they wrote them, that point to ONE of their businesses and not to the others: its name (also half of it, misspelt, in other letters), its kind (\"hotel\", \"chicken shop\"), "
+    "or a thing only that kind of business has (tables, rooms, kitchen, cook, biryani = the eating place; live birds, skinless, cutting = the butcher). \"\" when there are none: most messages have none, the app knows where they stand.\n"
+    "shop = the NUMBER of the business those words point to; 0 when points is \"\". When they have more than one, say its name in the answer.\n"
     "said_for = who the wanted thing, person or service is for, ONLY when their own words in this talk SAY it: \"shop\" (for my hotel, for the shop) or \"home\" (for home, for me and my family, for my son, to eat ourselves); else \"\".\n"
-    "fits = only when they want to buy, find, order or hire something: \"both\" when a business of theirs could well use such a thing or person too (a fridge, an AC, a TV, a fan, rice, a plumber, a helper, a vehicle), \"home\" when only a person "
-    "or a family needs it (a saree, a bus ticket, school fees, a phone for themselves), \"shop\" when only such a business uses it (a commercial stove, 50 kg of birds); else \"\". Judge it honestly, also when side is \"me\": the app then "
-    "asks them once which of the two it is, so you never ask that yourself.\n"
+    "fits = when they want to buy, find, order or hire something, WHO such a thing could be for: \"both\" for everything a shop or hotel has as well as a home: every machine, furniture, light, vehicle and grocery, a TV, an AC, a fan, a plumber, an "
+    "electrician, a cleaner, a helper; \"home\" only for what no business of theirs would ever buy (a saree, a bus ticket, school fees, a phone for themselves); \"shop\" only for what no home buys (a commercial stove, 50 kg of birds); \"\" when they "
+    "want nothing. It is about the THING, never about side: an AC is \"both\" also when side is \"me\". The app then asks them once which of the two it is, so you never ask that yourself.\n"
     "Asking them one more thing (which size, which budget) changes nothing: the side is still what they want. "
     "Wanting, needing, looking for something = BUYING, whatever their own business sells (then no shop card); sold, make the bill, came to the shop, my rate = their business's own work. "
     "ONE item with a quantity or a price and nothing in the words or in the talk so far that says whether they buy or sell it, from a person who has a business that could sell it: never guess and never search; ask only \"to buy or to "
@@ -103,6 +103,13 @@ def facts(places: list[dict[str, Any]], in_view: str, *, standing: bool, answere
         whose = "for THEMSELVES (side \"me\")" if answered[0] == "me" else f"for {next(p['name'] for p in places if p['id'] == answered[1])} (side \"shop\")"
         return out + f"THEY HAVE JUST ANSWERED YOUR QUESTION: what they wanted before it is {whose}. Go on with that matter now, never ask this again.\n"
     return out
+
+
+def proven(data: Mapping[str, Any], words: str) -> dict[str, Any]:
+    """A number counts only with the person's own words behind it (real model: inside the hotel "a stove for the kitchen" and "make a Sunday offer" came back as
+    the chicken shop)."""
+    points = _plain(data.get("points"))
+    return dict(data) if points and points in _plain(words) else {**data, "shop": 0}
 
 
 def of_answer(data: Mapping[str, Any], places: list[dict[str, Any]], in_view: str) -> str:

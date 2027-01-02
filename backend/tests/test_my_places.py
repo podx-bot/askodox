@@ -70,6 +70,12 @@ def test_the_answer_is_understood_by_code_and_never_asked_again():
     assert mp.asked_lately(ROWS, [*talk, *[{"role": "assistant", "text": "సరే"}] * 6]) == 0
 
 
+def test_a_number_needs_words_behind_it():
+    """Real model: "a commercial stove for the kitchen", said in the hotel, came back as business 2."""
+    assert mp.proven({"shop": 2, "points": ""}, "కిచెన్‌కి స్టవ్ కావాలి")["shop"] == 0 and mp.proven({"shop": 2, "points": "chicken shop"}, "ఆఫర్ పెట్టు")["shop"] == 0
+    assert mp.proven({"shop": 2, "points": "Chicken shop"}, "chicken shop lo ee roju entha")["shop"] == 2
+
+
 def test_the_way_to_a_page_goes_over_the_name_on_top():
     for lang in ("te", "hi", "en"):
         here, there = one_setup.way("s.dues", lang, [*APP, "seller_mode"]), one_setup.way("s.dues", lang, [*APP, "buyer_mode"])
@@ -140,9 +146,9 @@ def test_the_talk_moves_asks_once_and_goes_on(tmp_path, monkeypatch):
 
 def test_the_answer_says_which_business(tmp_path, monkeypatch):
     ask, (hotel, chicken), _prompts, says = _chat(tmp_path, monkeypatch)
-    says.update(action="advise_business", side="shop", shop=2)
+    says.update(action="advise_business", side="shop", shop=2, points="చికెన్ షాప్")
     assert (got := ask("చికెన్ షాప్‌కి కస్టమర్లు ఎలా వస్తారు", shop=hotel, seller=False))["switch_mode"] == "seller" and got["switch_shop"] == chicken
     assert (got := ask("చికెన్ షాప్‌కి కస్టమర్లు ఎలా వస్తారు", shop=hotel))["switch_shop"] == chicken and not got["switch_mode"]
-    says.update(shop=0)
+    says.update(shop=2, points="")
     assert ask("కస్టమర్లు ఎలా వస్తారు", shop=chicken, seller=False)["switch_shop"] == chicken  # the one they used last
     assert not ask("కస్టమర్లు ఎలా వస్తారు", shop=chicken)["switch_shop"]

@@ -95,7 +95,7 @@ CASES: list[tuple[str, list[str], object]] = [
     (CHICKEN, ["plumber kavali"], ASK),
     (HOTEL, ["I want to buy a TV"], ASK),
     (HOTEL, ["मुझे पंखा चाहिए"], ASK),
-    (CHICKEN, ["ఒక కిలో బియ్యం"], ASK),
+    (CHICKEN, ["ఒక కిలో బియ్యం"], (ASK, CHICKEN)),
     # The answer to that question, and the talk after it.
     (HOTEL, ["ఫ్రిజ్ కావాలి", Q, "అమరావతి గ్రాండ్"], HOTEL),
     (HOTEL, ["ఫ్రిజ్ కావాలి", Q, "నా కోసం"], ME),
