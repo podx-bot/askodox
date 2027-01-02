@@ -41,24 +41,18 @@ TIME = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 # Owner 2026-12-09: first we tell who we are -- what ASKODOX is, what works today, what is coming and how the
 # person's own words build it -- then the interview (Early Access).
 GREETING = {
-    "te": "నమస్తే {name} గారు! నేను ASKODOX -- మీ ఫోన్‌లో మీ పని చేసే AI సహాయకుడు. మీరు మాట్లాడితే చాలు: చదవడం, "
-          "నింపడం, లెక్కలు, గుర్తుచేయడం నేనే చేస్తాను; మీరు అవును / సరిచెయ్యి / కాదు అంటే చాలు. ఈ రోజు సిద్ధంగా ఉన్నది: "
-          "పేమెంట్ వాయిస్ -- డబ్బు పడగానే ఎవరు, ఎంత అని చెబుతుంది, హిస్టరీ ఉంచుతుంది. బిల్లులు, బాకీ, స్టాక్, "
-          "స్టాఫ్, ఆర్డర్లు లాంటి మిగతా పేజీలు ఇప్పుడు తయారవుతున్నాయి (🚧) -- మీరు చెప్పే మాటలతోనే వాటిని మీకు "
-          "తగ్గట్టు కడుతున్నాం. చాట్ ఇప్పుడు ఉచితం; పూర్తి రిలీజ్ తర్వాత లోతైన జవాబులకు రీఛార్జ్ ఉంటుంది. "
-          "ఇప్పుడు మీ గురించి, మీ రోజువారీ పని గురించి కొన్ని నిమిషాలు మాట్లాడుకుందాం. మాటతో చెప్పొచ్చు, "
-          "టైప్ చేయొచ్చు. ఏదైనా చెప్పకూడదనిపిస్తే 'వద్దు' అనండి.",
-    "en": "Namaste {name}! I am ASKODOX -- an AI helper on your phone that does your work. Just talk: reading, filling, "
-          "sums and reminders are my job; you only say yes / change / no. Ready today: payment voice -- the moment money "
-          "lands it says who paid and how much, and keeps the history. The other pages (bills, dues, stock, staff, "
-          "orders ...) are being built now (🚧), from what people like you tell us. Chat is free now; after the full "
-          "release, deeper answers will need a recharge. Let us talk for a few minutes about you and your daily "
-          "work. Speak or type. If you do not want to answer something, just say 'skip'.",
-    "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ -- आपके फ़ोन में आपका काम करने वाला AI सहायक। बस बोलिए: पढ़ना, भरना, "
-          "हिसाब, याद दिलाना मेरा काम; आप बस हाँ / बदलें / नहीं कहिए। आज तैयार है: पेमेंट वॉइस -- पैसा आते ही बताती है "
-          "किसने कितना दिया, और हिस्ट्री रखती है। बाकी पेज (बिल, उधार, स्टॉक, स्टाफ, ऑर्डर ...) अभी बन रहे हैं (🚧), "
-          "आप जैसे लोगों की बातों से। चैट अभी मुफ़्त है; पूरी रिलीज़ के बाद ज़्यादा गहराई वाले जवाबों के लिए रिचार्ज करना होगा। अब कुछ "
-          "मिनट आपके और आपके रोज़ के काम के बारे में बात करते हैं। बोलकर या लिखकर बताइए। कुछ न बताना हो तो 'छोड़ो' कहिए।",
+    # Short, because it is heard before the first question, and true today: a page opens for the person when this talk shows that they
+    # need it (early_access_unlocks.py).
+    "te": "నమస్తే {name} గారు! నేను ASKODOX, మీ పనుల్లో సాయం చేసే AI ని. మీరు మాటతో చెప్తే చాలు: చదవడం, నింపడం, లెక్కలు, "
+          "గుర్తు చేయడం నేనే చేస్తాను. ముందు మీ గురించి, మీ పని గురించి కొంచెం మాట్లాడుకుందాం. మీరు చెప్పేదాన్ని బట్టి మీకు "
+          "పనికొచ్చే పేజీలు తెరుస్తాను. చాట్ ఇప్పుడు ఉచితం; తర్వాత లోతైన జవాబులకు రీఛార్జ్ ఉంటుంది. ఏదైనా చెప్పకూడదనిపిస్తే "
+          "'వద్దు' అనండి.",
+    "en": "Namaste {name}! I am ASKODOX, an AI that helps with your work. Just talk: reading, filling in, sums and reminders are "
+          "my job. First let us talk a little about you and your work. From what you tell me I open the pages that are useful to "
+          "you. Chat is free now; later, deeper answers will need a recharge. If you do not want to answer something, say 'skip'.",
+    "hi": "नमस्ते {name} जी! मैं ASKODOX हूँ, आपके काम में मदद करने वाला AI। बस बोलिए: पढ़ना, भरना, हिसाब, याद दिलाना मेरा काम है। "
+          "पहले आपके और आपके काम के बारे में थोड़ी बात करते हैं। आप जो बताएँगे, उसके हिसाब से आपके काम के पेज खोल दूँगा। चैट अभी मुफ़्त है; "
+          "बाद में ज़्यादा गहराई वाले जवाबों के लिए रिचार्ज करना होगा। कुछ न बताना हो तो 'छोड़ो' कहिए।",
 }
 FIRST = {
     "te": "మీరు ఏం చేస్తుంటారు? ఉద్యోగమా, వ్యాపారమా, చదువా, పని వెతుకుతున్నారా?",

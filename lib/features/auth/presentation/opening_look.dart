@@ -23,6 +23,7 @@ const askodoxOpeningPictures = (
   code: 'opening-code-v1.webp',
   bag: 'opening-bag-v1.webp',
   owner: 'opening-owner-v1.webp',
+  voice: 'opening-voice-v1.webp',
 );
 
 const _sheetRound = 34.0;
@@ -816,7 +817,20 @@ class AskodoxOpeningMic extends StatelessWidget {
 
 /// Yes / change / no, in one row that never cuts a word.
 class AskodoxOpeningAnswers extends StatelessWidget {
-  const AskodoxOpeningAnswers({super.key, required this.yes, required this.change, required this.no, this.onYes, this.onChange, this.onNo});
+  const AskodoxOpeningAnswers(
+      {super.key,
+      required this.yes,
+      required this.change,
+      required this.no,
+      this.onYes,
+      this.onChange,
+      this.onNo,
+      this.yesKey = const Key('askodoxNameYes'),
+      this.changeKey = const Key('askodoxNameEdit'),
+      this.noKey = const Key('askodoxNameNo')});
+  final Key yesKey;
+  final Key changeKey;
+  final Key noKey;
   final String yes;
   final String change;
   final String no;
@@ -836,11 +850,11 @@ class AskodoxOpeningAnswers extends StatelessWidget {
       textStyle: askodoxOpeningText(AskodoxLook.text, 18).copyWith(fontWeight: FontWeight.w700),
     );
     return Row(children: [
-      Expanded(flex: 5, child: FilledButton(key: const Key('askodoxNameYes'), onPressed: onYes, child: AskodoxButtonWord(yes))),
+      Expanded(flex: 5, child: FilledButton(key: yesKey, onPressed: onYes, child: AskodoxButtonWord(yes))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameEdit'), style: light, onPressed: onChange, child: AskodoxButtonWord(change))),
+      Expanded(flex: 4, child: OutlinedButton(key: changeKey, style: light, onPressed: onChange, child: AskodoxButtonWord(change))),
       const SizedBox(width: 8),
-      Expanded(flex: 4, child: OutlinedButton(key: const Key('askodoxNameNo'), style: light, onPressed: onNo, child: AskodoxButtonWord(no))),
+      Expanded(flex: 4, child: OutlinedButton(key: noKey, style: light, onPressed: onNo, child: AskodoxButtonWord(no))),
     ]);
   }
 }

@@ -68,7 +68,7 @@ SAREE_FILES = ("saree-drape-v1.bin",) + tuple(f"saree-{name}{kind}-v1.webp" for 
 
 # The opening pages (owner 2027-01-02, docs/designs/opening-pages): the app's list is `askodoxOpeningPictures` (opening_look.dart). A
 # changed picture gets a NEW name (-v2).
-OPENING_FILES = tuple(f"opening-{name}-v1.webp" for name in ("welcome", "buy", "sell", "join", "code", "bag", "owner"))
+OPENING_FILES = tuple(f"opening-{name}-v1.webp" for name in ("welcome", "buy", "sell", "join", "code", "bag", "owner", "voice"))
 
 ALLOWED = frozenset(
     [f"{family}-{weight}.ttf" for family in DOWNLOADED_FONT_FAMILIES + LOOK_FONT_FAMILIES for weight in ("Regular", "Bold")]

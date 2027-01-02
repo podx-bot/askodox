@@ -116,7 +116,7 @@ def test_the_opening_pictures_are_served_and_small():
     from app.api.routes.app_files import OPENING_FILES
 
     c = _client()
-    assert len(OPENING_FILES) == 7
+    assert len(OPENING_FILES) == 8
     total = 0
     for name in OPENING_FILES:
         r = c.get(f"/api/app-files/{name}")

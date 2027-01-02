@@ -27,6 +27,19 @@ the introduction page on, the OTP, the languages, everything: show me first, the
   names the companies that help us and records the law makes us keep: the owner decides. The introduction's greeting still says the bill
   and order pages are being built; they are open since 2026-12-22: part 2.
 
+## PART 2 (2027-01-02): the sound setup and the introduction, pages 11 to 14
+- Only the DRAWING changed (`pay_voice_look.dart`, `opening_look.dart`): every step, key, check and memory of `pay_voice_first_*` and of the
+  interview is as before.
+- A step that opens a page of the phone shows a small picture of that page with the line to touch lit and a hand on it: many people do not
+  read the phone's English. The words in it are the phone's own, never translated.
+- The sound test is one teal page; the big speaker itself plays it again. What the phone said stands there in letters.
+- The introduction: ASKODOX's words stand on the page, the person's in a soft box; what was understood is ONE line over the talk, shown only
+  when there is something. What was built opens at its TOP (before: at the end of the whole talk), yes / change / no always in view under it.
+- The greeting is shorter and true: no "being built" list. It says the pages that fit are opened (that is what `early_access_unlocks.py` does).
+- Pictures: one new (`opening-voice-v1.webp`); the built page uses the street (a shop) or the family (no shop).
+- NOT in it: a picture of the person's own goods on "your shop is ready" (the drawn page 14 showed chicken): we have no picture per kind of
+  shop yet, and a wrong one is worse than the street.
+
 ## What does NOT change
 The sign-in itself: every key, the Firebase session, the pending code, the traces, the auto check at six digits, no SMS consent prompt, no
 autofill hint on the code box (the six boxes are DRAWN over the one real text field). The terms' own words and the tick that opens only at the end.
