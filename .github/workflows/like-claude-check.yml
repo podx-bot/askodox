@@ -6,7 +6,6 @@ on:
   push:
     branches: ["claude/**"]
     paths:
-      - "backend/app/services/universal_ai_assistant_service.py"
       - "backend/tools/chat_quality/like_claude_check.py"
       - ".github/workflows/like-claude-check.yml"
 

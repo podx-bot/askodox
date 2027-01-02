@@ -2,7 +2,7 @@
 
     ANTHROPIC_API_KEY=... python tools/chat_quality/like_claude_check.py      (run in backend/)
 
-Three ways: until now (small model), new, and new without thinking first (only to see what the thinking costs in seconds). A
+Ways = data (WAYS). A
 stronger model reads the answers without knowing which is which; TRUE holds what a right answer must say. No web key here: only the
 tax question gets its evidence."""
 from __future__ import annotations
@@ -49,7 +49,8 @@ ASKED = [
     ("హాయ్", [], "A short greeting."),
     ("1 కేజీ చికెన్ కావాలి", [], "Treated as wanting to BUY chicken (finding a shop / asking one detail), no lecture."),
 ]
-WAYS = ("until now", "new", "new, no thinking")
+# way -> (the switch, the writer's model, its effort). "until now" is left out of later runs: 7 right, 12 thin, 3 wrong of 22 (2027-01-02).
+WAYS = {"5.5 low": ("yes", "claude-sonnet-5-5", "low"), "5.6 low": ("yes", "claude-sonnet-5-6", "low"), "5.6 medium": ("yes", "claude-sonnet-5-6", "medium")}
 GST = {"sources": [{"title": "GST exemption on individual life and health insurance from 22 September 2025 - PIB", "url": "https://pib.gov.in/",
                     "snippet": "The GST Council's 56th meeting exempted all individual life insurance and individual health insurance policies from GST with effect from 22 September 2025; earlier 18%. Group policies are not covered."}]}
 _JUDGE = """You check answers of an Indian assistant app. QUESTION: {q}
@@ -69,11 +70,9 @@ class _Evidence:
 
 def main() -> int:
     from app.api.app_factory import create_app
-    from app.services import universal_ai_assistant_service as svc
 
     brain = create_app().state.container.universal_ai_assistant_service
     brain.research_service = _Evidence()
-    quick = svc.UniversalAIAssistantService._quick_thinking.__func__
     got: dict = {}
 
     def ask(way: str, i: int) -> None:
@@ -86,13 +85,11 @@ def main() -> int:
         done = time.monotonic() - begun
         got[way, i] = {"reply": str(out.get("reply") or ""), "action": out.get("action"), "first": (first[0] - begun) if first else done, "all": done}
 
-    for way in WAYS:
-        os.environ["ASKODOX_AUTO_STRONG_MODEL"] = "no" if way == WAYS[0] else "yes"
-        svc.UniversalAIAssistantService._quick_thinking = classmethod(
-            (lambda cls, model: {"thinking": {"type": "between_tools"}} if "sonnet" in str(model) else quick(cls, model)) if way == WAYS[2] else quick)
+    for way, (switch, writer, effort) in WAYS.items():
+        os.environ["ASKODOX_AUTO_STRONG_MODEL"], os.environ["ANTHROPIC_HARD_MODEL"], os.environ["ANTHROPIC_WRITER_EFFORT"] = switch, writer, effort
+        brain.anthropic_reasoning_model = writer
         with ThreadPoolExecutor(3) as pool:
             list(pool.map(lambda i: ask(way, i), range(len(ASKED))))
-    svc.UniversalAIAssistantService._quick_thinking = classmethod(quick)
 
     model = os.environ.get("LIKE_JUDGE_MODEL", "claude-opus-5-6")
 
@@ -121,7 +118,7 @@ def main() -> int:
         real = range(len(ASKED) - 2)
         print(f"{way:<18} right={marks.count('right')} thin={marks.count('thin')} wrong={marks.count('wrong')} unread={marks.count('unread')} | questions: first words "
               f"{statistics.median(got[way, i]['first'] for i in real):.1f}s (longest {max(got[way, i]['first'] for i in real):.1f}), whole {statistics.median(got[way, i]['all'] for i in real):.1f}s", flush=True)
-    return int(wrong["new"] > 1 or wrong["new"] > wrong["until now"])
+    return int(min(wrong.values()) > 1)
 
 
 if __name__ == "__main__":

@@ -171,4 +171,4 @@ def test_the_writer_thinks_first_and_the_reader_does_not(monkeypatch):
     brain.http.post = lambda url, **kw: (sent.append(kw["json"]), post(url, **kw))[1]
     brain.decide("టర్మ్ ఇన్సూరెన్స్ అంటే ఏంటి", locale="te")
     assert {m["model"]: m.get("thinking") for m in sent} == {"claude-haiku-5-5": {"type": "disabled"}, "claude-sonnet-5-5": None}
-    assert svc._REQUEST.think is False
+    assert [m.get("output_config") for m in sent if "sonnet" in m["model"]] == [{"effort": "low"}]

@@ -983,6 +983,41 @@ class _EarlyRoute:
         return self.result
 
 
+class _EarlyWriter:
+    """The thought-through answer, begun the moment the planner calls the turn a real question, beside the routing call
+    (owner 2027-01-02: right AND quick). Its words are held until the routing says it is only words; else dropped."""
+
+    def __init__(self, write: Any, streaming: bool) -> None:
+        self.held = _HeldText() if streaming else None
+        self.result: tuple[str, Any] = ("", None)
+        self.finished = threading.Event()
+        state = {key: getattr(_REQUEST, key, None) for key in ("level", "deep")}
+
+        def work() -> None:
+            _REQUEST.level, _REQUEST.deep, _REQUEST.stage = state["level"] or "", bool(state["deep"]), None
+            try:
+                self.result = write(self.held)
+            except Exception:
+                logger.exception("universal_ai_assistant: early writing failed")
+            finally:
+                self.finished.set()
+
+        from app.services import ai_usage_meter
+
+        threading.Thread(target=ai_usage_meter.carry(work), name="askodox-early-writer", daemon=True).start()
+
+    def drop(self) -> None:
+        if self.held is not None:
+            self.held.drop()
+
+    def take(self, out: Any) -> tuple[str, Any]:
+        chat_stages.send(getattr(_REQUEST, "stage", None), "think")
+        if self.held is not None and out is not None:
+            self.held.release(out)
+        self.finished.wait(160.0)
+        return self.result
+
+
 def _lens_keys() -> tuple[str, ...]:
     from app.services import explain_lens
 
@@ -1014,7 +1049,7 @@ PLANNER_PROMPT = (
     "You plan ONE turn of ASKODOX, an AI assistant used in India in many languages. Read the conversation and the "
     "latest message (it may include text read from a photo / screenshot the user attached) and return ONLY a JSON "
     'object: {"search": true|false, "query": "...", "level": "simple"|"medium"|"hard", "redo": "", '
-    '"redo_question": "", "steps": true|false, "fuller": true|false, "keep": ""|"asked"|"later"}.\n'
+    '"redo_question": "", "steps": true|false, "advice": true|false, "fuller": true|false, "keep": ""|"asked"|"later"}.\n'
     "search = true when a good answer needs the live web: news or whether something really happened / is official, "
     "a new or specific product / model / app / website / service, current prices, rules, dates or availability, why "
     "a specific app or website is not working, a fact about tax, insurance, loans, government schemes, laws or medicines that may have changed in the last "
@@ -1042,6 +1077,8 @@ PLANNER_PROMPT = (
     "bill, remind me on Sunday). Always false when they ask for a figure, a record or a fact of their OWN shop or money (how much did I sell, who owes me, what "
     "came in, who is on leave): that is read from their books, never explained. Always false for ASKODOX itself, the app they are talking in: where one of its pages is, where it "
     "saved something, how to see, open or use a part of it.\n"
+    "advice = true when they want a DECISION or a plan (should I, which is better, how much do I need, is it worth it); false for a question with a true answer "
+    "(what is it, how does it work, how much is the tax, is it allowed, why).\n"
     "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
     "warning about a fraud / scam / danger, a health or emergency answer, a yes / no decision, a short fact, or an "
@@ -1209,9 +1246,13 @@ class UniversalAIAssistantService:
     _NOT_AN_ANSWER = ("clarify", "ask_", "open_", "make_", "show_", "act_on_", "answer_about_", "answer_app_", "offer_", "refuse", "set_",
                       "search", "find_", "order", "book", "keep", "remind", "skill", "kit_", "shop_", "switch_", "message_", "greet")
 
-    def _plain_answer(self, data: dict[str, Any]) -> bool:
-        """What the routing call decided is only words: a question to answer or advice, nothing to do, find or open."""
+    def _plain_answer(self, data: dict[str, Any], talked: bool = False) -> bool:
+        """What the routing call decided is only words: a question to answer or advice, nothing to do, find or open.
+        ``talked``: there is a talk before. "And if I stop it midway?" got "what are you talking about?" from the small
+        model (2027-01-02): the writer reads the whole talk and asks back only when it really cannot know."""
         action = str(data.get("action") or "").strip().lower()
+        if talked and action.startswith("clarify"):
+            action = ""
         if action in {"advise", "explain_steps"}:
             return True
         return (data.get("transactional") is not True and str(data.get("domain") or "GENERAL").upper() in {"GENERAL", "UNKNOWN"}
@@ -1269,6 +1310,7 @@ class UniversalAIAssistantService:
                 "redo": redo,
                 "redo_question": str(data.get("redo_question") or "").strip()[:1200] if redo else "",
                 "steps": data.get("steps") is True,
+                "advice": data.get("advice") is True,
                 "keep": str(data.get("keep") or "").strip().lower() if str(data.get("keep") or "").strip().lower() in ("asked", "later") else "",
                 "fuller": data.get("fuller") if isinstance(data.get("fuller"), bool) else None}
 
@@ -1311,8 +1353,9 @@ class UniversalAIAssistantService:
         if "haiku" in name:  # the small steps around a bigger job never think (owner 2026-12-16: cut its cost)
             return {"thinking": {"type": "disabled"}}
         if getattr(_REQUEST, "deep", False) or getattr(_REQUEST, "think", False):
-            # Written answers think first (owner 2027-01-02); think deeper (owner 2026-11-29): the person asked for it -- the long writer keeps its own thinking on.
-            return {}
+            # Written answers think first (owner 2027-01-02), as long as the question needs; "do it fully" takes its time.
+            effort = "" if getattr(_REQUEST, "deep", False) else os.environ.get("ANTHROPIC_WRITER_EFFORT", "low").strip().lower()
+            return {"output_config": {"effort": effort}} if effort and ("sonnet" in name or "opus" in name) else {}
         if "sonnet" in name:
             return {"thinking": {"type": "between_tools"}}
         return {}
@@ -1324,7 +1367,7 @@ class UniversalAIAssistantService:
             cls._TTL_REFUSED = True
             logger.warning("universal_ai_assistant: the 1-hour cache was refused; using the 5-minute cache")
             return True
-        if status == 400 and "thinking" in str(body or "").lower() and cls._quick_thinking(model):
+        if status == 400 and any(w in str(body or "").lower() for w in ("thinking", "effort", "output_config")) and cls._quick_thinking(model):
             cls._THINKING_REFUSED.add(str(model or "").lower())
             logger.warning("universal_ai_assistant: %s refused the thinking setting; asking without it", model)
             return True
@@ -2646,6 +2689,16 @@ class UniversalAIAssistantService:
             else:
                 grounding, grounding_block = self._live_grounding(clean, compact_history, plan=plan)
         grounding_ms = int((time.monotonic() - started) * 1000)
+        def think_it_through(out: Any, block: str = grounding_block or "", advice: bool = bool(plan.get("advice"))) -> tuple[str, Any]:
+            return self._advise(said_early, compact_history, locale, clean_location, ledger, capabilities,
+                                user_memory=user_memory, lessons=lessons, reading=reading,
+                                evidence=runtime_block + "\n" + block + self._page_in_front(clean)
+                                + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
+                                attachment_facts=facts_early, on_text=out, plain=not advice)
+
+        writer = (_EarlyWriter(think_it_through, streaming=on_text is not None)
+                  if careful and self.anthropic_api_key and not guide_early and not self.split_app_context(clean)[2]
+                  and not askodox_self.is_about_app(said_early) else None)
         prompt, cache_upto = routing_prompt(grounding_block)
         prepared_guide = ""
         route_ms = answer_ms = 0
@@ -2681,13 +2734,13 @@ class UniversalAIAssistantService:
             # A question to think about: the small model's words are never shown first and then replaced.
             quick_text = None if careful else on_text
             known = fields_early.take(None, timeout=25.0) if fields_early is not None else None
-            if isinstance(known, dict) and self._plain_answer(known):
+            if isinstance(known, dict) and self._plain_answer(known, bool(compact_history)):
                 data, streamed_reply = known, None
                 route_ms = int((time.monotonic() - fields_early.started) * 1000)
                 path = "routed_early"
             elif early is not None:
                 released_at = time.monotonic()
-                streamed_reply = early.stream
+                streamed_reply = early.stream if quick_text is not None else None
                 data = early.take(quick_text)
                 route_ms = int((time.monotonic() - early.started) * 1000)
                 if streamed_reply is not None and streamed_reply.first_at is not None:
@@ -2928,11 +2981,10 @@ class UniversalAIAssistantService:
                     path = "routed_advice"
                     advice, advice_meta = "", None
                 else:
-                    advice, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
-                                                       user_memory=user_memory, lessons=lessons, reading=reading,
-                                                       evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean)
-                                                       + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
-                                                       on_text=on_text)
+                    if writer is not None and late_evidence:
+                        writer.drop()
+                        writer = None
+                    advice, advice_meta = writer.take(on_text) if writer is not None else think_it_through(on_text, grounding_block or "", True)
                 if advice:
                     reply = advice
                     data["advice"] = advice_meta
@@ -2990,17 +3042,18 @@ class UniversalAIAssistantService:
                     domain = "PRODUCT"
                 reply = self._local_search_reply(locale)
                 suggestions_raw = None
-            elif careful and not page_button and self._plain_answer({**data, "action": model_action, "transactional": transactional, "domain": domain}):
+            elif careful and not page_button and self._plain_answer(
+                    {**data, "action": model_action, "transactional": transactional, "domain": domain}, bool(compact_history)):
                 # A question: thought through and written by the reasoning model, shown once (owner 2027-01-02).
                 t0 = time.monotonic()
-                written, advice_meta = self._advise(user_text, compact_history, locale, clean_location, ledger, capabilities,
-                                                    user_memory=user_memory, lessons=lessons, reading=reading,
-                                                    evidence=runtime_block + "\n" + (grounding_block or "") + self._page_in_front(clean)
-                                                    + (NO_QUESTION if keep is not None and plan.get("keep") == "later" else ""),
-                                                    attachment_facts=facts, on_text=on_text, plain=True)
+                if writer is not None and late_evidence:
+                    writer.drop()
+                    writer = None
+                written, advice_meta = writer.take(on_text) if writer is not None else think_it_through(on_text, grounding_block or "")
                 answer_ms = int((time.monotonic() - t0) * 1000)
                 if written:
                     reply = written
+                    action = "answer" if action.startswith("clarify") else action
                     path += "_thought"
                     data["advice"] = advice_meta
                     suggestions_raw = None  # chips were written for a different reply
