@@ -61,7 +61,7 @@ Never a person's name or a phone number; a place, a price or a number only when 
 WHAT IS KNOWN
 {known}
 
-Write every line and the offer in {language}, in {letters}, also where the lines above are in other letters; easy everyday words, the English words everybody uses stay.
+Write every line and the offer in {language}, in {letters}, also where the lines above are in other letters; easy everyday words. {words}
 """
 _YES = re.compile(r"^(?:అవును|ఆ|హా|हाँ|हां|yes|avunu|haan?)[\s,!.]+", re.IGNORECASE)
 # The AI says what is private (leave_out); these only catch the plainest words it let through, on their own side and in the offer. The shop's side is free
@@ -173,12 +173,17 @@ def _fine(text: Any, known: str, native: bool, language: str, *, longest: int, w
         return ""
     if any(n not in known for n in re.findall(r"\d{2,}", line)):
         return ""
+    if native and language != "en" and re.search(r"[a-z]{3,}", line):  # "deep freezer" in a Telugu line: who reads only Telugu letters cannot read it
+        return ""
     script = romanized_language.script_language(line)
     return line if language == "en" and not script or language != "en" and bool(script) == native else ""
 
 
 def prompt(known: str, language: str, script: str) -> str:
-    return _PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known)
+    own = language != "en" and not script.startswith("English")
+    words = ("English words everybody uses are fine, but write them in these letters too, never in English letters (only names like ASKODOX, GST, EMI stay): some people here cannot "
+             "read English letters." if own else "")
+    return _PROMPT.format(language=auto_language.NAMES.get(language, "English"), letters=script, known=known, words=words)
 
 
 def letters_of(language: str, letters: str) -> str:
