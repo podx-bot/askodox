@@ -30447,6 +30447,50 @@
       ]
     },
     {
+      "id": "home_follows_the_person",
+      "name": "The first page follows the person",
+      "purpose": "Home shows what fits THIS person (buying, looking for work, running a tailor shop ...), never the same fixed lines for everybody.",
+      "expected_behavior": "GET /api/me/home-asks gives four ready lines for Me, four for My Business and at most one offer, written by the AI from what ASKODOX already knows of the signed-in person (memory on) and their shops. Made in the background: at once when their life changed (a shop, another kind of work, another language), else a few times a day at most; nothing known or no AI = the fixed lines stay. Never an illness, a debt, a name or a number nobody said. An answered offer never comes again. On Auto the app opens where it was left within 3 hours, later on My Business for whoever owns a shop, else on Me; a side kept by hand stays. A business registered anywhere in the app opens My Business with that shop.",
+      "roles": [
+        "buyer",
+        "seller"
+      ],
+      "domains": [
+        "chat"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/me/home-asks"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxHomeOfferYes"
+        ],
+        "symbols": [
+          "AskodoxHomeForYouStore",
+          "askodoxOpeningSide"
+        ]
+      },
+      "flags": {},
+      "dependencies": [
+        "side_chips_auto_side"
+      ],
+      "tests": {
+        "backend": [
+          "tests/test_home_for_you.py"
+        ],
+        "flutter": [
+          "test/look/home_for_you_test.dart"
+        ]
+      },
+      "status": "approved",
+      "history": [
+        "2026-12-30 owner, on the pictures of the side tab, the modes, the history and the settings: Yes"
+      ]
+    },
+    {
       "id": "side_chips_auto_side",
       "name": "Chips at the side of the chat; the side follows the words",
       "purpose": "The talk stays empty and neat; nobody has to know whether they are on Me or My Business.",

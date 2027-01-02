@@ -56,6 +56,13 @@ CASES: list[tuple[str, list[str], str]] = [
     (ME, ["washing machine 7kg under 20000"], ME),
     (ME, ["నా షాపులో ఈ రోజు బిల్లులు", "3 బిల్లులు, మొత్తం ₹480", "నాకు ఇంటికి పాలు కావాలి, కొనాలి"], ME),
     (SHOP, ["ఒక కిలో బియ్యం"], "ask"),
+    # Work (owner 2027-01-02): looking for a job is their own life; giving one, or earning by their own skill, is business.
+    (SHOP, ["naku driver job kavali"], ME),
+    (ME, ["డ్రైవర్ ఉద్యోగం ఉందా దగ్గర్లో?"], ME),
+    (ME, ["maa shop lo pani cheyadaniki iddaru kurrallu kavali"], SHOP),
+    (SHOP, ["ఇంట్లో పని చేయడానికి పనిమనిషి కావాలి"], ME),
+    (ME, ["nenu plumber ni, customers kavali"], SHOP),
+    (ME, ["నా షాప్ ASKODOX లో పెట్టాలి"], SHOP),
 ]
 
 

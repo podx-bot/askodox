@@ -2509,19 +2509,9 @@ def _user_memory(request: Request) -> list[str]:
         user_id = verify_token(token, container.settings.session_token_secret)
         if not user_id:
             return []
-        from app.services import conversation_backup, profile_memory
+        from app.services import home_for_you
 
-        db = container.settings.database_path
-        if not profile_memory.enabled(db, user_id):
-            return []
-        from app.services import memory_facts
-        lines = memory_facts.prompt_lines(db, user_id, 8)
-        for item in profile_memory.items(db, user_id)[:8]:
-            details = ", ".join(f"{k}: {v}" for k, v in list((item.get("details") or {}).items())[:4])
-            lines.append(f"{item['role']} -- {item['subject']}" + (f" ({details})" if details else "") + f" [{item['status']}]")
-        # After "clear my personalization", only chats saved later may personalize answers.
-        lines += conversation_backup.recent_requests(db, user_id, 6, since=profile_memory.cleared_at(db, user_id))
-        return lines[:18]
+        return home_for_you.told(container.settings.database_path, user_id)
     except Exception:
         logger.exception("in_app_assistant: user memory unavailable")
         return []

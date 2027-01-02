@@ -28,6 +28,23 @@ Future<void> askodoxSetSideFixed(WidgetRef ref, bool fixed) async {
   }
 }
 
+/// When the app was left, and whether this person owns a shop (as the server said last, home_for_you.dart).
+const askodoxLeftAtPrefsKey = 'askodox.mode.at.v1';
+const askodoxOwnShopPrefsKey = 'askodox.mode.ownshop.v1';
+
+/// The side the app opens on by itself (owner 2027-01-02: "who has a business too, show business"): back within 3 hours =
+/// where they were; later My Business for whoever owns a shop, Me for everybody else. Nothing known = as it was left.
+bool askodoxOpeningSide({required bool last, bool? ownShop, DateTime? leftAt, required DateTime now}) =>
+    leftAt == null || ownShop == null || now.difference(leftAt) < const Duration(hours: 3) ? last : ownShop;
+
+Future<void> askodoxLeftNow(DateTime now) async {
+  try {
+    await (await SharedPreferences.getInstance()).setInt(askodoxLeftAtPrefsKey, now.millisecondsSinceEpoch);
+  } catch (_) {
+    // Not kept: the app opens on the side it was left on.
+  }
+}
+
 /// The side an answer belongs to, when it is not the one in view: what the brain said, or a card of the person's own shop
 /// opened on the Me side. Null = the side stays.
 bool? askodoxSideOfAnswer({required bool seller, String? switchMode, String chatCard = '', String skill = ''}) {

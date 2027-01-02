@@ -94,6 +94,7 @@ import 'reply_link_chips.dart';
 import 'side_chips.dart';
 import '../../../services/self_heal_reporter.dart';
 import '../data/greeting_repository.dart';
+import '../data/home_for_you.dart';
 import '../domain/attachment_intent.dart';
 import '../domain/image_studio.dart';
 import '../domain/reply_suggestions.dart';
@@ -8482,13 +8483,28 @@ class _AskodoxPrimaryHomeScreenState
 
   /// Example questions as white pills; a tap asks it.
   /// One set per side (owner 2026-12-04): shop questions on the business side, the person's own on the personal side.
-  List<String> _homeAsks(bool te) => ref.watch(askodoxSellerModeProvider)
+  /// Made for THIS person when ASKODOX knows them (owner 2027-01-02, data/home_for_you.dart); these fixed ones are the floor.
+  List<String> _homeAsks(bool te) {
+    final seller = ref.watch(askodoxSellerModeProvider);
+    final mine = ref.watch(askodoxHomeForYouProvider).asks(seller: seller);
+    if (mine.isNotEmpty) return mine;
+    if (seller && (ref.watch(askodoxSidePagesProvider).valueOrNull?.noShop ?? false)) {
+      // No shop yet: how to begin, not "what happened in my shop today".
+      return [
+        askodoxWords(te, 'నా షాప్ ASKODOX లో పెట్టాలి', 'Put my shop on ASKODOX'),
+        askodoxWords(te, 'నాకు పనివాళ్లు కావాలి', 'I need workers'),
+        askodoxWords(te, 'నా పనికి కస్టమర్లు కావాలి', 'I want customers for my work'),
+        askodoxWords(te, 'నాకు ఏ బిజినెస్ బాగుంటుంది?', 'Which business suits me?'),
+      ];
+    }
+    return seller
         ? (te
             ? const ['నా షాప్‌లో ఈ రోజు ఏం జరిగింది?', 'ఒక బిల్ చేయి', 'బాకీ గుర్తులు పంపు', 'స్టాక్ తక్కువ ఉన్నవి ఏవి?']
             : [askodoxSaid('What happened in my shop today?'), askodoxSaid('Make a bill'), askodoxSaid('Send dues reminders'), askodoxSaid('What is low in stock?')])
         : (te
             ? const ['దగ్గరలో మంచి షాప్ చూపించు', 'ఈ నెల ఖర్చు ఎంత?', 'కరెంట్ బిల్ ఎప్పుడు కట్టాలి?', 'ఈ రోజు ఏం వండాలి?']
             : [askodoxSaid('Show a good shop nearby'), askodoxSaid('How much did I spend this month?'), askodoxSaid('When is my power bill due?'), askodoxSaid('What should I cook today?')]);
+  }
 
   Widget _homeAskChips(bool te) {
     final asks = _homeAsks(te);

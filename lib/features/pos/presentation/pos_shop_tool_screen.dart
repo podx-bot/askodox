@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../agents/agent_picker.dart' show askodoxShowNewShop;
 import '../../money_home/money_home_pages.dart' show askodoxSellerPageAddress;
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider;
 import '../data/pos_repository.dart';
@@ -171,6 +172,7 @@ class _ShopFromVideoState extends ConsumerState<AskodoxShopFromVideoStart> {
         'state_code': _state,
       });
       if (!mounted) return;
+      unawaited(askodoxShowNewShop(ref, '${shop['id'] ?? ''}'));
       context.replace('/desk/${shop['id']}/menu?video=1');
     } on AskodoxPosException catch (e) {
       if (mounted) setState(() => _note = e.message(te));

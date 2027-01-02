@@ -146,6 +146,10 @@ const askodoxAccountScopedKeys = <String>[
   'askodox.aboutyou.v1',
   'askodox.profile.recent.v1',
   'askodox.mode.seller.v1',
+  'askodox.mode.at.v1', // the side the app opens on, and the lines made for this person (owner 2027-01-02)
+  'askodox.mode.ownshop.v1',
+  'askodox.home.you.v1',
+  'askodox.home.you.no.v1',
   'askodox.mode.fixed.v1', // the side kept by hand instead of Auto (owner 2026-12-30)
   'askodox.payments.source.v1',
   'askodox.pos.payalert.setup.confirmed.v1',

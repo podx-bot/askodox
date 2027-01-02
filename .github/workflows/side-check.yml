@@ -8,6 +8,7 @@ on:
     branches: ["claude/**"]
     paths:
       - "backend/tools/chat_quality/side_check.py"
+      - "backend/tools/chat_quality/home_lines_check.py"
 
 permissions:
   contents: read
@@ -30,3 +31,9 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python tools/chat_quality/side_check.py
+      # The lines that stand ready on Home for ten different lives (home_for_you.py).
+      - if: always()
+        working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python tools/chat_quality/home_lines_check.py

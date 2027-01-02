@@ -87,14 +87,24 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     unawaited(_restoreMode());
   }
 
-  /// The side (Buyer / Seller) the person used last time, kept on the phone.
+  /// The side (Me / My Business) the app opens on: kept on the phone, or the one this person's life says (askodoxOpeningSide).
   Future<void> _restoreMode() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (mounted && !AskodoxLinkDoor.cameAsCustomer && (prefs.getBool(askodoxSellerModePrefsKey) ?? false)) {
+      final kept = prefs.getBool(askodoxSideFixedPrefsKey) ?? false; // chosen by hand: it stays
+      final last = prefs.getBool(askodoxSellerModePrefsKey) ?? false;
+      final left = prefs.getInt(askodoxLeftAtPrefsKey);
+      final opens = kept
+          ? last
+          : askodoxOpeningSide(
+              last: last,
+              ownShop: prefs.getBool(askodoxOwnShopPrefsKey),
+              leftAt: left == null ? null : DateTime.fromMillisecondsSinceEpoch(left),
+              now: DateTime.now());
+      if (mounted && !AskodoxLinkDoor.cameAsCustomer && opens) {
         ref.read(askodoxSellerModeProvider.notifier).state = true;
       }
-      if (mounted && (prefs.getBool(askodoxSideFixedPrefsKey) ?? false)) {
+      if (mounted && kept) {
         ref.read(askodoxSideFixedProvider.notifier).state = true;
       }
     } catch (_) {
@@ -130,6 +140,7 @@ class _AppShellState extends ConsumerState<AppShell> with WidgetsBindingObserver
     } else if (state == AppLifecycleState.paused) {
       // No location use in the background.
       unawaited(location.stopFollowing());
+      unawaited(askodoxLeftNow(DateTime.now()));
     }
   }
 

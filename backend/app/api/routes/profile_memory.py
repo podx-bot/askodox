@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.api.routes.in_app_deal import _authenticated_app_user
-from app.services import memory_facts
+from app.services import home_for_you, memory_facts
 from app.services import profile_memory as memory
 
 router = APIRouter(prefix="/api/me/memory", tags=["profile-memory"])
@@ -36,7 +36,9 @@ class MemorySettings(BaseModel):
 
 @router.put("/settings")
 def memory_settings(payload: MemorySettings, request: Request) -> dict:
-    return memory.set_enabled(_db(request), _authenticated_app_user(request), payload.enabled)
+    user_id = _authenticated_app_user(request)
+    home_for_you.forget(_db(request), user_id)  # the first page's lines were made from it
+    return memory.set_enabled(_db(request), user_id, payload.enabled)
 
 
 class MemoryCorrection(BaseModel):
@@ -58,14 +60,17 @@ def correct_memory(item_id: int, payload: MemoryCorrection, request: Request) ->
         raise HTTPException(status_code=422, detail=str(error)) from error
     if item is None:
         raise HTTPException(status_code=404, detail="not found")
+    home_for_you.forget(_db(request), user_id)
     return item
 
 
 @router.delete("/facts/{fact_id}")
 def delete_memory_fact(fact_id: int, request: Request) -> dict:
-    n = memory_facts.delete(_db(request), _authenticated_app_user(request), fact_id)
+    user_id = _authenticated_app_user(request)
+    n = memory_facts.delete(_db(request), user_id, fact_id)
     if not n:
         raise HTTPException(status_code=404, detail="not found")
+    home_for_you.forget(_db(request), user_id)
     return {"deleted": n}
 
 
@@ -79,9 +84,11 @@ def memory_history(item_id: int, request: Request) -> dict:
 
 @router.delete("/{item_id}")
 def delete_memory_item(item_id: int, request: Request) -> dict:
-    n = memory.delete(_db(request), _authenticated_app_user(request), item_id)
+    user_id = _authenticated_app_user(request)
+    n = memory.delete(_db(request), user_id, item_id)
     if not n:
         raise HTTPException(status_code=404, detail="not found")
+    home_for_you.forget(_db(request), user_id)
     return {"deleted": n}
 
 
@@ -89,4 +96,6 @@ def delete_memory_item(item_id: int, request: Request) -> dict:
 def delete_all_memory(request: Request, confirm: str = "") -> dict:
     if confirm.strip().upper() != "DELETE":
         raise HTTPException(status_code=422, detail="Type DELETE to confirm")
-    return {"deleted": memory.delete(_db(request), _authenticated_app_user(request))}
+    user_id = _authenticated_app_user(request)
+    home_for_you.forget(_db(request), user_id)
+    return {"deleted": memory.delete(_db(request), user_id)}

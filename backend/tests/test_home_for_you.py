@@ -1,0 +1,124 @@
+"""The first page follows the person (owner 2027-01-02, docs/designs/home-for-you/)."""
+from __future__ import annotations
+
+import json
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.services import auto_language, home_for_you, memory_facts, profile_memory, read_script
+
+U = "app-phone-919000012345"
+OWN = [{"id": "b1", "name": "Sai Tailors", "role": "owner", "template": "general", "kit": {"names": [{"en": "Tailor", "te": "టైలర్"}]}}]
+GOOD = {"me": ["దగ్గరలో ఫ్రిజ్ షాపులు చూపించు", "ఈ నెల ఖర్చు ఎంత?", "ఫ్రిజ్‌లు పోల్చి చెప్పు", "సాయంత్రం ఏం వండాలి?"],
+        "shop": ["ఈ రోజు ఇవ్వాల్సిన బట్టలు", "కొత్త ఆర్డర్ రాయి", "కొలతలు రాసుకో"],
+        "offer": {"words": "మీరు ఫ్రిజ్ చూస్తున్నారు. ఇంకొన్ని చూపించనా?", "say": "ఫ్రిజ్‌లు చూపించు"}}
+
+
+@pytest.fixture()
+def db(tmp_path):
+    return str(tmp_path / "home.db")
+
+
+def _wants(db, what="fridge", **more):
+    return profile_memory.record_from_demand(db, U, {"subject": what, "side": "NEED", "domain": "product", "constraints": {}, **more})
+
+
+def _go(db, answer, shops=(), now=None, phone="te"):
+    asked = []
+
+    def ask(prompt):
+        asked.append(prompt)
+        return answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False)
+
+    got = home_for_you.lines_for(db, U, phone, list(shops), ask, now=now, run=lambda job: job())
+    return got, asked
+
+
+def test_nobody_known_keeps_the_fixed_lines_and_costs_nothing(db):
+    got, asked = _go(db, GOOD)
+    assert got == {"me": [], "shop": [], "offer": None, "own_shop": False, "making": False} and not asked
+
+
+def test_the_lines_are_made_from_what_this_person_does(db):
+    _wants(db)
+    got, asked = _go(db, GOOD, OWN)
+    assert got["making"] and got["own_shop"] and not got["me"]  # the page never waits: it looks once more
+    assert "fridge" in asked[0] and "owns: Sai Tailors [Tailor]" in asked[0] and "Telugu, in Telugu letters" in asked[0]
+    got, asked = _go(db, GOOD, OWN)
+    assert not asked and not got["making"]
+    assert got["me"] == GOOD["me"] and got["shop"] == GOOD["shop"] and got["offer"]["say"] == "ఫ్రిజ్‌లు చూపించు"
+
+
+def test_a_new_shop_changes_it_at_once_the_talk_a_few_times_a_day(db):
+    now = time.time()
+    _wants(db)
+    _go(db, GOOD, now=now)
+    _wants(db, "washing machine")
+    assert not _go(db, GOOD, now=now + 60)[1]  # only the talk changed: later
+    assert _go(db, GOOD, OWN, now=now + 120)[1]  # they have a shop now
+    _wants(db, "saree")
+    assert _go(db, GOOD, OWN, now=now + 120 + home_for_you.AGAIN_AFTER)[1]
+    for n in range(20):
+        _go(db, GOOD, [{**OWN[0], "name": f"Shop {n}"}], now=now + 200 + home_for_you.AGAIN_AFTER + n)
+    assert home_for_you._connect(db).execute("SELECT runs FROM home_lines").fetchone()[0] <= home_for_you.ALL_A_DAY
+
+
+def test_no_answer_keeps_the_old_lines_and_rests_an_hour(db):
+    now = time.time()
+    _wants(db)
+    assert _go(db, "", now=now)[1]
+    assert not _go(db, GOOD, now=now + 60)[1]
+    assert _go(db, GOOD, now=now + home_for_you.AFTER_A_MISS + 5)[1]
+    assert _go(db, GOOD, now=now + home_for_you.AFTER_A_MISS + 9)[0]["me"] == GOOD["me"]
+
+
+@pytest.mark.parametrize("line", ["షుగర్ మందులు చూపించు", "9848012345 కి కాల్ చెయ్యి", "₹4500 ఫ్రిజ్ చూపించు", "https://x.in చూడు", "Show me fridges now",
+                                  "అ", "ఇది చాలా చాలా పెద్ద వాక్యం దీన్ని ఎవరూ బటన్ మీద చదవలేరు కదా మరి"])
+def test_what_never_stands_on_a_screen(line):
+    made = home_for_you.clean(json.dumps({"me": [line, *GOOD["me"][:2]], "shop": [], "offer": {"words": line, "say": line}}), "buyer -- fridge", "te", "native", True)
+    assert made["me"] == GOOD["me"][:2] and made["offer"] is None
+
+
+def test_one_good_line_is_no_list_and_a_shop_may_pay_its_workers():
+    assert home_for_you.clean(json.dumps({"me": ["Show fridges"], "shop": []}), "", "en", "native", False) is None
+    made = home_for_you.clean(json.dumps({"me": ["Work out the salary", "Show fridges", "Find a plumber"], "shop": ["Work out the salary", "Make a bill"]}), "", "en", "native", False)
+    assert made["me"] == ["Show fridges", "Find a plumber"] and made["shop"] == ["Work out the salary", "Make a bill"]
+
+
+def test_the_offer_goes_when_it_was_found(db):
+    item = _wants(db)
+    _go(db, GOOD)
+    assert _go(db, GOOD)[0]["offer"]
+    profile_memory.correct(db, U, item["id"], status="completed")
+    assert _go(db, GOOD)[0]["offer"] is None
+
+
+def test_the_language_they_speak_in_the_letters_they_read(db):
+    assert home_for_you.language_of(db, U, "te") == ("te", "native")
+    auto_language.learn(db, U, "te", "frize konali")
+    assert home_for_you.language_of(db, U, "en") == ("te", "latin")  # types Telugu in English letters on an English phone
+    read_script.save(db, U, "native")
+    assert home_for_you.language_of(db, U, "en") == ("te", "native")
+    made = home_for_you.clean(json.dumps({"me": ["Deggara shop chupinchu", "ఫ్రిజ్ చూపించు", "Ee nela kharchu entha?"], "shop": []}), "", "te", "latin", False)
+    assert made["me"] == ["Deggara shop chupinchu", "Ee nela kharchu entha?"]
+
+
+def test_memory_off_or_deleted_takes_the_lines_along(db):
+    _wants(db)
+    _go(db, GOOD)
+    profile_memory.set_enabled(db, U, False)
+    assert _go(db, GOOD)[0]["me"] == []
+    assert home_for_you.told(db, U) == []
+    assert home_for_you._connect(db).execute("SELECT count(*) FROM home_lines").fetchone()[0] == 0
+
+
+def test_the_address_is_only_for_a_signed_in_person(tmp_path, monkeypatch):
+    from app.services.session_tokens import issue_token
+    from server import app, container
+
+    client = TestClient(app)
+    assert client.get("/api/me/home-asks").status_code == 401
+    head = {"Authorization": "Bearer " + issue_token("app-phone-919000055555", container.settings.session_token_secret)}
+    assert client.get("/api/me/home-asks?lang=te", headers=head).json() == {"me": [], "shop": [], "offer": None, "own_shop": False, "making": False}
