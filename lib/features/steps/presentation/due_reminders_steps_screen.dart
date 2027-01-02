@@ -228,7 +228,9 @@ class _DueRemindersState extends ConsumerState<AskodoxDueRemindersScreen> {
       title: askodoxBoth(_te, 'గుర్తులు', 'Reminders'),
       step: 1,
       total: 1,
-      question: askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper'),
+      question: list == null || list.isEmpty
+          ? askodoxBoth(_te, 'కార్డ్ / పాలసీ / బిల్ ఫోటో తీయండి', 'Photo of the paper')
+          : askodoxBoth(_te, 'ఇవి మీకు గుర్తు చేస్తాను', 'I will remind you of these'),
       hint: askodoxBoth(_te, 'మాత్రలు, డాక్టర్, ఇంకేదైనా అయితే చాట్‌లో చెప్పండి చాలు. ఫోటో నుంచి చివరి 4 అంకెలు, తేదీ, మొత్తం మాత్రమే ఉంచుతాను',
           'For tablets, a doctor visit or anything else just tell me in the chat. From a photo only the last 4 digits, date and amount are kept'),
       more: [

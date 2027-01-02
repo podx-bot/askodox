@@ -195,6 +195,7 @@ void main() {
     unawaited(Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => const AskodoxDueRemindersScreen())));
     await _frames(tester, 24);
     expect(find.text('ప్రతి రోజూ, ఉదయం 8 గంటలకు, రాత్రి 8 గంటలకు'), findsOneWidget);
+    expect(find.text('ఇవి మీకు గుర్తు చేస్తాను'), findsOneWidget);
     expect(find.byKey(const Key('askodoxDuePaid_d1')), findsNothing, reason: 'nothing to pay there');
     expect(find.byKey(const Key('askodoxDueStop_d1')), findsOneWidget);
     expect(find.byKey(const Key('askodoxDuePaid_d2')), findsOneWidget);
