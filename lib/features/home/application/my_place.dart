@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/backend_providers.dart' show authSessionProvider;
 import '../../agents/agent_pages.dart' show askodoxAutoAgent;
 import '../../agents/agent_picker.dart' show askodoxAgentProvider;
 import '../../money_home/money_home_store.dart';
@@ -26,8 +27,8 @@ final askodoxPlaceProvider = Provider.autoDispose<AskodoxMyPlace>((ref) {
   final chosen = ref.watch(askodoxMoneyShopProvider);
   final store = ref.watch(askodoxMoneyShopProvider.notifier);
   final shops = ref.watch(askodoxMyShopsProvider).valueOrNull;
-  if (shops == null) {
-    // Not here yet (a start, no net): the name as it was last.
+  if (shops == null || ref.watch(authSessionProvider).user == null) {
+    // Not here yet (a start before the session is back, no net): the name as it was last.
     final last = store.lastSeen;
     final id = chosen ?? last.id;
     return AskodoxMyPlace.business(id, name: last.id == id ? last.name : '');
