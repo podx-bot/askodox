@@ -237,3 +237,8 @@ GET /health/integrations
 GET /health/maps
 GET /health/search
 GET /readiness
+
+## the drawn town's page and its program files: they know nobody and hold no place (the app hands the places over on the phone); "said" takes one word and a number for our log
+GET /api/town-map
+GET /api/town-map/said/{what}
+GET /api/town-map/{version}/{name}

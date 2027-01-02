@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["claude/**"]
-    paths: ["backend/app/assets/web_map/town/**", "tool/town_map/**", ".github/workflows/town-map-check.yml"]
+    paths: ["backend/app/assets/web_map/town/**", "tool/town_map/**", "lib/features/town_map/**", "test/features/town_map/**", ".github/workflows/town-map-check.yml"]
 
 permissions:
   contents: write # pictures of public places go to the branch look-town-map
@@ -16,6 +16,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  app: # the card and the whole screen in the app, minutes before the full Flutter run is done
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: bash tool/pub_get.sh
+      - run: flutter analyze lib/features/town_map lib/features/fast_bill lib/features/steps test/features/town_map
+      - run: flutter test test/features/town_map test/features/steps/order_track_steps_test.dart test/features/home/chat_order_live_test.dart --timeout 60s --reporter expanded
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 20

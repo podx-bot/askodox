@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:podx/config/theme/askodox_look.dart';
@@ -76,7 +77,7 @@ Future<void> _pump(WidgetTester tester, _Api api, {bool fits = true, Size size =
     child: MaterialApp(
         locale: const Locale('te'),
         supportedLocales: const [Locale('te'), Locale('en')],
-        localizationsDelegates: const [DefaultMaterialLocalizations.delegate, DefaultWidgetsLocalizations.delegate],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(letters)), child: child!),
         home: const AskodoxOrderTrackStepsScreen(orderId: 'o1')),
   ));
