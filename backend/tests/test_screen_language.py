@@ -228,6 +228,7 @@ def test_the_one_sentence():
     for bad in ("☰ నొక్కండి.", "Done.", "", "ఏదో ఒకటి" * 60):
         assert sl.say(Writer(bad), "hi", "en", "te", True) == "సరే, యాప్ బటన్లు, పేజీలు ఇప్పుడు हिन्दी భాషలో ఉన్నాయి.", "a plain line when the AI gives none"
     assert sl.say(Writer("Sare, app ippudu Hindi lo undi."), "hi", "en", "te", False) == "Sare, app ippudu Hindi lo undi."
+    assert sl.say(Writer('Kannada in English letters, phone-style: "Aagide"'), "kn", "en", "kn", False) == "Done, the app's buttons and pages are in ಕನ್ನಡ now."
     assert sl.say(Writer("సరే."), "ask", "en", "te", True) == "యాప్ బటన్లు, పేజీలు ఏ భాషలో కావాలి?"
 
 

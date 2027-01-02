@@ -49,7 +49,7 @@ def say(service: Any, to: str, screens: str, spoken: str, native: bool) -> str:
     try:
         told = " ".join(str(service.write_text(_SAY.format(spoken=NAMES[spoken], letters=letters, what=what), max_tokens=200) or "").split()).strip('"“”')
         script = romanized_language.script_language(told)
-        if 0 < len(told) <= 220 and "☰" not in told and (script is not None) == (native and spoken != "en") and (to != ASK or asks(told)):
+        if 0 < len(told) <= 220 and not re.search(r'[☰:"“”]|letters', told) and (script is not None) == (native and spoken != "en") and (to != ASK or asks(told)):
             return told
     except Exception:  # noqa: BLE001
         pass
@@ -147,7 +147,7 @@ THE APP ANSWERED: {reply}
 Is this a bad moment for a small question of our own? It is when they are sad, ill, afraid, in danger, angry, in a hurry, or in the middle of something that is not finished.
 Then your whole reply is {{"now": false}}
 
-Otherwise one JSON, every line in simple spoken {spoken}, {letters}, polite, one short sentence, no name, no number, no mark:
+Otherwise one JSON, every line in simple spoken {spoken}, {letters}, polite, one short sentence of at most 12 words, no name, no number, no mark:
 {{"now": true, "ask": "the question, ending in ?", "yes": "said after they agree: the buttons and pages are in {spoken} now", "no": "said after they refuse: fine, it stays as it is",
 "which": "said when they want another language: which language do they want, ending in ?", "chips": ["Yes", "Change", "No" as the three short words people say in {spoken}]}}"""
 

@@ -154,7 +154,7 @@ English by habit.
 
 shows = the language the message itself shows: {codes}. en only when its own small words are English ("how much", "show me", "I need", "for my"). none when there is
 nothing but a product, brand, model or place name (also misspelt, also with a size), a number, ok or yes: anybody could have typed that.
-before = the language of what they wrote before, "" when there is nothing.
+before = the code of the language of what they wrote before, "" when there is nothing.
 means = what they want, in plain English, at most 12 words, spelling put right. Only the thing THEY named; a bare name stays a bare name.
 wish = the code ONLY when they ask that all answers come in one language from now on; "auto" when they ask for answers in whatever they speak again; else "". Asking for
 one text, one translation or one answer in a language is no wish.

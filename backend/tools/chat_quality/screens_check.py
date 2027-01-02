@@ -51,7 +51,7 @@ CASES: list[tuple[list[str], str, str]] = [
 # (two turns of this language before, the words now, the screens, is it asked)
 ASKED: list[tuple[str, str, str, bool]] = [
     ("te", "తేనె పాడవుతుందా?", "en", True),
-    ("hi", "दूध फटने से कैसे बचाएं?", "en", True),
+    ("hi", "क्या शहद खराब होता है?", "en", True),
     ("ta", "வீட்டில் எறும்பு வராமல் இருக்க என்ன செய்யலாம்?", "te", True),
     ("kn", "ಬೆಳಿಗ್ಗೆ ಖಾಲಿ ಹೊಟ್ಟೆಯಲ್ಲಿ ಚಹಾ ಕುಡಿಯುವುದು ಒಳ್ಳೆಯದೇ?", "en", True),
     ("en", "How do I keep onions fresh for a month at home?", "te", True),
