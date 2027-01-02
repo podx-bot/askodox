@@ -1526,6 +1526,59 @@
       ]
     },
     {
+      "id": "toy_town_delivery_map",
+      "name": "The delivery map as a toy town of the real town",
+      "purpose": "A buyer sees where the order is on the real roads, houses and water of the own town, without any paid map call.",
+      "expected_behavior": "New look only: on /order-desk/track/:oid, while somebody brings the order or goes to fetch it, the drawn town stands above the steps and follows the person; 'See it big' opens it over the whole screen (turn, closer, ordinary map, call the shop), which asks the server itself every 8 s and closes when it has come. Way and minutes are worked out on the phone from OpenStreetMap roads, never Google's. Weak phone, slow net, no way, more than about 8 km, or no answer in 14 s = the map that was there before. Rides: Google is asked once for a leg and the minutes are counted down on that way.",
+      "roles": [
+        "customer"
+      ],
+      "domains": [
+        "any"
+      ],
+      "api": [
+        {
+          "method": "GET",
+          "path": "/api/town-map"
+        },
+        {
+          "method": "GET",
+          "path": "/api/town-map/{version}/{name}"
+        }
+      ],
+      "ui": {
+        "keys": [
+          "askodoxTownBig",
+          "askodoxTownScreen",
+          "askodoxTownSwap"
+        ],
+        "symbols": [
+          "AskodoxTownCard",
+          "AskodoxTownScreen"
+        ]
+      },
+      "flags": {},
+      "tests": {
+        "backend": [
+          "tests/test_town_map.py",
+          "tests/test_trip_live.py"
+        ],
+        "flutter": [
+          "test/features/town_map/town_map_test.dart"
+        ]
+      },
+      "dependencies": [
+        "link_pages_live_map"
+      ],
+      "status": "approved",
+      "history": [
+        {
+          "pr": null,
+          "change": "first version (owner 2027-01-02: yes, into the delivery page, with the cheaper minutes)"
+        }
+      ]
+    },
+    {
       "id": "link_pages_live_map",
       "name": "Live map on the delivery and shared-ride link pages",
       "purpose": "A customer without the app sees where the parcel or the ride is, on a map that costs nothing.",

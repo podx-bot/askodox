@@ -41,3 +41,19 @@ Rides (`trip_card.dart`) and link pages (`/t/`, `/r/`): next, after he has seen 
 ## Privacy
 Same people see the same places as today. New: the phone asks OpenFreeMap for squares of 2.3 km round the shop and the home (as the link pages do for the rider's place); no account, no exact point.
 Policy words checked against `docs/legal/register.json`.
+
+# BINDING after one fresh review (2027-01-02); wins over the text above
+1. The whole screen asks the server itself (8 s) and closes when nothing is left to show; only ONE town is drawn at a time; the small one rests when it is not seen and stays alive when scrolled away.
+2. The card stands above the steps but below everything that asks for an answer (pay first, change, trouble, "I got it"); 38 % of the screen, 30 % with big letters, 190 to 360 px.
+3. The phone is asked first (`deviceHealth`: 2.7 GB and not low on memory, net not slow); no "ready" in 14 s = today's map. The page tells our log one word and a number (`ASKODOX TOWN MAP:`), never a place.
+4. `live` carries `seen_at` (when his phone told the point): only a new point counts for his pace; older than 90 s = grey ring + "last seen here N min ago". `more_stops` (he holds another picked order)
+   = no minutes, and the line says why. One number: the page's own minutes on this page; the chat card and the link pages keep the server's.
+5. Names of the map's makers stand on the map itself, the big screen links them. Our files go out pressed. Every outside address stays in `live_map.TILES` (the law check reads .py and .dart only).
+6. `trip_live.eta`: never twice in 60 s, after six asks of a leg once in five minutes, a straight line in between; the first answer is Google's own (the cancel rules compare with it); looked up only near
+   where he was (a way that meets itself); past the stop = asked again; a halt counts for at most half, 0.7 to 1.6; a point older than 5 minutes = no minutes; the kept line goes with the trip, a
+   withdrawal and the 24 h purge.
+7. Houses beside the way are at most two floors and the way shows faintly through what stands before it: the rider is never hidden.
+Seen on the real map of six places (`town-map-check.yml`): Vuyyuru 4,999 houses, Vijayawada 36,808 in the squares round one delivery. Not done, before EVERYBODY gets it:
+- A pin that came out of Google's place search may not stand on another map (terms 6.2): keep where a pin came from (`pin_from` phone / finger / search) and show today's map for "search".
+- OpenFreeMap promises nothing about staying up: our own copy of India.
+- + / - buttons for who cannot pinch; night colours; the look on a real 3 GB phone.

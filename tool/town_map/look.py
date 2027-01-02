@@ -31,6 +31,8 @@ def page_of(route):
     path = route.request.url.split("town.local", 1)[1]
     if path == "/api/town-map":
         return route.fulfill(content_type="text/html", body=live_map.town_page(), headers={"Content-Security-Policy": live_map.TOWN_CSP})
+    if "/said/" in path:
+        return route.fulfill(status=204)
     tag, name = path.split("/")[-2:]
     body = live_map.town_file(tag, name, False)
     return route.fulfill(content_type="text/javascript", body=body) if body else route.fulfill(status=404)
