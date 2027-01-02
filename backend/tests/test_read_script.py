@@ -35,6 +35,11 @@ def test_the_offer_is_the_other_letters_in_every_language():
         assert read_script.tapped(f"  {chip} ") == "native" and len(chip) <= 40, lang
 
 
+def test_a_yes_alone_gets_the_chip_of_their_own_language():
+    answer = "Sare, lakshmi ki BP tablets gurthu cheyyadaniki reminder set chesthanu. Prathi roju 08:00 ki gurthu chestundi."
+    assert read_script.offer("avunu", "te", answer) == read_script.CHIPS["te"]  # the table takes the answer for Punjabi
+
+
 def test_the_prompt_rule_follows_the_choice_not_the_typing():
     native = svc._reply_language_rule("te", ASK, ["read_native"])
     latin = svc._reply_language_rule("te", "నా బిల్లు", ["read_latin"])

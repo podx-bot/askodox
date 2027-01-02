@@ -247,7 +247,7 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
         elif messages or t["role"] == "user":
             messages.append({"role": t["role"], "content": t["text"]})
     seen = "\n".join([*(t["text"] for t in talk), shown, listed(waiting, 2), kept_words])
-    may, note, force, doubted = exact_sums.numbers(seen), "", "any", False
+    may, note, force, doubted, sure = exact_sums.numbers(seen), "", "any", False, False
 
     def one_of_kept(given: dict[str, Any]) -> str:
         rid = short.get(str(given.get("id") or given.get("instead_of") or "").strip().rstrip(":"))
@@ -281,7 +281,7 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
             return None  # nothing of theirs is kept here: they mean something else
         if "confirm" in names and asked:
             return save()
-        if "drop" in names:
+        if "drop" in names and (sure or not re.search(r"\d", words)):  # "15000 cheyi" was taken for a no (real model 2027-01-02)
             return done(("సరే, సేవ్ చేయలేదు.", "ठीक है, नहीं सहेजा।", "Okay, not saved.")[at])
         # Everything is looked at before anything is written: several can come in one breath, and none may be lost or done twice.
         new, over, answers, wrong = [], [], [], False
@@ -308,7 +308,9 @@ def turn(state: dict[str, Any], words: str, book: Any, user: str, *, ask: Callab
                     over.append((name, one_of_kept(given)))
                     answer = "ready"
                 else:
-                    raise ToolError("Nothing waits for a yes: use `keep` first." if name == "confirm" else "No such tool.")
+                    sure = sure or name == "drop"
+                    raise ToolError("They gave a number: that changes what is waiting, make it again with it. Truly a no = drop again." if name == "drop" else
+                                    "Nothing waits for a yes: use `keep` first." if name == "confirm" else "No such tool.")
             except (ToolError, exact_sums.SumError) as error:
                 answer, bad, wrong = str(error), True, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": answer, **({"is_error": True} if bad else {})})

@@ -269,7 +269,7 @@ def prepare(words: str, before: list[dict[str, Any]], *, ask: Callable[..., dict
 
 
 def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, ask: Callable[..., dict[str, Any]], language: str = "te", now: datetime, facts: str = "",
-         before: Optional[list[dict[str, Any]]] = None, begin: Optional[dict[str, Any]] = None, on_phone: bool = False, list_open: bool = True,
+         before: Optional[list[dict[str, Any]]] = None, begin: Optional[dict[str, Any]] = None, on_phone: bool = False, list_open: bool = True, shop_side: bool = False,
          own: Optional[Callable[[str], str]] = None) -> Optional[dict[str, Any]]:
     """One thing they said -> {"reply", "chips", "state", "wrote", "page", "keep"}; None = not for this talk. ``book`` = DueReminders, ``home`` = FamilyLists,
     ``begin`` = what was offered ({kind, about}) and is looked at now, ``on_phone`` = this app can keep a warranty, ``list_open`` = it has the home's list,
@@ -350,6 +350,8 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
         stands += "\nThis phone's app cannot keep a warranty: `leave` for that."
     if not list_open:
         stands += "\nA buying list cannot be kept on this phone yet: `leave` for that."
+    if shop_side:
+        stands += "\nThey speak as the keeper of their shop now: what a CUSTOMER took (tablets for 2 months), owes or ordered stands in the shop's own books, also when they say remind me: `leave` for that, never `pay`."
     system = SYSTEM % {"language": _LANG.get(language, "the language they write in, in its own script"), "now": f"{now:%A %Y-%m-%d %H:%M}", "kept": kept_words, "waiting": stands}
     messages: list[dict[str, Any]] = []
     for t in [*talk, {"role": "user", "text": shown}]:
@@ -364,7 +366,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
             raise ToolError("No such one in KEPT: ask which one.")
         return rid
 
-    doubted = bool(waiting)
+    doubted, sure = bool(waiting), False
     for _round in range(MAX_ROUNDS):
         data = ask(system=system, tools=TOOLS, messages=messages, force="any")
         blocks = [b for b in (data.get("content") or []) if isinstance(b, dict)]
@@ -386,7 +388,7 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
             return done(put(head + listed + ("।" if at == 1 else ".")), waits=waiting, asks=asked, page="reminder")
         if "confirm" in names and asked:
             return save()
-        if "drop" in names:
+        if "drop" in names and (sure or not re.search(r"\d", words)):  # "15000 cheyi" was taken for a no (real model 2027-01-02)
             return {**done(put(("సరే, ఉంచలేదు.", "ठीक है, नहीं रखा।", "Okay, not kept.")[at])), "refused": True}
         # Everything is looked at before anything is written.
         new, over, answers, wrong = [], [], [], False
@@ -415,7 +417,9 @@ def turn(state: dict[str, Any], words: str, book: Any, home: Any, user: str, *, 
                 elif name == "say":
                     answer = "Not said: something else comes with it."
                 else:
-                    raise ToolError("Nothing waits for a yes: use the tool for it first." if name == "confirm" else "No such tool.")
+                    sure = sure or name == "drop"
+                    raise ToolError("They gave a number: that changes what is waiting, make it again with it. Truly a no = drop again." if name == "drop" else
+                                    "Nothing waits for a yes: use the tool for it first." if name == "confirm" else "No such tool.")
             except ToolError as error:
                 answer, bad, wrong = str(error), True, True
             answers.append({"type": "tool_result", "tool_use_id": use.get("id"), "content": answer, **({"is_error": True} if bad else {})})

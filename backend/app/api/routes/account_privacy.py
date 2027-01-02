@@ -298,6 +298,9 @@ def erase_account(db_path: str, user_id: str, tell: Optional[Callable[..., None]
         from app.services.workforce import erase_in as erase_workforce
 
         waiting = erase_workforce(conn, user_id)  # a worker's card, papers and place; the address on work they hired
+        from app.services.runs_out import erase_in as erase_runs_out
+
+        erase_runs_out(conn, user_id)  # how long a shop's goods last them; their "no messages" stays as a mark
         from app.services.shop_talk import erase_in as erase_shop_talks
 
         erase_shop_talks(conn, user_id)  # the last words of a shop talk
