@@ -179,6 +179,7 @@ const askodoxPhoneSettingKeys = <String>[
   'askodox.web.iphone.setup.v1', // this iPhone's browser finished / closed the Home Screen setup strip
   'askodox.opening.v1', // this phone has seen the first pages and its terms were accepted
   'askodox.locale',
+  'askodox.locale.said',
   'askodox.local.language',
   'askodox.local.theme',
   'askodox.theme.choice.v1',

@@ -129,7 +129,8 @@ void main() {
     expect(shop['language'], 'kn', reason: 'no voice speaks it');
     expect(askodoxPaymentVoiceSaid.value, changes + 2);
     final mine = await AskodoxMyPhoneAlerts.load();
-    expect((mine.language, mine.languageSaid, mine.apps), ('kn', true, {'com.phonepe.app': 'PhonePe'}));
+    expect((mine.language, mine.languageSaid), ('kn', true));
+    expect(mine.apps, {'com.phonepe.app': 'PhonePe'});
     // Said before the voice was ever set up: the first setup keeps it.
     SharedPreferences.setMockInitialValues({});
     await askodoxSayPaymentsIn('ta', bridge);

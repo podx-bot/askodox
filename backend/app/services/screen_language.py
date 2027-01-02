@@ -58,8 +58,8 @@ def say(service: Any, to: str, screens: str, spoken: str, native: bool, pays: st
         f"the app's buttons and pages are in {name} already." if to == screens else f"okay, the app's buttons and pages are in {name} now." + (
             "" if to in (AUTO, *READY) else " The words will change little by little."))
     if pays and to != ASK:
-        voice = "ask them in which language incoming payments should be said aloud." if pays == ASK else (
-            f"okay, from now on incoming payments are said aloud in {NAMES[pays]}." + STAYS.get(stays, ""))
+        voice = "in which language should I tell you when a payment comes in?" if pays == ASK else (
+            f"okay, from now on I will tell you in {NAMES[pays]} when a payment comes in." + STAYS.get(stays, ""))
         what = f"{what} {voice}".strip()
     spoken = spoken if spoken in NAMES else "en"
     letters = f"in {NAMES[spoken]} letters" if native and spoken != "en" else "in English letters, the way people type it on a phone" if spoken != "en" else "in English letters"

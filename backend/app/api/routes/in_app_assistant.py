@@ -600,7 +600,7 @@ def _chat_answer(payload: AssistantRequest, request: Request, on_text: Any = Non
         capabilities.append(read_script.CAPS[letters])
     elif not sure and auto_language.wrote_native(history):
         capabilities.append(auto_language.KEEP_LETTERS)
-    if (letters != read_script.NATIVE and sure and not typed_script and not romanized_language.names_a_language(user_words)
+    if (letters != read_script.NATIVE and sure and not typed_script and (app_language or pays or not romanized_language.names_a_language(user_words))
             and romanized_language.romanized_language(user_words)):
         capabilities.append("romanized_reply")
     if (app_language or pays) and not spoke.get("more"):  # nothing else was asked: no big call, no page

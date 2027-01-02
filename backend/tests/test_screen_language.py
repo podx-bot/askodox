@@ -118,7 +118,7 @@ class Writer:
         self.said, self.asked = said, []
 
     def write_text(self, prompt, max_tokens=0):
-        if "app's buttons and pages" not in prompt and "payments" not in prompt:
+        if "app's buttons and pages" not in prompt and "a payment comes in" not in prompt:
             return ""  # what the chat learns about them on the side
         self.asked.append(prompt)
         return self.said if isinstance(self.said, str) else "Here: " + json.dumps(self.said, ensure_ascii=False)
@@ -232,7 +232,7 @@ def test_the_voice_that_says_payments(monkeypatch, tmp_path):
     words = "పేమెంట్ వాయిస్ హిందీలో చెప్పాలి"
     got = say(words, capabilities=CAN)
     assert (got["payment_voice"], got["payment_voice_shop"], got["app_language"], got["reply"], got["app_action"], seen) == ("hi", "", "", writer.said, None, [])
-    assert "payments are said aloud in Hindi" in writer.asked[0] and "buttons" not in writer.asked[0] and "shop" not in writer.asked[0]
+    assert "tell you in Hindi when a payment" in writer.asked[0] and "buttons" not in writer.asked[0] and "shop" not in writer.asked[0]
     assert al.remembered(db, who)[0] == "", "the answers stay in their own language"
     assert say(words)["payment_voice"] == "" and len(seen) == 1, "an app that cannot change it is told nothing of the kind"
     say, seen, writer, *_ = _chat(monkeypatch, tmp_path / "b", said="ఏ భాషలో చెప్పాలి?", hears={"pays": "ask"})

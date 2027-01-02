@@ -6655,8 +6655,12 @@ class _AskodoxPrimaryHomeScreenState
     });
   }
 
-  void _scrollBottom({bool answered = false}) {
+  /// A finger is, or was since the last move of our own, on the talk: it stays where they put it.
+  bool _talkTouched = false;
+
+  void _scrollBottom({bool answered = false, int again = 0}) {
     _cardTopTurn = null;
+    _talkTouched = false;
     _autoScrolls++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return _autoScrollDone();
@@ -6667,9 +6671,15 @@ class _AskodoxPrimaryHomeScreenState
         if (top == null && answered) return _autoScrollDone();
         if (top != null) target = math.min(target, RenderAbstractViewport.of(top).getOffsetToReveal(top, 0).offset);
       }
-      unawaited(_scrollController
-          .animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut)
-          .whenComplete(_autoScrollDone));
+      final end = target == position.maxScrollExtent;
+      unawaited(_scrollController.animateTo(target, duration: const Duration(milliseconds: 220), curve: Curves.easeOut).whenComplete(() {
+        // The list only guesses how long it is until its last words are drawn: the rest of the way too, or they stay under the chips.
+        if (mounted && end && again < 3 && _autoScrolls == 1 && !_talkTouched && _cardTopTurn == null && _scrollController.hasClients &&
+            _scrollController.position.hasContentDimensions && _scrollController.position.extentAfter > 1) {
+          _scrollBottom(answered: answered, again: again + 1);
+        }
+        _autoScrollDone();
+      }));
     });
   }
 
@@ -8451,7 +8461,12 @@ class _AskodoxPrimaryHomeScreenState
           return false;
         },
         // From the first touch the person holds the page.
-        child: Listener(onPointerDown: (_) => _cardTopTurn = null, child: _chatList(te)),
+        child: Listener(
+            onPointerDown: (_) {
+              _cardTopTurn = null;
+              _talkTouched = true;
+            },
+            child: _chatList(te)),
       );
 
   Widget _chatList(bool te) => ListView(
