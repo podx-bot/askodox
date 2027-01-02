@@ -28,6 +28,7 @@ class AskodoxAppBar extends AppBar {
     super.titleSpacing,
     super.toolbarHeight,
     super.titleTextStyle,
+    super.systemOverlayStyle,
     bool brandTile = true,
   }) : super(title: AskodoxBarTitle(title: title, brandTile: brandTile));
 }

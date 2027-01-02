@@ -1,0 +1,53 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show BuildContext;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../agents/agent_pages.dart' show askodoxAutoAgent;
+import '../../agents/agent_picker.dart' show askodoxAgentProvider;
+import '../../money_home/money_home_store.dart';
+import '../../pos/data/pos_repository.dart' show AskodoxJson;
+import '../domain/place.dart';
+import '../domain/shopping_mode.dart';
+import 'conversation_archive.dart' show AskodoxChatRequest, askodoxChatRequestProvider;
+
+export '../domain/place.dart';
+
+/// [chosen], else the first of the shops that are there.
+AskodoxPlace askodoxPlaceOfShop(List<AskodoxJson> shops, String? chosen) {
+  final shop = askodoxPickShop(askodoxLivingShops(shops), chosen);
+  return shop == null ? const AskodoxPlace.business('') : AskodoxPlace.business('${shop['id']}', name: '${shop['name'] ?? ''}'.trim());
+}
+
+/// Where the person stands now. Their shops are asked for only in a business: on Me nothing waits for them.
+final askodoxPlaceProvider = Provider.autoDispose<AskodoxPlace>((ref) {
+  if (!ref.watch(askodoxSellerModeProvider)) return const AskodoxPlace.me();
+  final chosen = ref.watch(askodoxMoneyShopProvider);
+  final store = ref.watch(askodoxMoneyShopProvider.notifier);
+  final shops = ref.watch(askodoxMyShopsProvider).valueOrNull;
+  if (shops == null) {
+    // Not here yet (a start, no net): the name as it was last.
+    final last = store.lastSeen;
+    final id = chosen ?? last.id;
+    return AskodoxPlace.business(id, name: last.id == id ? last.name : '');
+  }
+  final place = askodoxPlaceOfShop(shops, chosen);
+  store.seen(place.shop, place.name);
+  return place;
+});
+
+/// Stands in [place] from now on. The talk on the screen stays as it is.
+void askodoxSetPlace(WidgetRef ref, AskodoxPlace place) {
+  // The shop first: whoever listens to the side reads the right one.
+  if (place.shop.isNotEmpty) unawaited(ref.read(askodoxMoneyShopProvider.notifier).choose(place.shop));
+  if (ref.read(askodoxSellerModeProvider) != place.seller) unawaited(askodoxSetSellerMode(ref, place.seller));
+}
+
+/// Chosen by hand (the name on top, the three lines): the Home of that place comes; the chat itself does it, once the
+/// answer on its way is there, and keeps the old talk in the history.
+void askodoxGoToPlace(WidgetRef ref, BuildContext context, AskodoxPlace place) {
+  ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent; // another place = other work
+  ref.read(askodoxChatRequestProvider.notifier).state = AskodoxChatRequest.goTo(place);
+  context.go('/');
+}

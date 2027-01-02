@@ -18,6 +18,7 @@ import '../../camera_work/camera_work_screen.dart' show AskodoxCameraWorkPhoto, 
 import '../../agents/agent_pages.dart' show askodoxAgentById, askodoxAgentView, askodoxAutoAgent;
 import '../../agents/agent_picker.dart';
 import '../../money_home/money_home_store.dart' show askodoxMoneyShopProvider, askodoxMyShopsProvider, askodoxPickShop;
+import '../application/my_place.dart';
 import '../../../shared/widgets/chat_pins.dart' show AskodoxChatPinStrip, askodoxLiveOrderChip, askodoxLiveOrderWords, askodoxLiveOrdersProvider, askodoxOpenLiveOrder, askodoxWaitingPills;
 import '../../../core/flags/askodox_release_phase.dart';
 import 'dart:async';
@@ -91,6 +92,7 @@ import '../../shops/application/shop_place_taker.dart' show askodoxShopPlaceTake
 import '../domain/shopping_mode.dart';
 import '../domain/reply_links.dart';
 import 'reply_link_chips.dart';
+import 'moved_line.dart';
 import 'side_chips.dart';
 import '../../../services/self_heal_reporter.dart';
 import '../data/greeting_repository.dart';
@@ -1485,6 +1487,10 @@ class _AskodoxPrimaryHomeScreenState
       await _startNewConversation();
       return;
     }
+    if (request.place case final place?) {
+      await _goToPlace(place);
+      return;
+    }
     if (request.voice) {
       if (!_sending) await _startVoice();
       return;
@@ -1681,6 +1687,7 @@ class _AskodoxPrimaryHomeScreenState
         for (final entry in _clarificationByTurn.entries) '${entry.key}': entry.value.key,
       },
       'lastQuery': _lastGoodProductQuery,
+      if (_talkHeld) 'held': true,
     };
   }
 
@@ -1699,7 +1706,8 @@ class _AskodoxPrimaryHomeScreenState
             title: _conversationTitle,
             updatedAt: DateTime.now(),
             status: _conversationStatus,
-            side: _talkSide ?? (ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer'),
+            side: _talkSide ?? (_placeNow.seller ? 'seller' : 'buyer'),
+            shop: _talkSide == null ? _placeNow.shop : _talkShop,
             data: _snapshotData(),
           ),
         );
@@ -1730,29 +1738,143 @@ class _AskodoxPrimaryHomeScreenState
   /// Chat actions (backend chat_actions.py): the ASKODOX screen the user asked
   /// to open, keyed by the USER turn; a button under the next assistant turn.
   final Map<int, AskodoxAppAction> _appActionByTurn = {};
-  // Buy / sell switch offered by a reply ('seller' / 'buyer'), by the user turn it answers.
-  final Map<int, String> _switchModeByTurn = {};
+  // A place an answer belongs to, offered as one chip (the person keeps another one by hand); by the user turn it answers.
+  final Map<int, AskodoxPlace> _placeOfferByTurn = {};
 
-  // The chips at the side of the chat and the side by itself (owner 2026-12-30, docs/designs/side-chips/); new look only.
-  final Map<int, bool> _sideLineByTurn = {}; // before that USER turn the talk moved to the shop's side (true) / their own (false)
+  // ONE NAME ON TOP (owner 2027-01-02, docs/designs/one-name-on-top/; new look only): before that USER turn the talk moved by
+  // itself from one place to another. The chips at the side of the chat: owner 2026-12-30, docs/designs/side-chips/.
+  final Map<int, ({AskodoxPlace from, AskodoxPlace to})> _movedByTurn = {};
   final _sideAway = ValueNotifier<bool>(false);
   late final _sideFoot = ValueNotifier<double>(AskodoxSideChips.tabHeight)..addListener(_sideFootChanged);
 
-  /// Auto: the side follows the words. Never while the person chose a side or a work themselves.
-  bool get _autoSide =>
-      AskodoxLook.fresh &&
-      askodoxOneSetupOn &&
-      !ref.read(askodoxSideFixedProvider) &&
-      ref.read(askodoxAgentProvider) == askodoxAutoAgent;
+  /// The app goes along with the words. Not while the person chose a work, or went back by hand in this talk.
+  bool get _autoPlace => askodoxPlaceOnTop && !_talkHeld && ref.read(askodoxAgentProvider) == askodoxAutoAgent;
 
-  /// The side this talk is on, kept with it in the history; null = the side in view, '' = nobody knows (an old chat).
+  /// Where this talk is, kept with it in the history; [_talkSide] null = where the person stands, '' = nobody knows (an old chat).
   String? _talkSide;
+  String _talkShop = '';
 
-  void _followSide(bool? seller, int userTurn) {
-    if (seller == null || !_autoSide || seller == ref.read(askodoxSellerModeProvider)) return;
-    _talkSide = seller ? 'seller' : 'buyer';
-    _sideLineByTurn[userTurn] = seller;
-    unawaited(askodoxSetSellerMode(ref, seller));
+  /// The person went back by hand: this talk stays where they are, other places are only offered.
+  bool _talkHeld = false;
+
+  /// The last answer asked whose matter it is ("for Amaravathi Grand, or for you?", "to buy or to sell?").
+  bool _whoseAsked = false;
+
+  AskodoxPlace get _placeNow => askodoxPlaceOnTop
+      ? ref.read(askodoxPlaceProvider)
+      : ref.read(askodoxSellerModeProvider) ? const AskodoxPlace.business('') : const AskodoxPlace.me();
+
+  void _talkIsIn(AskodoxPlace place) {
+    _talkSide = place.seller ? 'seller' : 'buyer';
+    _talkShop = place.shop;
+  }
+
+  /// A yes of this talk waits on the screen: another Home would drop it without a word.
+  bool get _yesWaits {
+    final last = _turns.length - 1;
+    if (last < 0 || _turns[last].isUser) return false;
+    final card = _skillCardByTurn[last];
+    return _confirmByTurn[last] != null ||
+        (card != null && (_saidBySkill[card]?.open ?? false)) ||
+        (_calcPending && _calcAskTurn == last) ||
+        askodoxWorkNow.asked.isNotEmpty;
+  }
+
+  /// The words of [userTurn] belong to another place ([seller] null = the side stays, [shop] '' = the business seen last): the
+  /// app goes there and says so in the talk, with the way back; kept by hand = it only offers.
+  void _followPlace(int userTurn, {bool? seller, String shop = ''}) {
+    final from = _placeNow;
+    final shops = ref.read(askodoxMyShopsProvider).valueOrNull ?? const <AskodoxJson>[];
+    final to = !(seller ?? from.seller)
+        ? const AskodoxPlace.me()
+        : !askodoxPlaceOnTop
+            ? const AskodoxPlace.business('')
+            : shop.isNotEmpty && !shops.any((s) => '${s['id']}' == shop)
+                ? AskodoxPlace.business(shop) // the list is not here yet: its name comes with it
+                : askodoxPlaceOfShop(shops, shop.isNotEmpty ? shop : ref.read(askodoxMoneyShopProvider));
+    if (to.isAt(from) || (from.seller && to.seller && to.shop.isEmpty)) return;
+    if (!_autoPlace) {
+      _placeOfferByTurn[userTurn] = to;
+      return;
+    }
+    _movedByTurn[userTurn] = (from: from, to: to);
+    _talkIsIn(to);
+    askodoxSetPlace(ref, to);
+  }
+
+  /// "తిరిగి నేను" on the line of a move: back to where they stood, and this talk stays there.
+  void _moveBack(int userTurn) {
+    final moved = _movedByTurn[userTurn];
+    if (moved == null) return;
+    setState(() {
+      _movedByTurn.remove(userTurn);
+      _talkHeld = true;
+      _talkIsIn(moved.from);
+    });
+    askodoxSetPlace(ref, moved.from);
+    unawaited(_saveSnapshot());
+  }
+
+  void _takeOffer(int userTurn, AskodoxPlace place) {
+    setState(() {
+      _placeOfferByTurn.remove(userTurn);
+      _talkHeld = false;
+      _talkIsIn(place);
+    });
+    askodoxSetPlace(ref, place);
+  }
+
+  String _offerLabel(AskodoxPlace place, bool te) => place.name.isEmpty
+      ? askodoxSwitchToLabel(seller: place.seller, te: te)
+      : te ? '${place.name} కి మారండి' : askodoxFill('Switch to {0}', [place.name]);
+
+  AskodoxPlace? _wantedPlace;
+
+  /// Chosen by hand on top or on the three lines: that place's own Home. The answer on its way comes first (it was asked where
+  /// they stood), the talk goes to the history; only a yes that waits keeps its talk on the screen.
+  Future<void> _goToPlace(AskodoxPlace place) async {
+    _wantedPlace = place;
+    if (_sending) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(askodoxWords(_te, 'జవాబు వస్తోంది, రాగానే మారుతుంది.', 'The answer is coming, then it changes.'))));
+      while (mounted && _sending) {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+      }
+    }
+    if (!mounted || !identical(_wantedPlace, place)) return;
+    final waits = _yesWaits;
+    if (!waits && (_active || _turns.isNotEmpty)) await _startNewConversation(quiet: true);
+    if (!mounted) return;
+    askodoxSetPlace(ref, place);
+    if (waits) {
+      setState(() {
+        _talkHeld = true;
+        _talkIsIn(place);
+      });
+    }
+  }
+
+  /// An old talk opens in its own place. A business that is closed, or where they work no more, is nowhere to go: they stay.
+  Future<void> _goWhereItWas(AskodoxConversationSnapshot talk) async {
+    if (!askodoxPlaceOnTop || talk.seller == null) return;
+    var to = const AskodoxPlace.me();
+    if (talk.seller!) {
+      to = AskodoxPlace.business(talk.shop);
+      if (talk.shop.isNotEmpty) {
+        try {
+          final shops = askodoxLivingShops(await ref.read(askodoxMyShopsProvider.future).timeout(const Duration(seconds: 4)));
+          if (!shops.any((s) => '${s['id']}' == talk.shop)) return;
+        } catch (_) {
+          // No net: it opens where it was.
+        }
+      }
+    }
+    if (!mounted || _conversationId != talk.id) return;
+    final now = _placeNow;
+    if (to.isAt(now) || (to.shop.isEmpty && to.seller && now.seller)) return;
+    ref.read(askodoxAgentProvider.notifier).state = askodoxAutoAgent;
+    askodoxSetPlace(ref, to);
   }
 
   /// The empty room under the last words grew with the chips: the end of the talk is shown again.
@@ -1792,7 +1914,7 @@ class _AskodoxPrimaryHomeScreenState
     final live = askodoxLiveOrderChip ? ref.watch(askodoxLiveOrdersProvider) : const <AskodoxJson>[];
     return AskodoxSideChips(
       key: const Key('askodoxSide'),
-      token: mine.isEmpty ? 'ask-$_active-$seller-$agent' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
+      token: mine.isEmpty ? 'ask-$_active-$seller-$agent-${ref.watch(askodoxMoneyShopProvider) ?? ''}' : '$_conversationId-$last-${mine.length}-${mine.first.label}',
       te: te,
       opens: mine.isNotEmpty,
       away: _sideAway,
@@ -1848,10 +1970,10 @@ class _AskodoxPrimaryHomeScreenState
       if (_suggestionsByTurn[index - 1] case final chips? when _cardByTurn[index]?.replies.isEmpty ?? true)
         for (final (i, chip) in chips.indexed)
           AskodoxSideChip(chip, () => unawaited(_send(chip)), key: ValueKey('askodoxSuggestionChip-$i')),
-      // The side is kept by hand and these words belong to the other one.
-      if (_switchModeByTurn[index - 1] case final side? when (side == 'seller') != ref.watch(askodoxSellerModeProvider))
-        AskodoxSideChip(askodoxSwitchToLabel(seller: side == 'seller', te: te), () => askodoxSetSellerMode(ref, side == 'seller'),
-            key: ValueKey('askodoxSwitchMode-$side')),
+      // The place is kept by hand and these words belong to another one.
+      if (_placeOfferByTurn[index - 1] case final place? when !place.isAt(_placeNow))
+        AskodoxSideChip(_offerLabel(place, te), () => _takeOffer(index - 1, place),
+            key: ValueKey('askodoxSwitchMode-${place.seller ? 'seller' : 'buyer'}')),
     ];
   }
 
@@ -1944,9 +2066,12 @@ class _AskodoxPrimaryHomeScreenState
     _intelByTurn.clear();
     _heardByTurn.clear();
     _appActionByTurn.clear();
-    _switchModeByTurn.clear();
-    _sideLineByTurn.clear();
+    _placeOfferByTurn.clear();
+    _movedByTurn.clear();
     _talkSide = null;
+    _talkShop = '';
+    _talkHeld = false;
+    _whoseAsked = false;
     _sideAway.value = false;
     _chatBillByTurn.clear();
     _calcByTurn.clear();
@@ -2094,6 +2219,8 @@ class _AskodoxPrimaryHomeScreenState
     setState(() {
       _clearConversationState();
       _talkSide = snapshot.side;
+      _talkShop = snapshot.shop;
+      _talkHeld = data['held'] == true;
       _conversationId = snapshot.id;
       _turns.addAll((data['turns'] as List? ?? const [])
           .map(ConversationTurnRecord.fromJson)
@@ -2172,6 +2299,7 @@ class _AskodoxPrimaryHomeScreenState
     await _store.save(_turns);
     await ref.read(askodoxConversationArchiveProvider.notifier).setCurrent(snapshot.id);
     _scrollBottom();
+    await _goWhereItWas(snapshot);
   }
 
   // ---------------------------------------------------- AI-first options --
@@ -2991,6 +3119,8 @@ class _AskodoxPrimaryHomeScreenState
         !(_calcPending && _calcAskTurn == _turns.length - 1) && askodoxAsksBack(_turns.last.text);
     // The app's own one-line question ("which items, what rates?") is open: "tea 15" answers it, so no word rule takes it.
     _askedJob = askodoxWorkNow.asked;
+    askodoxWorkNow.open = _yesWaits;
+    _talkIsIn(_placeNow);
     if (attachments.isEmpty && typed.isNotEmpty && _askedJob.isEmpty && ref.read(authSessionProvider).user != null &&
         askodoxMayBeBill(typed, counted: ref.read(askodoxSellerModeProvider) && !asked)) {
       setState(() => _sending = true);
@@ -2999,7 +3129,7 @@ class _AskodoxPrimaryHomeScreenState
       if (spec != null) {
         final line = askodoxSkillCardLine('shop_new_bill', te: _te);
         if (preset == null) _controller.clear();
-        _followSide(true, _turns.length);
+        _followPlace(_turns.length, seller: true, shop: '${spec.business['id']}');
         _addCardTurns(typed, line, (i) => _skillCardByTurn[i] = spec);
         await _finishCardTurn(line, typed, false);
         return;
@@ -3357,9 +3487,8 @@ class _AskodoxPrimaryHomeScreenState
     askodoxTalkBrief = _talkMode;
     askodoxWorkNow
       ..agent = ref.read(askodoxAgentProvider)
-      ..shop = _workShop();
-    askodoxAutoSide = _autoSide;
-    _talkSide = ref.read(askodoxSellerModeProvider) ? 'seller' : 'buyer';
+      ..shop = _workShop()
+      ..whose = _talkHeld ? 'held' : _whoseAsked ? 'asked' : '';
     final decision = await ref.read(askodoxAssistantServiceProvider).decideStreaming(
       message: aiMessage,
       locale: _lang,
@@ -3378,6 +3507,7 @@ class _AskodoxPrimaryHomeScreenState
     // The server's steps end with its answer.
     if (mounted && _serverSteps.contains(_statusStep)) setState(() => _statusStep = null);
     final aiUsable = decision?.usable == true;
+    _whoseAsked = aiUsable && decision!.action == 'ask_side';
     if (aiUsable && decision!.checkId.isNotEmpty) unawaited(_putRightLater(decision.checkId, text, speakResponse));
     askodoxTestLog('reply', detail: {
       'usable': aiUsable,
@@ -3402,15 +3532,17 @@ class _AskodoxPrimaryHomeScreenState
     _pendingCard = aiUsable ? decision!.card : null;
     _pendingCardReply = aiUsable ? decision!.reply.trim() : '';
     if (decision?.intelligence case final intel?) _intelByTurn[userTurnIndex] = intel;
-    if (aiUsable && decision!.switchMode != null && !_autoSide) _switchModeByTurn[userTurnIndex] = decision.switchMode!;
     if (aiUsable) {
-      _followSide(
-          askodoxSideOfAnswer(
+      final side = askodoxPlaceOnTop
+          ? askodoxSideOfAnswer(
               seller: ref.read(askodoxSellerModeProvider),
               switchMode: decision!.switchMode,
               chatCard: decision.chatCard,
-              skill: '${decision.entities['skill'] ?? ''}'),
-          userTurnIndex);
+              skill: '${decision.entities['skill'] ?? ''}')
+          : switch (decision!.switchMode) { 'seller' => true, 'buyer' => false, _ => null };
+      if (side != null || decision.switchShop.isNotEmpty) {
+        _followPlace(userTurnIndex, seller: side ?? true, shop: side == false ? '' : decision.switchShop);
+      }
     }
     // A screen hidden in this release phase gets no button (the server is told too: "phase1_only").
     // A card the AI chose wins over a page on the same turn (design §2.3).
@@ -4553,7 +4685,10 @@ class _AskodoxPrimaryHomeScreenState
       }
       if (!askodoxSellerMode && askodoxLooksLikeBusinessTalk(typed)) {
         final biz = await _cardBusiness(typed);
-        if (biz != null) return (reply: '', discuss: false);
+        if (biz != null) {
+          if (mounted) _followPlace(_turns.lastIndexWhere((t) => t.isUser), seller: true, shop: await ref.read(askodoxChatBusinessProvider.future) ?? '');
+          return (reply: '', discuss: false);
+        }
       }
     }
     var discuss = false;
@@ -4749,6 +4884,14 @@ class _AskodoxPrimaryHomeScreenState
     if (waiting != null && (_turns.isEmpty || !identical(_turns.last, waiting))) return waiting.text; // they went on
     final shop = named ?? bill?.business ?? askodoxPickShop(shops, ref.read(askodoxMoneyShopProvider));
     if (shop == null) return null;
+    // The card is for another of their businesses than the one on top: the name on top goes with it.
+    if (askodoxPlaceOnTop && ref.read(askodoxSellerModeProvider) && '${shop['id']}' != _placeNow.shop) {
+      if (tapped) {
+        askodoxSetPlace(ref, askodoxPlaceOfShop(shops, '${shop['id']}'));
+      } else {
+        _followPlace(_turns.lastIndexWhere((t) => t.isUser), seller: true, shop: '${shop['id']}');
+      }
+    }
     // Nothing said yet and nothing to show: one question in the chat, never an empty box (owner phone test 2026-12-28).
     final question = said.trim().isEmpty && askodoxSkillAllowed(key, shop) ? askodoxSkillQuestion(key, te: _te) : '';
     if (question.isNotEmpty) {
@@ -7728,7 +7871,8 @@ class _AskodoxPrimaryHomeScreenState
   }
 
   List<Widget> _turnHead(int index, ConversationTurnRecord turn, bool te) => [
-            if (_sideLineByTurn[index] case final side? when turn.isUser) AskodoxSideLine(seller: side, te: te),
+            if (_movedByTurn[index] case final moved? when turn.isUser)
+              AskodoxMovedLine(from: moved.from, to: moved.to, te: te, onBack: () => _moveBack(index)),
             if (_cardByTurn[index] case final card? when !turn.isUser)
               _answerCardTurn(index, turn, card, te)
             else
@@ -8179,16 +8323,15 @@ class _AskodoxPrimaryHomeScreenState
                 ]),
               ),
             // One tap to the other side of the app, offered by the reply; gone once the app is on that side.
-            if (_switchModeByTurn[index - 1] case final side?
-                when !AskodoxLook.fresh && !turn.isUser && (side == 'seller') != ref.read(askodoxSellerModeProvider))
+            if (_placeOfferByTurn[index - 1] case final place? when !AskodoxLook.fresh && !turn.isUser && !place.isAt(_placeNow))
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Wrap(spacing: 8, children: [
                   ActionChip(
-                    key: ValueKey('askodoxSwitchMode-$side'),
+                    key: ValueKey('askodoxSwitchMode-${place.seller ? 'seller' : 'buyer'}'),
                     avatar: const Icon(Icons.swap_horiz_rounded, size: 18),
-                    label: Text(askodoxSwitchToLabel(seller: side == 'seller', te: te)),
-                    onPressed: () => askodoxSetSellerMode(ref, side == 'seller'),
+                    label: Text(_offerLabel(place, te)),
+                    onPressed: () => _takeOffer(index - 1, place),
                   ),
                 ]),
               ),
@@ -8486,7 +8629,7 @@ class _AskodoxPrimaryHomeScreenState
   /// Made for THIS person when ASKODOX knows them (owner 2027-01-02, data/home_for_you.dart); these fixed ones are the floor.
   List<String> _homeAsks(bool te) {
     final seller = ref.watch(askodoxSellerModeProvider);
-    final mine = ref.watch(askodoxHomeForYouProvider).asks(seller: seller);
+    final mine = ref.watch(askodoxHomeForYouProvider).asks(seller: seller, shop: seller && askodoxPlaceOnTop ? ref.watch(askodoxPlaceProvider).shop : '');
     if (mine.isNotEmpty) return mine;
     if (seller && (ref.watch(askodoxSidePagesProvider).valueOrNull?.noShop ?? false)) {
       // No shop yet: how to begin, not "what happened in my shop today".

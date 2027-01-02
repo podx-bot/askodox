@@ -58,10 +58,13 @@ class _MarkPainter extends CustomPainter {
 
 /// A 48 x 48 header button of the new look: the mark alone on the page, no box around it.
 class AskodoxMarkButton extends StatelessWidget {
-  const AskodoxMarkButton({super.key, required this.mark, required this.label, required this.onPressed});
+  const AskodoxMarkButton({super.key, required this.mark, required this.label, required this.onPressed, this.color});
   final AskodoxMark mark;
   final String label;
   final VoidCallback onPressed;
+
+  /// Null = the page's letters.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -70,7 +73,7 @@ class AskodoxMarkButton extends StatelessWidget {
         child: InkResponse(
           radius: 26,
           onTap: onPressed,
-          child: SizedBox(width: 48, height: 48, child: Center(child: AskodoxMarkIcon(mark))),
+          child: SizedBox(width: 48, height: 48, child: Center(child: AskodoxMarkIcon(mark, color: color))),
         ),
       );
 }

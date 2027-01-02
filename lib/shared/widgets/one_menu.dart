@@ -9,17 +9,18 @@ import '../../core/providers/backend_providers.dart';
 import '../../core/ui/mode_names.dart';
 import '../../features/agents/agent_pages.dart' show askodoxAutoAgent;
 import '../../features/agents/agent_picker.dart' show askodoxAgentProvider, askodoxSideColor;
-import '../../features/business/presentation/biz_hub.dart' show askodoxBizAllowed, askodoxBizHubProvider;
+import '../../features/business/presentation/biz_hub.dart' show askodoxBizHubProvider;
 import '../../features/home/application/conversation_archive.dart'
     show AskodoxConversationSnapshot, askodoxConversationArchiveProvider;
 import '../../features/home/application/saved_options.dart' show askodoxSavedOptionsProvider;
+import '../../features/home/application/my_place.dart';
 import '../../features/home/domain/shopping_mode.dart';
 import '../../features/money_home/money_home_store.dart';
 import '../../features/pos/data/pos_repository.dart' show askodoxHubShows, askodoxPosInt, askodoxPosMap;
-import '../../features/pos/domain/pos_money.dart' show askodoxPaise, askodoxShortPaise;
+import '../../features/pos/domain/pos_money.dart' show askodoxPaise;
 import '../../features/profile/data/user_profile_repository.dart' show askodoxUserProfileProvider;
 import 'header_menu.dart' show askodoxNewChatMenuValue, askodoxRestoreChatPrefix;
-import 'side_tag.dart';
+import 'place_list.dart';
 import 'page_use.dart' show askodoxChatStarsProvider;
 
 /// Settings = one page (`lib/features/settings/one_settings_screen.dart`).
@@ -109,7 +110,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     final id = shop == null ? null : '${shop['id']}';
     final pair = id == null ? null : ref.watch(askodoxBizHubProvider(id)).valueOrNull;
     final hub = pair?.$2;
-    var today = hub == null
+    final today = hub == null
         ? null
         : [
             if (askodoxHubShows(hub, 'sales'))
@@ -118,13 +119,6 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
               '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))}',
             '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}',
           ].join(' · ');
-    // New look: the day's sales stand big on Home; what still waits (dues, orders) stays in sight here. Money only for a
-    // person the owner lets see reports.
-    if (AskodoxLook.fresh && hub != null) {
-      final money = askodoxBizAllowed('reports', pair!.$1) && askodoxHubShows(hub, 'dues');
-      today = '${money ? '${askodoxWords(te, 'బాకీ', 'Dues')} ${askodoxShortPaise(askodoxPosInt(askodoxPosMap(hub['dues'])['paise']))} · ' : ''}'
-          '${askodoxWords(te, 'కొత్త ఆర్డర్లు', 'New orders')} ${askodoxPosInt(askodoxPosMap(hub['orders'])['new'])}';
-    }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       InkWell(
         key: const ValueKey('askodoxMenu-shop'),
@@ -202,7 +196,7 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
         return s != 0 ? s : b.updatedAt.compareTo(a.updatedAt);
       });
 
-    if (AskodoxLook.fresh) return _freshBox(te, seller: seller, signedIn: signedIn, name: name, chats: chats);
+    if (AskodoxLook.fresh) return _freshBox(te, signedIn: signedIn, name: name, chats: chats);
     final few = !_allChats && words.isEmpty;
     final shownChats = chats.take(few ? _fewChats : 60).toList();
 
@@ -376,19 +370,19 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
     return widget.docked ? box : Align(alignment: Alignment.topCenter, child: box);
   }
 
-  /// The new look's drawer (owner 2026-12-27, docs/designs/new-look): the side, the shop, the newest five chats, everything
+  /// The new look's drawer (owner 2026-12-27, docs/designs/new-look): the places (place_list.dart), the newest five chats of the one in view, everything
   /// older behind "చరిత్ర అంతా" (`/me/history`: search, stars, saved, bills, payments, orders), the person + Settings at the bottom. The new-chat pen is in
   /// the header, today's numbers are on Home: neither is repeated here.
   static const _freshChats = 5;
 
   Widget _freshBox(bool te,
-      {required bool seller,
-      required bool signedIn,
+      {required bool signedIn,
       required String name,
       required List<AskodoxConversationSnapshot> chats}) {
     final docked = widget.docked;
-    final shown = chats.take(_freshChats).toList();
-    final shopHere = signedIn && (seller || (ref.watch(askodoxMyShopsProvider).valueOrNull ?? const []).isNotEmpty);
+    // The talks of the place in view; "All history" has every one.
+    final place = ref.watch(askodoxPlaceProvider);
+    final shown = chats.where((c) => c.isOf(seller: place.seller, shop: place.shop)).take(_freshChats).toList();
     final first = name.trim().isEmpty ? '' : name.trim().characters.first;
     final box = Material(
       key: Key(docked ? 'askodoxMenuDocked' : 'askodoxMenuBox'),
@@ -397,17 +391,17 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // No Me / My Business here (owner 2026-12-30): the side follows the words, and is chosen on the chat box's button.
+          // Me and every business by its own name (owner 2027-01-02): choosing one goes there, whole.
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 12), children: [
-              if (shopHere) _shopPart(te, signedIn),
-              if (shopHere) Divider(color: AskodoxLook.line, height: 17) else const SizedBox(height: 8),
+              AskodoxPlaceList(te: te, onDone: docked ? () {} : () => Navigator.of(context).pop()),
+              const SizedBox(height: 10),
               Text(askodoxWords(te, 'ఇటీవలి చాట్లు', 'Recent chats'),
                   key: const Key('askodoxMenuRecent'), style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
-              if (chats.isEmpty)
+              if (shown.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Text(askodoxWords(te, 'ఇంకా చాట్స్ లేవు.', 'No chats yet.'),
+                  child: Text(chats.isEmpty ? askodoxWords(te, 'ఇంకా చాట్స్ లేవు.', 'No chats yet.') : askodoxWords(te, 'ఇక్కడ ఇంకా చాట్స్ లేవు.', 'No chats here yet.'),
                       style: TextStyle(fontSize: 15, color: AskodoxLook.muted)),
                 ),
               for (final (i, c) in shown.indexed)
@@ -426,7 +420,6 @@ class _AskodoxOneMenuState extends ConsumerState<AskodoxOneMenu> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 18, color: AskodoxLook.text)),
                         ),
-                        if (c.seller case final ofShop?) Padding(padding: const EdgeInsets.only(left: 8), child: AskodoxSideTag(seller: ofShop, te: te)),
                       ]),
                     ),
                   ),

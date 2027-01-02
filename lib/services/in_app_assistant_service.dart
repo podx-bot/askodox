@@ -26,8 +26,9 @@ bool askodoxShoppingMode = false;
 /// The buy / sell switch (owner 2026-11-21): true while the person is on the Seller side of the app.
 bool askodoxSellerMode = false;
 
-/// The side follows the words (owner 2026-12-30): the brain says when they belong to the other side.
-bool askodoxAutoSide = false;
+/// One name on top (owner 2027-01-02, docs/designs/one-name-on-top/): the brain says with every answer whose matter it is,
+/// Me or which of their businesses. Whether the app goes there by itself is the chat's choice.
+bool get askodoxPlaceOnTop => AskodoxLook.fresh && askodoxOneSetupOn;
 
 /// Where the person stands (owner phone test 2026-12-28): the work chosen on the chat box's button, the shop in view and
 /// the job the app itself has just asked about in one line. It goes with their words as context for the AI, which still
@@ -35,6 +36,11 @@ bool askodoxAutoSide = false;
 class AskodoxWorkNow {
   String agent = '';
   String shop = '';
+
+  /// A card or a yes of the talk waits on the screen; [whose] 'asked' = the last answer asked whose matter it is, 'held' =
+  /// the person went back by hand and this talk stays where they are.
+  bool open = false;
+  String whose = '';
   String _asked = '';
   DateTime _askedAt = DateTime(0);
 
@@ -45,7 +51,8 @@ class AskodoxWorkNow {
     _askedAt = DateTime.now();
   }
 
-  Map<String, Object?> toJson() => {'agent': agent, 'shop': shop, 'asked': asked};
+  Map<String, Object?> toJson() =>
+      {'agent': agent, 'shop': shop, 'asked': asked, if (open) 'open': true, if (whose.isNotEmpty) 'whose': whose};
 }
 
 final askodoxWorkNow = AskodoxWorkNow();
@@ -146,6 +153,7 @@ class InAppAssistantDecision {
     this.honesty = const <String>[],
     this.appAction,
     this.switchMode,
+    this.switchShop = '',
     this.shopMenu,
     this.suggestions = const <String>[],
     this.card,
@@ -196,6 +204,9 @@ class InAppAssistantDecision {
 
   /// Buy / sell switch: 'seller' or 'buyer' when the reply offers a one-tap switch to that side; null otherwise.
   final String? switchMode;
+
+  /// The business of theirs the app stands in from this answer on; '' = it stays.
+  final String switchShop;
 
   /// Live web check for this reply (backend live_lookup.py): true = answered
   /// from live sources, false = a live check was needed but failed, null =
@@ -342,6 +353,7 @@ class InAppAssistantDecision {
       honesty: names(json['honesty']),
       appAction: AskodoxAppAction.fromJson(json['app_action']),
       switchMode: switch (json['switch_mode']) { 'seller' => 'seller', 'buyer' => 'buyer', _ => null },
+      switchShop: '${json['switch_shop'] ?? ''}',
       shopMenu: json['shop_menu'] is Map ? Map<String, Object?>.unmodifiable(Map<String, Object?>.from(json['shop_menu'] as Map)) : null,
       suggestions: names(json['suggestions']).take(5).toList(growable: false),
       card: AskodoxAnswerCard.fromJson(json['card']),
@@ -488,7 +500,7 @@ class InAppAssistantService {
         // shows a chat-action button (app_action) under a reply. A Phase 1
         // build opens only Phase 1 screens, so the brain offers only those.
         // 'suggestions' = this build draws tap chips under the reply.
-        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxAutoSide) 'auto_side', if (AskodoxLook.fresh && askodoxOneSetupOn) 'side_on_button', 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (!askodoxEarlyAccessSoon('/pos/x/ready')) 'shop_ready', if (askodoxOneSetupOn) ...['one_setup', 'open_by_id']],
+        'capabilities': ['meaning_tags', 'app_actions', 'shop_menu', 'suggestions', if (!askodoxPhase2) 'phase1_only', if (askodoxTalkBrief) 'talk_brief', if (askodoxAutoOpenAppActions) 'auto_open', if (askodoxShoppingMode) 'shopping_mode', if (!askodoxPhase2 && (askodoxShoppingMode || askodoxSellerMode)) 'shopping_tools', askodoxSellerMode ? 'seller_mode' : 'buyer_mode', if (askodoxPlaceOnTop) ...['auto_side', 'side_on_button', 'place_on_top'], 'answer_card', 'chat_cards', 'skill_cards', 'purchase_bill_card', 'marketing_cards', 'camera_cards', 'history_cards', if (!askodoxEarlyAccessSoon('/me/wrong-payment')) 'wrong_payment', if (!askodoxEarlyAccessSoon('/pos/x/ready')) 'shop_ready', if (askodoxOneSetupOn) ...['one_setup', 'open_by_id']],
       };
 
   /// The same decision as [decide], but a long answer (how-to guide / advice) is shown
