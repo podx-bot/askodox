@@ -23,7 +23,7 @@ from app.services.runtime_time_context import grounded_search_query, needs_live_
 from app.services.conversation_relation import ConversationRelationEngine
 from app.services import advice_memory, ai_choice, answer_card, app_facts, auto_language, crisis_support, reply_suggestions
 from app.services import askodox_self, chat_actions, chat_stages, kit_pages, law_library, money_library, one_setup, open_question, romanized_reading
-from app.services import company_rest, exact_sums, openai_models, to_pay_talk
+from app.services import company_rest, exact_sums, my_places, openai_models, to_pay_talk
 from app.services.gemini_client import gemini_client, wait as gemini_wait
 
 logger = logging.getLogger(__name__)
@@ -728,7 +728,9 @@ def app_mode_rules(capabilities: Any) -> str:
     if not side:
         return ""
     rules = _MODE_RULES[side] + (_ME_SCOPE_RULES if side == BUYER_MODE_CAPABILITY else "")
-    return rules + (_AUTO_SIDE_RULES if AUTO_SIDE_CAPABILITY in caps else "")
+    if AUTO_SIDE_CAPABILITY not in caps:
+        return rules
+    return rules + (my_places.RULES if my_places.CAPABILITY in caps else _AUTO_SIDE_RULES)
 
 
 # Only for app builds that render them (they send capabilities=["meaning_tags"]);
@@ -1032,7 +1034,8 @@ PLANNER_PROMPT = (
     "steps = true when the best answer is how-to STEPS: doing or applying for something themselves, fixing a phone "
     "/ app / website problem, using a screen, or explaining a screenshot / document. false when they ask where to "
     "buy, to find shops / people, for videos, for advice / a decision, or when they tell ASKODOX to do it for them (save this "
-    "bill, remind me on Sunday). Always false for ASKODOX itself, the app they are talking in: where one of its pages is, where it "
+    "bill, remind me on Sunday). Always false when they ask for a figure, a record or a fact of their OWN shop or money (how much did I sell, who owes me, what "
+    "came in, who is on leave): that is read from their books, never explained. Always false for ASKODOX itself, the app they are talking in: where one of its pages is, where it "
     "saved something, how to see, open or use a part of it.\n"
     "fuller = true only when a fuller, longer version would give the person clearly MORE that they need: a whole plan, "
     "budget or schedule, a long calculation, a document, a detailed comparison of several options. false for a "
@@ -2346,6 +2349,7 @@ class UniversalAIAssistantService:
         on_text: Any = None,
         chat_cards: tuple[str, ...] | list[str] | None = None,
         work_now: str = "",
+        places: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         """Return a semantic decision for the in-app conversation.
 
@@ -2386,6 +2390,20 @@ class UniversalAIAssistantService:
             text = str(turn.get("text", "") or "").strip()
             if role in {"user", "assistant"} and text:
                 compact_history.append({"role": role, "text": text[:1200]})
+
+        # Me / one of their businesses (my_places.py): only for the app with one name on top.
+        standing = SELLER_MODE_CAPABILITY in (capabilities or ())
+        place_told = my_places.told(self.own_words(clean), places["rows"], compact_history) if places is not None else None
+        may_ask = places is not None and standing and not places.get("busy") and not my_places.asked_lately(places["rows"], compact_history)
+
+        def moved(answer: dict[str, Any]) -> dict[str, str]:
+            """Where the app goes with this answer."""
+            if places is None:
+                return {"switch_mode": mode} if (mode := side_of_words(answer, capabilities)) else {}
+            if AUTO_SIDE_CAPABILITY not in (capabilities or ()):
+                return {"switch_mode": mode} if (mode := switch_mode_offer(answer.get("switch_mode"), capabilities)) else {}
+            mode, shop = my_places.moves(answer, places["rows"], places["in_view"], standing=standing, answered=place_told)
+            return {**({"switch_mode": mode} if mode else {}), **({"switch_shop": shop} if shop else {})}
 
         runtime_block = runtime_context_block(clean, self.clock)
         started = time.monotonic()
@@ -2488,6 +2506,7 @@ class UniversalAIAssistantService:
             f"Conversation history JSON: {json.dumps(compact_history, ensure_ascii=False)}\n"
             + open_question.prompt_block(compact_history)
             + str(work_now or "")
+            + (my_places.facts(places["rows"], places["in_view"], standing=standing, answered=place_told, may_ask=may_ask) if places is not None else "")
             + (f"Already searched for (the options now on screen): "
                f"{json.dumps(searched_for, ensure_ascii=False)[:1500]}\n" if searched_for else "")
             + (
@@ -2606,7 +2625,9 @@ class UniversalAIAssistantService:
                     "search_ready": False, "next_question": None, "search_subject": None,
                     **{key: fields[key] for key in ("make", "asked_length", "info_card", "unsafe", "chat_card",
                                                      "letters", "corrected", "app_action", "suggestions", "to_pay", "where", "go_page",
-                                                     "side", "switch_mode") if key in fields}}
+                                                     "side", "shop", "said_for", "switch_mode") if key in fields}}
+            if str(data.get("side") or "").strip().lower() == "ask":
+                data["side"] = "same"  # the steps are written: nothing is asked any more
         else:
             if field_route is not None and field_route is not early:
                 field_route.drop()  # no guide came: the routed path below answers as usual
@@ -2655,10 +2676,15 @@ class UniversalAIAssistantService:
             if clean_location and domain not in {"RIDE", "PARCEL"}:
                 # A ride / parcel may ask for the pickup or drop point (owner 2026-12-11: no blanket strip).
                 reply = self._strip_location_question(reply, locale)
+            whose = my_places.question(data, places["rows"], places["in_view"], locale) if places is not None and may_ask and not place_told else None
+            if whose:  # fits the business and the home alike: asked once, nothing else is done before the answer
+                print(f"ASKODOX PLACE: asked businesses={len(places['rows'])} chips={len(whose[1])}", flush=True)
+                return {"reply": whose[0], "domain": "GENERAL", "transactional": False, "action": ai_choice.ASK_SIDE, "confidence": confidence,
+                        "entities": {k: v for k, v in entities.items() if k != "skill"}, "mode": "chat", "search_ready": False, "suggestions": whose[1]}
             data = one_setup.filled(data, capabilities)
             if to_pay_talk.chosen(data, capabilities):  # its own talk answers (to_pay_talk.py), nothing here is shown
                 return {"reply": "…", "domain": "GENERAL", "transactional": False, "action": "to_pay", "confidence": confidence,
-                        "entities": entities, "to_pay": True, "switch_mode": side_of_words(data, capabilities)}
+                        "entities": entities, "to_pay": True, **moved(data)}
             if (one_setup.place(data.get("go_page"), capabilities) and not one_setup.said_open(self.own_words(clean)) and "shop_talk" in tuple(chat_cards or ())
                     and "seller_mode" in (capabilities or ()) and not one_setup.asks_place(self.own_words(clean))):
                 data = {**data, "go_page": "", "chat_card": "shop_talk", "app_action": None}  # the shop's own books: in words, no jump to a page
@@ -2695,7 +2721,8 @@ class UniversalAIAssistantService:
             if action == ai_choice.ASK_SIDE and reply:
                 data = {**data, "chat_card": "", "skill": "", "make": ""}
                 entities.pop("skill", None)
-            buying = {"switch_mode": "buyer"} if side_of_words(data, capabilities) == "buyer" else {}
+            going = moved(data)
+            buying = going if places is not None or going.get("switch_mode") == "buyer" else {}
             if "shop_talk" in tuple(chat_cards or ()):
                 # Dues, stock, attendance: the shop's helper answers (shop_talk.py), nothing here is shown.
                 picked = ai_choice.read(data, chat_cards)
@@ -3019,7 +3046,7 @@ class UniversalAIAssistantService:
                 "advice": advice_review,
                 "advice_ledger": advice_ledger,
                 **({"app_action": app_action} if app_action else {}),
-                **({"switch_mode": switch_mode} if (switch_mode := side_of_words(data, capabilities)) else {}),
+                **moved(data),
                 **({"grounding": grounding} if grounding is not None else {}),
                 **({"honesty": honesty} if honesty else {}),
                 **({"suggestions": suggestions} if suggestions else {}),

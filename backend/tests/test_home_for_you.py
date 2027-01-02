@@ -38,7 +38,7 @@ def _go(db, answer, shops=(), now=None, phone="te"):
 
 def test_nobody_known_keeps_the_fixed_lines_and_costs_nothing(db):
     got, asked = _go(db, GOOD)
-    assert got == {"me": [], "shop": [], "offer": None, "own_shop": False, "making": False} and not asked
+    assert got == {"me": [], "shop": [], "shops": {}, "offer": None, "own_shop": False, "making": False} and not asked
 
 
 def test_the_lines_are_made_from_what_this_person_does(db):
@@ -68,7 +68,7 @@ def test_a_new_shop_changes_it_at_once_the_talk_a_few_times_a_day(db):
 
 def test_two_phones_in_two_languages_keep_their_own_lines(db):
     _wants(db)
-    english = {"me": ["Show me fridges", "Compare fridges"], "shop": [], "offer": None}
+    english = {"me": ["Show me fridges", "Compare fridges"], "shop": [], "shops": {}, "offer": None}
     _go(db, GOOD), _go(db, english, phone="en")
     for _ in range(3):
         te, asked = _go(db, GOOD)
@@ -138,7 +138,7 @@ def test_one_good_line_is_no_list_and_a_shop_may_pay_its_workers():
     made = home_for_you.clean(json.dumps({"me": ["Work out the salary", "Show fridges", "Find a plumber"], "shop": ["Work out the salary", "Make a bill"]}), "", "en", "native", "")
     assert made["me"] == ["Show fridges", "Find a plumber"] and made["shop"] == ["Work out the salary", "Make a bill"]
     clinic = ["Next patient", "Order medicines", "ఎవరు అప్పు ఉన్నారు?"]
-    assert home_for_you.clean(json.dumps({"me": clinic, "shop": clinic[:2]}), "", "en", "native", "") == {"me": [], "shop": clinic[:2], "offer": None}
+    assert home_for_you.clean(json.dumps({"me": clinic, "shop": clinic[:2]}), "", "en", "native", "") == {"me": [], "shop": clinic[:2], "shops": {}, "offer": None}
 
 
 def test_what_they_say_to_an_offer_stands_by_itself(db):
@@ -222,4 +222,4 @@ def test_the_address_is_only_for_a_signed_in_person(tmp_path, monkeypatch):
     client = TestClient(app)
     assert client.get("/api/me/home-asks").status_code == 401
     head = {"Authorization": "Bearer " + issue_token("app-phone-919000055555", container.settings.session_token_secret)}
-    assert client.get("/api/me/home-asks?lang=te", headers=head).json() == {"me": [], "shop": [], "offer": None, "own_shop": False, "making": False}
+    assert client.get("/api/me/home-asks?lang=te", headers=head).json() == {"me": [], "shop": [], "shops": {}, "offer": None, "own_shop": False, "making": False}

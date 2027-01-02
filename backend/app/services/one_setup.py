@@ -36,6 +36,13 @@ LAYOUT_AUTO = LAYOUT.replace("hold ONLY: the Me (నేను) / My Business (�
     "Tap it, tap the group, tap the page. The same list has Auto, Me (నేను) and My Business (నా బిజినెస్): on Auto the app moves to the "
     "side of the person's words by itself.\n- The gold tab at the right edge of the chat holds the next choices of this talk; it is no list of pages.\n")
 
+# Owner 2027-01-02 (docs/designs/one-name-on-top/): one name on top, Me or one of their businesses. Nothing else chooses where they stand.
+PLACE_ON_TOP = "place_on_top"
+LAYOUT_TOP = LAYOUT.replace("hold ONLY: the Me (నేను) / My Business (నా బిజినెస్) switch, the shop to work on, ", "hold ONLY: Me (నేను) and each of their businesses (a tap goes there), ").replace(
+    "- Set-once things are", "- The name at the top of the chat says where they stand: Me (నేను), or the name of one of their businesses. A tap on it shows all of them and New shop (కొత్త షాప్). The "
+    "app also goes to the right one by itself from their words, so never tell them to change it before they ask something.\n- The gold tab at the right edge of the chat holds the next choices of this "
+    "talk; it is no list of pages.\n- Set-once things are", 1)
+
 TELL = (
     "TELL WHAT ASKODOX CAN DO: people know a feature only when someone tells them. When this person's own words show a "
     "job that one ASKODOX page does for them, answer first, then add ONE short sentence that ASKODOX can do it and offer "
@@ -52,7 +59,7 @@ def prompt_block(capabilities: Any, tell: bool = True) -> str:
     """"" for phones with the old layout."""
     if not on(capabilities):
         return ""
-    return (LAYOUT_AUTO if SIDE_ON_BUTTON in capabilities else LAYOUT) + (TELL if tell else "")
+    return (LAYOUT_TOP if PLACE_ON_TOP in capabilities else LAYOUT_AUTO if SIDE_ON_BUTTON in capabilities else LAYOUT) + (TELL if tell else "")
 
 
 # ---------------------------------------------------------------------------------------------------- WHERE IS IT
@@ -111,6 +118,14 @@ _ACROSS = {
            "चैट बॉक्स में + के पास वाला बटन (ऑटो) दबाइए, “{side}” दबाइए, “{a}” दबाइए।"),
     "en": ("In the chat box tap the button beside + (Auto), tap “{side}”, tap “{a}”, then tap “{b}”.",
            "In the chat box tap the button beside + (Auto), tap “{side}”, then tap “{a}”."),
+}
+
+
+# One name on top (PLACE_ON_TOP): first to a business of theirs / to Me, then as on that side.
+_TO_PLACE = {
+    "te": {"shop": "పైన “నేను” అని ఉన్న పేరు నొక్కి, మీ షాప్ పేరు నొక్కండి. తర్వాత ", "me": "పైన ఉన్న షాప్ పేరు నొక్కి, “నేను” నొక్కండి. తర్వాత "},
+    "hi": {"shop": "ऊपर “मैं” वाला नाम दबाइए, फिर अपनी दुकान का नाम दबाइए। फिर ", "me": "ऊपर दुकान का नाम दबाइए, फिर “मैं” दबाइए। फिर "},
+    "en": {"shop": "Tap the name at the top (Me), then tap your shop's name. Then: ", "me": "Tap the shop's name at the top, then tap “Me”. Then: "},
 }
 
 
@@ -174,6 +189,8 @@ def way(page: str, language: str, capabilities: Any) -> str:
     if row["side"] == _side(capabilities):
         return out
     side = _word(["నా బిజినెస్", "My Business"] if row["side"] == "shop" else ["నేను", "Me"], lang)
+    if PLACE_ON_TOP in tuple(capabilities or ()):
+        return _TO_PLACE[lang][row["side"]] + out
     if SIDE_ON_BUTTON in tuple(capabilities or ()):
         return _ACROSS[lang][1 if row["alone"] else 0].format(side=side, a=_word(row["group"], lang), b=page_name(page, lang))
     return first.format(side=side) + out
