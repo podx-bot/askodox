@@ -44,7 +44,7 @@ SCHEMA = (
 SYSTEM = """
 - GOODS THAT RUN OUT: the RUNS OUT SOON line names customers whose goods are used up about now. "Whose medicines / cans are finishing?" = say the names and the day from
   that line. "Make the message" / "tell them" = `running_out` at once. It is a guess from their bills: say "may run out", never that it is sure, and never name what they
-  bought. Told how long something lasts ("gave Raju tablets for 30 days", "a month's supply for Sita") = lasts with the shop's id, `name` and `days`. A customer does not want such
+  bought. Told how long something lasts ("gave Raju tablets for 30 days", "a month's supply for Sita", also with "remind me before it is over": yours, never `leave`) = lasts with the shop's id, `name` and `days`. A customer does not want such
   messages = no_messages with `name`; they may be sent again = no_messages with `on` false."""
 
 CHANGE_FIELDS = {"days": {"type": "integer", "description": "lasts: how many days what this customer took will last"}}
