@@ -13023,5 +13023,18 @@
 "You will hear \"100 rupees received\".": "\"100 രൂപ കിട്ടി\" എന്ന് നിങ്ങൾ കേൾക്കും.",
 "I set up your shop like this": "നിങ്ങളുടെ കട ഇങ്ങനെ ഒരുക്കി",
 "This is what I wrote about you": "നിങ്ങളെക്കുറിച്ച് ഇങ്ങനെ എഴുതി",
-"{0}: say \"add my shop\" later.": "{0}: പിന്നീട് \"എന്റെ കട ചേർക്കൂ\" എന്ന് പറയൂ."
+"{0}: say \"add my shop\" later.": "{0}: പിന്നീട് \"എന്റെ കട ചേർക്കൂ\" എന്ന് പറയൂ.",
+"Drawing your town…": "നിങ്ങളുടെ നാട് വരയ്ക്കുന്നു…",
+"Drawn town": "വരച്ച നാട്",
+"Going to the shop to pick up your order": "നിങ്ങളുടെ ഓർഡർ എടുക്കാൻ കടയിലേക്ക് പോകുന്നു",
+"Map: the way from the shop to you": "മാപ്പ്: കടയിൽ നിന്ന് നിങ്ങളുടെ അടുത്തേക്കുള്ള വഴി",
+"Ordinary map": "സാധാരണ മാപ്പ്",
+"The roads are real; the colours of the houses and the trees are drawn. Turn it with a finger.": "റോഡുകൾ യഥാർത്ഥമാണ്; വീടുകളുടെ നിറങ്ങളും മരങ്ങളും ഞങ്ങൾ വരച്ചതാണ്. വിരൽ കൊണ്ട് തിരിച്ചു നോക്കൂ.",
+"Where is my delivery?": "ഡെലിവറി എവിടെയാണ്?",
+"While somebody brings it, a map shows where they are and about how many minutes are left. Tap it to see it big.": "ആരെങ്കിലും കൊണ്ടുവരുമ്പോൾ, അവർ എവിടെയാണെന്നും ഏകദേശം എത്ര മിനിറ്റ് ബാക്കിയുണ്ടെന്നും മാപ്പിൽ കാണാം. വലുതായി കാണാൻ അമർത്തുക.",
+"Your place": "നിങ്ങളുടെ സ്ഥലം",
+"last seen here {0} min ago": "{0} മിനിറ്റ് മുമ്പ് ഇവിടെ ഉണ്ടായിരുന്നു",
+"there in 1 minute": "1 മിനിറ്റിൽ എത്തും",
+"there in about {0} min": "ഏകദേശം {0} മിനിറ്റിൽ എത്തും",
+"there is another order to hand over too, it may take a little longer": "മറ്റൊരു ഓർഡർ കൂടി കൊടുക്കാനുണ്ട്, കുറച്ചു കൂടുതൽ സമയം എടുത്തേക്കാം"
 }

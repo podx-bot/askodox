@@ -13023,5 +13023,18 @@
 "You will hear \"100 rupees received\".": "तुम्हाला \"100 रुपये मिळाले\" असे ऐकू येईल.",
 "I set up your shop like this": "तुमचे दुकान असे तयार केले आहे",
 "This is what I wrote about you": "तुमच्याबद्दल असे लिहून घेतले आहे",
-"{0}: say \"add my shop\" later.": "{0}: नंतर \"माझे दुकान जोडा\" असे म्हणा."
+"{0}: say \"add my shop\" later.": "{0}: नंतर \"माझे दुकान जोडा\" असे म्हणा.",
+"Drawing your town…": "तुमचे गाव काढत आहोत…",
+"Drawn town": "काढलेले गाव",
+"Going to the shop to pick up your order": "तुमची ऑर्डर घेण्यासाठी दुकानात जात आहेत",
+"Map: the way from the shop to you": "नकाशा: दुकानापासून तुमच्यापर्यंतचा रस्ता",
+"Ordinary map": "साधा नकाशा",
+"The roads are real; the colours of the houses and the trees are drawn. Turn it with a finger.": "रस्ते खरे आहेत; घरांचे रंग आणि झाडे आम्ही काढली आहेत. बोटाने फिरवून पहा.",
+"Where is my delivery?": "डिलिव्हरी कुठे आहे?",
+"While somebody brings it, a map shows where they are and about how many minutes are left. Tap it to see it big.": "कोणी आणत असताना ते कुठे आहेत आणि साधारण किती मिनिटे उरली आहेत ते नकाशावर दिसते. मोठे पाहण्यासाठी दाबा.",
+"Your place": "तुमची जागा",
+"last seen here {0} min ago": "{0} मिनिटांपूर्वी इथे होते",
+"there in 1 minute": "1 मिनिटात पोहोचतील",
+"there in about {0} min": "साधारण {0} मिनिटांत पोहोचतील",
+"there is another order to hand over too, it may take a little longer": "आणखी एक ऑर्डरही द्यायची आहे, थोडा जास्त वेळ लागू शकतो"
 }

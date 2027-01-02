@@ -18,6 +18,7 @@ import '../../fast_bill/delivery_live.dart' show AskodoxComingMap, askodoxShopTo
 import '../../order_care/order_care.dart';
 import '../../pack_check/pack_check.dart';
 import '../../print/print_track_card.dart';
+import '../../town_map/town_map.dart';
 import 'marketplace_widgets.dart';
 import 'step_kit.dart';
 import 'package:podx/config/theme/askodox_look.dart';
@@ -81,6 +82,15 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
     } catch (e) {
       if (mounted && _order == null) setState(() => _error = e);
     }
+  }
+
+  /// For the town over the whole screen: this order once more, and what there is to show of it (null = it has come, or is over).
+  Future<AskodoxJson?> _liveAgain() async {
+    final o = await _repo.deskMineOne(widget.orderId);
+    if (!mounted) return null;
+    setState(() => _order = o);
+    final live = askodoxPosMap(o['live']);
+    return _closed.contains('${o['stage']}') || !AskodoxComingMap.shows(live) ? null : live;
   }
 
   Future<void> _rate() async {
@@ -211,7 +221,7 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
       context: context,
       showDragHandle: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView( // big letters on a small phone
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(askodoxStepPaise(toPay), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
@@ -504,8 +514,11 @@ class _OrderTrackStepsState extends ConsumerState<AskodoxOrderTrackStepsScreen> 
                 child: Text(askodoxWords(te, 'అందింది', 'I got it')),
               ),
             ),
+          if (coming && AskodoxLook.fresh)
+            AskodoxTownCard(
+                key: const Key('askodoxOrderTrackStepsMap'), orderId: widget.orderId, live: live, te: te, again: _liveAgain, shopPhone: phone),
           if (AskodoxLook.fresh) _calmWay(o, te),
-          if (coming) AskodoxComingMap(key: const Key('askodoxOrderTrackStepsMap'), orderId: widget.orderId, live: live, te: te),
+          if (coming && !AskodoxLook.fresh) AskodoxComingMap(key: const Key('askodoxOrderTrackStepsMap'), orderId: widget.orderId, live: live, te: te),
           if (trackUrl.startsWith('https://'))
             Align(
               alignment: Alignment.centerLeft,

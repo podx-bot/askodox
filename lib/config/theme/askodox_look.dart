@@ -122,6 +122,9 @@ abstract final class AskodoxLook {
   static const sheet70 = Color(0xB3FFFFFF);
   static const sheet54 = Color(0x8AFFFFFF);
 
+  /// The toy town (town_map.dart): its picture is always by day, so its sand, letters and paper do not turn with the theme.
+  static const Color townSand = Color(0xFFF3E6C8), townInk = Color(0xFF0B3F43), townPaper = Color(0xFFFFF6E6);
+
   /// A soft teal tint behind teal icons, and the "check this" (warning) card.
   static Color get tealTint => _fresh ? saidTint : _pick(const Color(0xFFCCFBF1), const Color(0xFF1B4547));
   static Color get warnBg => _pick(const Color(0xFFFEF3C7), const Color(0xFF3B3216));

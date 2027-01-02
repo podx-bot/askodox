@@ -1128,6 +1128,8 @@ class PosDeliveryJobs:
             out["drop_guess"] = True
         if here:
             out["rider_at"] = {"lat": here["lat"], "lng": here["lng"]}
+            if for_customer:
+                out["seen_at"] = here["at"]  # an older point is shown as an older one
             if goal:
                 km = metres((here["lat"], here["lng"]), goal) / 1000 * 1.3  # roads are ~1.3x the line
                 out["minutes"] = max(1, round(km / FALLBACK_KMPH * 60))
@@ -1141,11 +1143,16 @@ class PosDeliveryJobs:
         with self.store._connect() as conn:
             row = conn.execute("SELECT * FROM pos_dlv_jobs WHERE desk_order_id = ? AND business_id = ? AND status IN ('given',"
                                " 'picked') ORDER BY created_at DESC LIMIT 1", (order["id"], order["business_id"])).fetchone()
+            others = conn.execute("SELECT 1 FROM pos_dlv_jobs WHERE assignee_user = ? AND assignee_user != '' AND status = 'picked' AND id != ? LIMIT 1",
+                                  (row["assignee_user"] if row else "", row["id"] if row else "")).fetchone()
         if row is None:
             return None
         where = self._where(dict(row), row["status"], spot(order.get("lat"), order.get("lng")), for_customer=True)
         if row["status"] == "given":
             where.pop("minutes", None)  # to the shop, not to the customer
+        elif others and where:  # he may go to another home first: no minutes that would only be wrong
+            where.pop("minutes", None)
+            where["more_stops"] = True
         return {"state": row["status"], **where} if where else None
 
     def token_of(self, job_id: str) -> str:
